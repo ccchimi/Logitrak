@@ -59,7 +59,7 @@ Boxy es un motor basado en reglas que se ejecuta en el cliente; no es un modelo 
 
 | Archivo | Función |
 |---|---|
-| `nlp.ts`, `conversacion.ts` | Interpretación de respuestas y conducción de la conversación. |
+| `nlp.ts`, `conversacion.ts` | Interpretación de respuestas y conducción de la conversación. Cada respuesta guardada se puede tocar para corregirla sin reiniciar: `SolicitudEnvioScreen` la valida de nuevo y sigue donde estaba o recotiza, y la cotización anterior queda marcada como reemplazada. |
 | `direcciones.ts` | Validación y normalización de direcciones, cobertura y estimación de distancias. Si rechaza una dirección, indica qué dato revisar (`datosARevisar`) y propone hasta 3 parecidas de la cobertura (`sugerirDirecciones`), que `ComposerBoxy` muestra como botones. |
 | `cargas.ts` | Clasificación de la carga y necesidades especiales. |
 | `tarifas.ts` | Selección de vehículo y desglose del precio, capacidades, tiempos y condiciones. |
@@ -191,7 +191,7 @@ Ejecutá los comandos desde `frontend/`:
 
 Para abrir la versión de desarrollo ejecutá `npm run web` y usá la dirección que informe Expo. Para comprobar la exportación, ejecutá `npm run build:web` y serví `dist/` con un servidor estático; abrir el archivo HTML directamente no equivale al despliegue web.
 
-Jest corre dos grupos (`jest.config.js`): **lógica**, con `ts-jest`, para el cotizador, los helpers y los servicios (`*.test.ts`), y **pantallas**, con `jest-expo` y Testing Library (`*.test.tsx`, preparación en `src/__pruebas__/`), para componentes renderizados: el botón, la tarjeta de cotización con una cotización real de Boxy, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta y las direcciones que sugiere Boxy. Hoy son 318 pruebas de lógica y 25 de pantallas. El umbral de `jest.config.js` se aplica a la cobertura del cotizador (tarifas, cargas, direcciones y NLP, 98,7 % de líneas); la de toda la app (24 % de líneas) se mide aparte con `jest.cobertura-app.config.js`, que cuenta cada archivo una sola vez, y la CI la publica en el resumen sin frenar.
+Jest corre dos grupos (`jest.config.js`): **lógica**, con `ts-jest`, para el cotizador, los helpers y los servicios (`*.test.ts`), y **pantallas**, con `jest-expo` y Testing Library (`*.test.tsx`, preparación en `src/__pruebas__/`), para componentes renderizados: el botón, la tarjeta de cotización con una cotización real de Boxy, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy y la corrección de una respuesta en la charla. Hoy son 318 pruebas de lógica y 28 de pantallas. El umbral de `jest.config.js` se aplica a la cobertura del cotizador (tarifas, cargas, direcciones y NLP, 98,7 % de líneas); la de toda la app (24 % de líneas) se mide aparte con `jest.cobertura-app.config.js`, que cuenta cada archivo una sola vez, y la CI la publica en el resumen sin frenar.
 
 ### Publicación web
 

@@ -7,7 +7,7 @@ Casos de prueba de Logitrak para los casos de uso CU-01 a CU-15 y los requerimie
 - **Pantalla:** componente de la app renderizado con `jest-expo` y Testing Library (`*.test.tsx`).
 - **Manual:** se verifica a mano en la Web App o en el teléfono. Se indica si ya se hizo o si está pendiente.
 
-La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **401 pruebas del backend y 343 de la app, todas en verde**, también en la CI de GitHub Actions.
+La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **401 pruebas del backend y 346 de la app, todas en verde**, también en la CI de GitHub Actions.
 
 Los casos del cotizador (RF-01 a RF-12 del TP2 de Calidad de Software) están detallados en el [plan de pruebas del cotizador](../qa/plan-de-pruebas-cotizador.md); acá se resumen dentro del CU-06.
 
@@ -83,6 +83,7 @@ npm test
 | CP-CU06-05 | Tiempo de respuesta de Boxy | 500 cotizaciones seguidas | Menos de 5 ms en promedio por cotización, muy por debajo de los 3 s de RNF02 | Unitaria | `rendimiento.test.ts` › *resuelve una cotización en menos de 5 ms en promedio* |
 | CP-CU06-06 | Usabilidad del cotizador | 5 personas de 18 a 71 años | Completan cotizar, corregir y pedir | Manual (hecho, TP5) | [Pruebas de usabilidad](../qa/pruebas-de-usabilidad.md) |
 | CP-CU06-07 | Dirección rechazada (US-01) | Ciudad mal escrita o que falta | Boxy dice qué dato revisar y ofrece hasta 3 direcciones parecidas que acepta, como botones de 44 × 44 | Unitaria + pantalla | `direcciones.test.ts` › *sugerencias para una dirección rechazada*; `conversacion.test.ts` › *dirección rechazada (US-01)*; `ComposerBoxy.test.tsx` |
+| CP-CU06-08 | Corregir una respuesta (US-02) | Charla a mitad de camino o con la cotización hecha | Se corrige un dato en 2 toques; Boxy sigue donde estaba o recotiza, y la cotización anterior queda reemplazada | Pantalla | `SolicitudEnvioScreen.test.tsx` (3 casos) |
 
 ## CU-07 — Confirmar envío
 

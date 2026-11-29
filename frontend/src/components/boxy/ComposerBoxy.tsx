@@ -5,8 +5,10 @@ import { styles } from "../../styles/SolicitudEnvioStyles";
 import Icono from "../Icono";
 import { BOT_META } from "../../services/botLogistica";
 import {
+  CampoEnvio,
   ChatStep,
   ConfirmacionPendiente,
+  NOMBRE_CAMPO,
 } from "../../helpers/pasosSolicitudEnvio";
 
 type Props = {
@@ -22,7 +24,16 @@ type Props = {
   /** Direcciones parecidas a una rechazada (US-01); tocar una la manda como respuesta. */
   sugerencias?: string[];
   onElegirSugerencia?: (direccion: string) => void;
+  /** Dato que se está corrigiendo (US-02); el campo viene con la respuesta anterior. */
+  correccion?: CampoEnvio | null;
+  onCancelarCorreccion?: () => void;
 };
+
+function titulo(pregunta: ChatStep | undefined, confirmacion: ConfirmacionPendiente | null, correccion: CampoEnvio | null) {
+  if (confirmacion) return `Confirmá el dato a ${BOT_META.nombre}`;
+  if (correccion) return `Corregí ${NOMBRE_CAMPO[correccion]}`;
+  return pregunta ? `Respondé a ${BOT_META.nombre}` : "Conversación finalizada";
+}
 
 export default function ComposerBoxy({
   pregunta,
@@ -36,20 +47,17 @@ export default function ComposerBoxy({
   onSaltear,
   sugerencias = [],
   onElegirSugerencia = () => undefined,
+  correccion = null,
+  onCancelarCorreccion = () => undefined,
 }: Props) {
+  const mostrarSaltear = pregunta?.optional && !confirmacion && !correccion;
   const tema = useTema();
   return (
     <View style={tema.estilo(styles.composerShell)}>
       <View style={tema.estilo(styles.inputMeta)}>
-        <Text style={tema.estilo(styles.inputLabel)}>
-          {confirmacion
-            ? `Confirmá el dato a ${BOT_META.nombre}`
-            : pregunta
-              ? `Respondé a ${BOT_META.nombre}`
-              : "Conversación finalizada"}
-        </Text>
+        <Text style={tema.estilo(styles.inputLabel)}>{titulo(pregunta, confirmacion, correccion)}</Text>
 
-        {pregunta?.optional && !confirmacion ? (
+        {mostrarSaltear ? (
           <Text style={tema.estilo(styles.optionalBadge)}>Opcional</Text>
         ) : null}
       </View>
@@ -112,7 +120,18 @@ export default function ComposerBoxy({
         </TouchableOpacity>
       </View>
 
-      {pregunta?.optional && !confirmacion ? (
+      {correccion ? (
+        <TouchableOpacity
+          style={tema.estilo([styles.skipButton, styles.cancelarCorreccion])}
+          accessibilityRole="button"
+          disabled={deshabilitado}
+          onPress={onCancelarCorreccion}
+        >
+          <Text style={tema.estilo(styles.skipButtonText)}>Cancelar corrección</Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {mostrarSaltear ? (
         <TouchableOpacity
           style={tema.estilo(styles.skipButton)}
           disabled={deshabilitado}

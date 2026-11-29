@@ -1,0 +1,101 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import SolicitudEnvioScreen from '../SolicitudEnvioScreen';
+import { cotizarYGuardar } from '../../services/solicitudEnvioService';
+import { cotizarSync } from '../../services/botLogistica/tarifas';
+import type { EnvioData } from '../../helpers/pasosSolicitudEnvio';
+
+// Sin animación de tipeo: los mensajes de Boxy aparecen completos.
+jest.mock('../../hooks/useMovimientoReducido', () => ({ useMovimientoReducido: () => true }));
+jest.mock('../../services/enviosService', () => ({ crearEnvio: jest.fn() }));
+jest.mock('../../services/cotizacionesService', () => ({ guardarCotizacion: jest.fn() }));
+jest.mock('../../services/solicitudEnvioService', () => ({
+    ...jest.requireActual('../../services/solicitudEnvioService'),
+    cotizarYGuardar: jest.fn(),
+}));
+
+const cotizar = cotizarYGuardar as jest.Mock;
+
+// La cotización es la real de Boxy con los datos que recibe la pantalla.
+cotizar.mockImplementation(async (d: EnvioData) => {
+    const r = cotizarSync({ origen: d.origen, destino: d.destino, descripcionCarga: d.descripcion, pesoKg: parseFloat(d.peso), bultos: parseInt(d.bultos, 10) });
+    if (!r.exito) return { texto: r.motivo };
+    return { texto: `Cotización con ${d.peso} kg.`, cotizacion: r.cotizacion };
+});
+
+const navigation = { navigate: jest.fn(), addListener: jest.fn(() => () => undefined) };
+const TIEMPO = { timeout: 5000 };
+
+async function responder(texto: string) {
+    // Espera a que Boxy termine de responder y el campo vuelva a estar habilitado.
+    await waitFor(() => expect(screen.getByLabelText('Tu respuesta a Boxy').props.editable).toBe(true), TIEMPO);
+    await fireEvent.changeText(screen.getByLabelText('Tu respuesta a Boxy'), texto);
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje a Boxy' }));
+}
+
+/** Toca una respuesta anterior cuando Boxy terminó de responder (mientras escribe, no se puede). */
+async function tocarRespuesta(nombre: RegExp | string) {
+    const boton = await screen.findByRole('button', { name: nombre }, TIEMPO);
+    await waitFor(() => expect(boton).toBeEnabled(), TIEMPO);
+    await fireEvent.press(boton);
+}
+
+async function saltar() {
+    const boton = await screen.findByText('Saltar este dato', {}, TIEMPO);
+    await waitFor(() => expect(screen.getByLabelText('Tu respuesta a Boxy').props.editable).toBe(true), TIEMPO);
+    await fireEvent.press(boton);
+}
+
+beforeEach(() => cotizar.mockClear());
+
+describe('SolicitudEnvioScreen: corregir una respuesta (US-02)', () => {
+    test('a mitad de la charla, se toca la respuesta, se corrige y Boxy sigue donde estaba', async () => {
+        await render(<SolicitudEnvioScreen navigation={navigation} />);
+        await responder('Cabildo 2000, Belgrano');
+        await responder('Rivadavia 5000, Caballito');
+
+        // Toque 1: la respuesta del retiro.
+        await tocarRespuesta(/^Corregir el punto de retiro: Cabildo 2000/);
+        expect(screen.getByText('Corregí el punto de retiro')).toBeOnTheScreen();
+        expect(screen.getByLabelText('Tu respuesta a Boxy').props.value).toBe('Cabildo 2000, Belgrano, CABA');
+
+        // Toque 2: enviar el dato corregido.
+        await responder('Av. Santa Fe 3200, Palermo');
+        expect(await screen.findByText(/Corregido\. Sigo donde estábamos: ¿Qué vas a enviar\?/, {}, TIEMPO)).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: /^Corregir el punto de retiro: Av\. Santa Fe 3200/ })).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: /^Corregir el punto de retiro: Cabildo/ })).toBeNull();
+    });
+
+    test('con la cotización hecha, corregir el peso recotiza y la anterior ya no se puede confirmar', async () => {
+        await render(<SolicitudEnvioScreen navigation={navigation} />);
+        await responder('Cabildo 2000, Belgrano');
+        await responder('Rivadavia 5000, Caballito');
+        await responder('documentos');
+        await responder('2 kg');
+        await responder('1');
+        await saltar();
+        await saltar();
+        await saltar();
+        await screen.findByText('Cotización con 2 kg.', {}, TIEMPO);
+        expect(cotizar).toHaveBeenCalledTimes(1);
+
+        await tocarRespuesta('Corregir el peso: 2 kg');
+        await responder('15 kg');
+
+        await screen.findByText('Cotización con 15 kg.', {}, TIEMPO);
+        expect(cotizar).toHaveBeenCalledTimes(2);
+        expect(cotizar.mock.calls[1][0]).toMatchObject({ peso: '15', origen: 'Cabildo 2000, Belgrano, CABA' });
+        expect(screen.getAllByText('Confirmar y Solicitar Chofer')).toHaveLength(1);
+        expect(screen.getByText('Reemplazada por la cotización con el dato corregido.')).toBeOnTheScreen();
+    }, 30000);
+
+    test('cancelar la corrección deja todo como estaba', async () => {
+        await render(<SolicitudEnvioScreen navigation={navigation} />);
+        await responder('Cabildo 2000, Belgrano');
+        await tocarRespuesta(/^Corregir el punto de retiro/);
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar corrección' }));
+
+        expect(screen.queryByText('Corregí el punto de retiro')).toBeNull();
+        expect(screen.getByLabelText('Tu respuesta a Boxy').props.value).toBe('');
+    });
+});

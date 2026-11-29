@@ -9,6 +9,8 @@ type Props = {
     resultado: Cotizacion;
     confirmando: boolean;
     onConfirmar: (resultado: Cotizacion) => void;
+    /** Una cotización vieja, reemplazada al corregir un dato (US-02): ya no se puede confirmar. */
+    reemplazada?: boolean;
 };
 
 const estiloConfianza = (nivel: Cotizacion['confianza']) =>
@@ -18,7 +20,7 @@ const estiloConfianza = (nivel: Cotizacion['confianza']) =>
           ? styles.badgeConfianzaMedia
           : styles.badgeConfianzaBaja;
 
-export default function TarjetaCotizacion({ resultado, confirmando, onConfirmar }: Props) {
+export default function TarjetaCotizacion({ resultado, confirmando, onConfirmar, reemplazada = false }: Props) {
   const tema = useTema();
     return (
     <View style={tema.estilo(styles.resultadoCardChat)}>
@@ -94,6 +96,11 @@ export default function TarjetaCotizacion({ resultado, confirmando, onConfirmar 
             Tarifa válida por {resultado.validezMin} minutos · Ref. {resultado.id}
         </Text>
 
+        {reemplazada ? (
+            <Text style={tema.estilo(styles.cotizacionReemplazada)}>
+                Reemplazada por la cotización con el dato corregido.
+            </Text>
+        ) : (
         <TouchableOpacity
             style={tema.estilo(styles.botonConfirmar)}
             disabled={confirmando}
@@ -105,6 +112,7 @@ export default function TarjetaCotizacion({ resultado, confirmando, onConfirmar 
                 {confirmando ? 'Registrando envío…' : 'Confirmar y Solicitar Chofer'}
             </Text>
         </TouchableOpacity>
+        )}
     </View>
     );
 }

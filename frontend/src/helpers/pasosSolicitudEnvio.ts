@@ -15,7 +15,23 @@ export type ChatStep = {
 export type ConfirmacionPendiente = {
     field: CampoEnvio;
     valorNormalizado: string;
+    /** Mensaje del usuario con el valor a confirmar; si lo confirma, ese es el que se puede corregir. */
+    mensajeId?: string;
 };
+
+/** Cómo se nombra cada dato al corregirlo (US-02): "Corregí el peso". */
+export const NOMBRE_CAMPO: Record<CampoEnvio, string> = {
+    origen: 'el punto de retiro',
+    destino: 'el punto de entrega',
+    descripcion: 'qué enviás',
+    peso: 'el peso',
+    bultos: 'los bultos',
+    largo: 'el largo',
+    ancho: 'el ancho',
+    alto: 'el alto',
+};
+
+export const pasoDelCampo = (campo: CampoEnvio): ChatStep | undefined => CHAT_STEPS.find((p) => p.field === campo);
 
 export const INITIAL_DATA: EnvioData = {
     origen: '',

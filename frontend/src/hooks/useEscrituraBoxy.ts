@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ChatMessage } from "../components/boxy/MensajeChat";
 import type { Cotizacion } from "../services/botLogistica";
-import { createId } from "../helpers/pasosSolicitudEnvio";
+import { createId, type CampoEnvio } from "../helpers/pasosSolicitudEnvio";
 import { useMovimientoReducido } from "./useMovimientoReducido";
 
 const MS_POR_LETRA = 14;
@@ -107,7 +107,20 @@ export function useEscrituraBoxy() {
   }, []);
 
   const agregarDelUsuario = useCallback((texto: string) => {
-    setMensajes((prev) => [...prev, { id: createId("user"), sender: "user", text: texto }]);
+    const id = createId("user");
+    setMensajes((prev) => [...prev, { id, sender: "user", text: texto }]);
+    return id;
+  }, []);
+
+  // Marca el mensaje con la respuesta guardada de un dato, para poder corregirlo
+  // tocándolo (US-02). Solo la última respuesta de cada dato queda marcada.
+  const marcarRespuesta = useCallback((mensajeId: string, campo: CampoEnvio) => {
+    setMensajes((prev) =>
+      prev.map((m) => {
+        if (m.id === mensajeId) return { ...m, campo };
+        return m.campo === campo ? { ...m, campo: undefined } : m;
+      }),
+    );
   }, []);
 
   const detenerTimers = useCallback(() => {
@@ -151,6 +164,7 @@ export function useEscrituraBoxy() {
     agregarPensando,
     quitarPensando,
     agregarDelUsuario,
+    marcarRespuesta,
     reiniciar,
   };
 }

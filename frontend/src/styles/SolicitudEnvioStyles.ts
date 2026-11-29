@@ -241,6 +241,30 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
   },
 
+  // Respuesta que se puede corregir tocándola (US-02): área de al menos 44 × 44.
+  respuestaEditable: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
+
+  respuestaEditableAviso: {
+    color: COLORS.mutedStrong,
+    fontSize: 12,
+    fontFamily: DISENO.cuerpo,
+    marginTop: 4,
+    textDecorationLine: "underline",
+  },
+
+  cotizacionReemplazada: {
+    color: COLORS.mutedStrong,
+    fontSize: 13,
+    fontFamily: DISENO.cuerpo,
+    fontStyle: "italic",
+    marginTop: 12,
+  },
+
   userMessageText: {
     fontSize: 15,
     fontFamily: DISENO.cuerpo,
@@ -581,6 +605,11 @@ export const styles = StyleSheet.create({
     marginTop: 10,
     paddingVertical: 6,
     paddingHorizontal: 2,
+  },
+
+  cancelarCorreccion: {
+    minHeight: 44,
+    justifyContent: "center",
   },
 
   skipButtonText: {

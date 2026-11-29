@@ -3,7 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "../styles/SolicitudEnvioStyles";
-import { Cotizacion, esAfirmacion, esNegacion, interpretarRespuesta } from "../services/botLogistica";
+import {
+  analizarDireccion,
+  Cotizacion,
+  esAfirmacion,
+  esMismaDireccion,
+  esNegacion,
+  interpretarRespuesta,
+} from "../services/botLogistica";
 import { crearEnvio } from "../services/enviosService";
 import { contextoDeConversacion, cotizarYGuardar } from "../services/solicitudEnvioService";
 import {
@@ -13,6 +20,7 @@ import {
   ConfirmacionPendiente,
   EnvioData,
   INITIAL_DATA,
+  pasoDelCampo,
   SLA_ENVIO_MIN,
 } from "../helpers/pasosSolicitudEnvio";
 import { useAnimacionesBoxy } from "../hooks/useAnimacionesBoxy";
@@ -42,8 +50,12 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [sugerencias, setSugerencias] = useState<string[]>([]);
+  // Dato que se está corrigiendo después de tocar una respuesta anterior (US-02).
+  const [correccion, setCorreccion] = useState<CampoEnvio | null>(null);
 
   const currentQuestion: ChatStep | undefined = CHAT_STEPS[currentStep];
+  const preguntaActiva: ChatStep | undefined = correccion ? pasoDelCampo(correccion) : currentQuestion;
+  const ocupado = boxy.pensando || boxy.escribiendo || cargando || confirmando;
 
   useEffect(() => {
     if (iniciado.current) return;
@@ -98,6 +110,46 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     await avanzarChat(nextData, stepIndex, prefacio);
   };
 
+  // Corregir un dato no reinicia la charla: si ya había cotización (o la
+  // cotización falló), recotiza con el dato nuevo; si no, sigue con la pregunta
+  // en la que estaba.
+  const aplicarCorreccion = async (field: CampoEnvio, valor: string, reconocimiento?: string) => {
+    const nextData = { ...envioData, [field]: valor };
+    setEnvioData(nextData);
+    setCorreccion(null);
+    const prefacio = reconocimiento ? `${reconocimiento} ` : "";
+    if (currentStep >= CHAT_STEPS.length) {
+      await boxy.escribir(`${prefacio}Recalculo la cotización con el dato corregido.`);
+      await procesarEnvio(nextData);
+      return;
+    }
+    await responderBot(`${prefacio}Corregido. Sigo donde estábamos: ${currentQuestion?.question ?? ""}`.trim());
+  };
+
+  const guardarRespuesta = async (field: CampoEnvio, valor: string, mensajeId: string, prefacio?: string) => {
+    boxy.marcarRespuesta(mensajeId, field);
+    if (correccion) {
+      await aplicarCorreccion(field, valor, prefacio);
+      return;
+    }
+    await commitRespuesta(field, valor, currentStep, prefacio);
+  };
+
+  const empezarCorreccion = (campo: CampoEnvio) => {
+    if (ocupado) return;
+    setCorreccion(campo);
+    setConfirmacion(null);
+    setSugerencias([]);
+    setInputValue(envioData[campo]);
+  };
+
+  const cancelarCorreccion = () => {
+    setCorreccion(null);
+    setConfirmacion(null);
+    setSugerencias([]);
+    setInputValue("");
+  };
+
   const responderBot = async (texto: string, msDeAnalisis = 550) => {
     const pensandoId = boxy.agregarPensando();
     await boxy.esperar(msDeAnalisis);
@@ -106,42 +158,43 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
   };
 
   const submitAnswer = async (value: string, skipped = false) => {
-    if (!currentQuestion || boxy.pensando || boxy.escribiendo || cargando) return;
+    const pregunta = preguntaActiva;
+    if (!pregunta || boxy.pensando || boxy.escribiendo || cargando) return;
 
     const cleanValue = value.trim();
-    if (!cleanValue && !currentQuestion.optional) return;
+    if (!cleanValue && !pregunta.optional) return;
 
     setInputValue("");
     setSugerencias([]);
-    boxy.agregarDelUsuario(skipped ? "Prefiero no indicarlo" : cleanValue);
+    const mensajeId = boxy.agregarDelUsuario(skipped ? "Prefiero no indicarlo" : cleanValue);
 
     if (confirmacion) {
       if (skipped || esAfirmacion(cleanValue)) {
         const pendiente = confirmacion;
         setConfirmacion(null);
-        await commitRespuesta(
+        await guardarRespuesta(
           pendiente.field,
           pendiente.valorNormalizado,
-          currentStep,
+          pendiente.mensajeId ?? mensajeId,
           "Confirmado, sigo con eso.",
         );
         return;
       }
       if (esNegacion(cleanValue)) {
         setConfirmacion(null);
-        await responderBot(`Sin problema, descartado. ${currentQuestion.question}`);
+        await responderBot(`Sin problema, descartado. ${pregunta.question}`);
         return;
       }
       setConfirmacion(null);
     }
 
     if (skipped) {
-      await commitRespuesta(currentQuestion.field, "", currentStep);
+      await guardarRespuesta(pregunta.field, "", mensajeId);
       return;
     }
 
     const interpretacion = interpretarRespuesta(
-      currentQuestion.field,
+      pregunta.field,
       cleanValue,
       contextoDeConversacion(envioData),
     );
@@ -152,27 +205,38 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
       return;
     }
 
+    // Al corregir el retiro, el destino ya está cargado: tampoco pueden coincidir.
+    if (
+      pregunta.field === "origen" &&
+      envioData.destino &&
+      esMismaDireccion(analizarDireccion(cleanValue), analizarDireccion(envioData.destino))
+    ) {
+      await responderBot("El retiro que me pasaste es el mismo punto que la entrega. Necesito una dirección de retiro distinta.");
+      return;
+    }
+
     if (interpretacion.resultado === "confirmar") {
       setConfirmacion({
-        field: currentQuestion.field,
+        field: pregunta.field,
         valorNormalizado: interpretacion.valorNormalizado,
+        mensajeId,
       });
       await responderBot(interpretacion.mensajeBot);
       return;
     }
 
-    await commitRespuesta(
-      currentQuestion.field,
+    await guardarRespuesta(
+      pregunta.field,
       interpretacion.valorNormalizado,
-      currentStep,
+      mensajeId,
       interpretacion.reconocimiento,
     );
   };
 
   const handleSend = async () => {
-    if (!currentQuestion) return;
+    if (!preguntaActiva) return;
     const cleanValue = inputValue.trim();
-    if (!cleanValue && currentQuestion.optional && !confirmacion) {
+    if (!cleanValue && preguntaActiva.optional && !confirmacion) {
       await submitAnswer("", true);
       return;
     }
@@ -185,7 +249,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
   };
 
   const handleSkip = async () => {
-    if (!currentQuestion?.optional || confirmacion) return;
+    if (!preguntaActiva?.optional || confirmacion) return;
     await submitAnswer("", true);
   };
 
@@ -238,6 +302,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     setCotizacion(null);
     setCargando(false);
     setSugerencias([]);
+    setCorreccion(null);
     void boxy.escribir(CHAT_STEPS[0].question);
   };
 
@@ -251,10 +316,10 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     return unsubscribe;
   }, [navigation]);
 
-  const isComposerDisabled = boxy.pensando || boxy.escribiendo || cargando || !currentQuestion;
+  const isComposerDisabled = boxy.pensando || boxy.escribiendo || cargando || !preguntaActiva;
   const isSendDisabled =
     isComposerDisabled ||
-    (!inputValue.trim() && (confirmacion !== null || !currentQuestion?.optional));
+    (!inputValue.trim() && (confirmacion !== null || !preguntaActiva?.optional));
 
   return (
     <SafeAreaView style={tema.estilo(styles.safeArea)}>
@@ -284,16 +349,21 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
                   opacidadPensando={opacidadPensando}
                   confirmando={confirmando}
                   onConfirmar={(r) => void confirmarYSolicitar(r)}
+                  puedeCorregir={!ocupado}
+                  onCorregir={empezarCorreccion}
+                  reemplazada={Boolean(mensaje.result) && mensaje.result?.id !== cotizacion?.id}
                 />
               ))}
             </ScrollView>
           </View>
 
-          {cotizacion ? (
+          {cotizacion && !correccion ? (
             <BotonNuevaCotizacion onPress={resetChat} />
           ) : (
             <ComposerBoxy
-              pregunta={currentQuestion}
+              pregunta={preguntaActiva}
+              correccion={correccion}
+              onCancelarCorreccion={cancelarCorreccion}
               confirmacion={confirmacion}
               texto={inputValue}
               deshabilitado={isComposerDisabled}

@@ -1,10 +1,11 @@
 import { useTema } from "../../hooks/useTema";
 import React from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, Text, TouchableOpacity, View } from 'react-native';
 import { styles } from '../../styles/SolicitudEnvioStyles';
 import { BOT_META, Cotizacion } from '../../services/botLogistica';
 import AvatarBoxy, { PulsoBoxy } from './AvatarBoxy';
 import TarjetaCotizacion from './TarjetaCotizacion';
+import { CampoEnvio, NOMBRE_CAMPO } from '../../helpers/pasosSolicitudEnvio';
 
 export type ChatMessage = {
     id: string;
@@ -12,6 +13,8 @@ export type ChatMessage = {
     text: string;
     kind?: 'normal' | 'thinking' | 'result';
     result?: Cotizacion;
+    /** Dato que respondió este mensaje del usuario; si está, se puede tocar para corregirlo. */
+    campo?: CampoEnvio;
 };
 
 type Props = {
@@ -20,9 +23,23 @@ type Props = {
     opacidadPensando: Animated.Value;
     confirmando: boolean;
     onConfirmar: (resultado: Cotizacion) => void;
+    /** Si se puede corregir ahora (Boxy no está escribiendo ni cotizando). */
+    puedeCorregir?: boolean;
+    onCorregir?: (campo: CampoEnvio) => void;
+    /** La cotización del mensaje fue reemplazada por una más nueva. */
+    reemplazada?: boolean;
 };
 
-export default function MensajeChat({ mensaje, pulso, opacidadPensando, confirmando, onConfirmar }: Props) {
+export default function MensajeChat({
+    mensaje,
+    pulso,
+    opacidadPensando,
+    confirmando,
+    onConfirmar,
+    puedeCorregir = false,
+    onCorregir,
+    reemplazada = false,
+}: Props) {
   const tema = useTema();
     const isBot = mensaje.sender === 'bot';
 
@@ -39,15 +56,30 @@ export default function MensajeChat({ mensaje, pulso, opacidadPensando, confirma
                     </Animated.Text>
                 ) : (
                     <>
-                        <Text style={tema.estilo(isBot ? styles.botMessageText : styles.userMessageText)}>
-                            {mensaje.text}
-                        </Text>
+                        {mensaje.campo && onCorregir ? (
+                            <TouchableOpacity
+                                style={tema.estilo(styles.respuestaEditable)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Corregir ${NOMBRE_CAMPO[mensaje.campo]}: ${mensaje.text}`}
+                                accessibilityState={{ disabled: !puedeCorregir }}
+                                disabled={!puedeCorregir}
+                                onPress={() => mensaje.campo && onCorregir(mensaje.campo)}
+                            >
+                                <Text style={tema.estilo(styles.userMessageText)}>{mensaje.text}</Text>
+                                <Text style={tema.estilo(styles.respuestaEditableAviso)}>Tocá para corregir</Text>
+                            </TouchableOpacity>
+                        ) : (
+                            <Text style={tema.estilo(isBot ? styles.botMessageText : styles.userMessageText)}>
+                                {mensaje.text}
+                            </Text>
+                        )}
 
                         {mensaje.result ? (
                             <TarjetaCotizacion
                                 resultado={mensaje.result}
                                 confirmando={confirmando}
                                 onConfirmar={onConfirmar}
+                                reemplazada={reemplazada}
                             />
                         ) : null}
                     </>
