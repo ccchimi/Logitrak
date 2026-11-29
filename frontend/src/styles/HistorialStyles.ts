@@ -50,7 +50,7 @@ export const styles = StyleSheet.create({
 
   listContent: {
     padding: 18,
-    paddingBottom: 120,
+    paddingBottom: 40,
     width: "100%",
     maxWidth: 760,
     alignSelf: "center",

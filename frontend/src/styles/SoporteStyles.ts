@@ -32,8 +32,8 @@ export const styles = StyleSheet.create({
         borderBottomColor: COLORS.border,
     },
     volver: {
-        width: 38,
-        height: 38,
+        width: 44,
+        height: 44,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: COLORS.border,

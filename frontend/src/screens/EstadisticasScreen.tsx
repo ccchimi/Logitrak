@@ -101,7 +101,7 @@ export default function EstadisticasScreen({ navigation }: any) {
       style={tema.estilo([s.root, desktop && { backgroundColor: "#080808" }])}
       contentContainerStyle={[
         s.content,
-        !desktop && { padding: 28, paddingBottom: 110 },
+        !desktop && { padding: 28, paddingBottom: 32 },
       ]}
     >
       {cargando ? (

@@ -23,6 +23,7 @@ export const s = StyleSheet.create({
   },
   columns: { flexDirection: "row", alignItems: "stretch", gap: 24 },
   column: { flex: 1, minWidth: 0, gap: 24 },
+  columnaApilada: { minWidth: 0, gap: 24 },
   card: {
     padding: 22,
     borderRadius: 18,

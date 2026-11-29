@@ -199,13 +199,18 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
             emitir({ tipo: 'error', titulo: 'Problema con el mapa', detalle: mensaje });
         };
 
+        // El usuario ve un mensaje que entiende; el detalle técnico (qué clave
+        // falta o fue rechazada) queda en la consola para quien mantiene la app.
+        const NO_DISPONIBLE = 'El mapa no está disponible en este momento. El estado del envío se sigue actualizando abajo.';
         if (!WEB_MAPS_KEY) {
-            fallar('Falta configurar EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY en el archivo .env.');
+            console.warn('Mapa: falta EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY en el entorno de la Web App.');
+            fallar(NO_DISPONIBLE);
             return;
         }
 
         (window as any).gm_authFailure = () => {
-            fallar('Google rechazó la clave del mapa. Verificá la API key web y sus restricciones.');
+            console.warn('Mapa: Google rechazó la clave web (revisar la API key y sus restricciones).');
+            fallar(NO_DISPONIBLE);
         };
 
         (async () => {

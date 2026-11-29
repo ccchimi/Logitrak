@@ -48,7 +48,7 @@ function Dashboard({ navigation }: any) {
       style={{ flex: 1, backgroundColor: tema.colores.fondo }}
       contentContainerStyle={[
         s.content,
-        width < 900 && { padding: 16, paddingBottom: 120 },
+        width < 900 && { padding: 16, paddingBottom: 32 },
       ]}
     >
       <View style={s.header}>
@@ -225,8 +225,8 @@ function Dashboard({ navigation }: any) {
                     {panel.totales.cancelados}
                   </TextoAdmin>
                   <TextoAdmin tipo="muted">
-                    Total actual. La API no devuelve la fecha de
-                    cancelación; no se atribuyen cancelaciones a un período.
+                    Total de pedidos cancelados desde el inicio; este número no
+                    cambia con el período elegido.
                   </TextoAdmin>
                   <Boton
                     texto="Consultar cancelados"

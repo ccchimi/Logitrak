@@ -7,7 +7,7 @@ Casos de prueba de Logitrak para los casos de uso CU-01 a CU-15 y los requerimie
 - **Pantalla:** componente de la app renderizado con `jest-expo` y Testing Library (`*.test.tsx`).
 - **Manual:** se verifica a mano en la Web App o en el teléfono. Se indica si ya se hizo o si está pendiente.
 
-La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (29/11/2026): **423 pruebas del backend y 365 de la app, todas en verde**, también en la CI de GitHub Actions.
+La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (29/11/2026): **423 pruebas del backend y 371 de la app, todas en verde**, también en la CI de GitHub Actions.
 
 Los casos del cotizador (RF-01 a RF-12 del TP2 de Calidad de Software) están detallados en el [plan de pruebas del cotizador](../qa/plan-de-pruebas-cotizador.md); acá se resumen dentro del CU-06.
 
@@ -210,6 +210,7 @@ npm test
 | CP-RNF03-02 | RNF03 Datos seguros | Archivos en Supabase Storage | Adjuntos de soporte y fotos de la postulación se suben tal cual y se muestran con links firmados; tipos, vacíos y más de 10 MB se rechazan sin subir; si Storage no responde, no queda nada a medias, y lo que no se pudo borrar se reintenta | Integración (con un Storage falso) | `storage.test.js` (8 casos) |
 | CP-RNF04-01 | RNF04 Responsive | Pantallas en computadora y teléfono | Tabla en pantallas anchas y tarjetas en el teléfono; accesibilidad 100 en Lighthouse | Manual (hecho) | Revisión en la Web App local; [medición de calidad](../qa/medicion-de-calidad.md) |
 | CP-RNF04-02 | Contraste y texto ampliable (US-04) | Boxy y el pago, temas claro y oscuro | Todos los textos llegan a 4,5:1 contra su fondo real y ninguno queda bloqueado para crecer al 200 % | Pantalla | `contraste.test.tsx` (6 casos) |
+| CP-RNF04-03 | Pantallas en el teléfono | Cliente, chofer, admin y soporte en 375 × 812 y 375 × 667 | Nada queda tapado por la barra de abajo ni se sale del ancho; en el chat y en Soporte se puede escribir y enviar; las pestañas no apilan copias | Pantalla + manual (hecho) | `AppShell.test.tsx` (4 casos); recorrido de todas las pantallas en la Web App local el 29/11/2026 |
 | CP-RNF05-01 | RNF05 Roles | Cada ruta con cada rol | Cada rol accede solo a lo suyo | Integración | `roles.test.js`, `permisos.test.js` |
 | CP-RNF06-01 | RNF06 Concurrencia | Dos choferes, pagos repetidos | Bloqueos e idempotencia evitan duplicados | Integración | `rutas-choferes.test.js` › *dos choferes a la vez…*; `intentos.test.js` |
 | CP-RNF06-02 | RNF06 Concurrencia | Muchos usuarios a la vez | Sin superar el tiempo de RNF02 | Manual (pendiente) | Pruebas de carga: [conclusiones de QA](../qa/conclusiones-qa.md) |
@@ -218,7 +219,7 @@ npm test
 
 | | Cantidad |
 |---|---|
-| Casos de prueba definidos | 105 |
-| Cubiertos por pruebas automáticas (algunos, además, revisados a mano) | 96 |
+| Casos de prueba definidos | 106 |
+| Cubiertos por pruebas automáticas (algunos, además, revisados a mano) | 97 |
 | Verificados solo a mano | 5 (uno no cumple: el tiempo de carga en el celular, CP-RNF02-02) |
 | Pendientes de verificar (dependen de un build nuevo, credenciales productivas o pruebas de carga) | 4 |

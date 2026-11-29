@@ -76,7 +76,7 @@ export default function NotificacionesScreen({ navigation }: any) {
   return (
     <ScrollView
       style={tema.estilo([s.root, desktop && { backgroundColor: "#080808" }])}
-      contentContainerStyle={[s.content, !desktop && { padding: 22, paddingBottom: 110 }]}
+      contentContainerStyle={[s.content, !desktop && { padding: 22, paddingBottom: 32 }]}
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void cargar()} tintColor={tema.color(D.amarillo)} />}
     >
       <View style={tema.estilo(s.cabecera)}>

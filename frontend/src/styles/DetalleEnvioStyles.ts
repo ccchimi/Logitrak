@@ -22,7 +22,7 @@ export const ESTADO_PAGO_COLOR: Record<string, string> = {
 
 export const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.bg },
-  scroll: { padding: 20, paddingBottom: 120, alignItems: "center" },
+  scroll: { padding: 20, paddingBottom: 40, alignItems: "center" },
   contenido: { width: "100%", maxWidth: 860 },
 
   header: {

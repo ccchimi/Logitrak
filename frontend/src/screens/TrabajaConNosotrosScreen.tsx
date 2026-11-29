@@ -188,7 +188,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-        contentContainerStyle={[s.scroll, width < 600 && { padding: 16, paddingBottom: 120 }]}
+        contentContainerStyle={[s.scroll, width < 600 && { padding: 16, paddingBottom: 32 }]}
       >
         <View style={tema.estilo(s.layout)}>
           <View style={tema.estilo(s.intro)}>
@@ -278,7 +278,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
                       secundario
                       disabled={enviando}
                       onPress={() =>
-                        paso === 0 ? navigation.navigate("Home") : cambiarPaso(paso - 1)
+                        paso === 0 ? navigation.navigate("Home", undefined, { pop: true }) : cambiarPaso(paso - 1)
                       }
                     />
                     <Boton

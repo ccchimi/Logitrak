@@ -118,7 +118,10 @@ export default function PerfilScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={[s.root, { backgroundColor: tema.colores.fondo }]}>
-      <ScrollView contentContainerStyle={[s.content, ancho < 600 && { padding: 18 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[s.content, ancho < 600 && { padding: 18 }]}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={s.header}>
           <Text accessibilityRole="header" style={tema.estilo(s.title)}>
             Mi perfil
@@ -140,6 +143,8 @@ export default function PerfilScreen({ navigation }: any) {
             <Boton texto="Reintentar carga" secundario ocupado={cargando} onPress={() => void cargar()} />
           </View>
         )}
+        {/* Apiladas (menos de 1000 px), las columnas no llevan flex: 1, que
+            dentro del ScrollView las achicaba y las tarjetas se pisaban. */}
         <View style={[s.columns, ancho < 1000 && { flexDirection: "column" }]}>
           <TarjetaInformacion
             perfil={perfil}
@@ -148,10 +153,10 @@ export default function PerfilScreen({ navigation }: any) {
             rolVisible={NOMBRE_ROL[rol as keyof typeof NOMBRE_ROL] ?? "Cliente"}
             miembroDesde={resumen?.clienteDesde ?? null}
             cargando={cargando}
-            estilo={[s.column, ancho >= 1000 && { alignSelf: "flex-start" }]}
+            estilo={ancho >= 1000 ? [s.column, { alignSelf: "flex-start" }] : s.columnaApilada}
             onEditar={abrirEditor}
           />
-          <View style={s.column}>
+          <View style={ancho >= 1000 ? s.column : s.columnaApilada}>
             <TarjetaPreferencias />
             <TarjetaSeguridad
               dobleFactor={dobleFactor}

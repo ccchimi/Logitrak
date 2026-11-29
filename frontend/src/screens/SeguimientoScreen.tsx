@@ -433,7 +433,7 @@ export default function SeguimientoScreen({ navigation, route }: any) {
           </View>
           <TouchableOpacity
             style={tema.estilo({ paddingVertical: 20 })}
-            onPress={() => navigation.navigate("Home")}
+            onPress={() => navigation.navigate("Home", undefined, { pop: true })}
           >
             <Text
               style={tema.estilo({ color: D.amarillo, fontFamily: D.cuerpo, fontSize: 12 })}

@@ -1,6 +1,6 @@
 import { useTema } from "../../hooks/useTema";
 import React from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { styles } from "../../styles/SolicitudEnvioStyles";
 import Icono from "../Icono";
 import { BOT_META } from "../../services/botLogistica";
@@ -52,8 +52,11 @@ export default function ComposerBoxy({
 }: Props) {
   const mostrarSaltear = pregunta?.optional && !confirmacion && !correccion;
   const tema = useTema();
+  // En el teléfono el cuadro usa casi todo el ancho: con 42 px por lado el
+  // campo quedaba angosto y el ejemplo se cortaba.
+  const angosto = useWindowDimensions().width < 600;
   return (
-    <View style={tema.estilo(styles.composerShell)}>
+    <View style={tema.estilo([styles.composerShell, angosto && styles.composerAngosto])}>
       <View style={tema.estilo(styles.inputMeta)}>
         <Text style={tema.estilo(styles.inputLabel)}>{titulo(pregunta, confirmacion, correccion)}</Text>
 

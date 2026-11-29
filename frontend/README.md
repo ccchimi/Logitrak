@@ -73,6 +73,15 @@ La predicción logística del [roadmap](../docs/MODULO-IA-PREDICTIVA.md) es una 
 
 `Inicio` se presenta desde `App.tsx`; no es una ruta del stack autenticado. Una sesión restaurada puede entrar directamente a la aplicación. Las rutas registradas incluyen:
 
+**El marco de las pantallas en el teléfono** (`components/AppShell.tsx`, menos de 900 px de ancho):
+
+- La barra de abajo (Dashboard, Cuponera, Pago, Perfil o las de cada rol) flota sobre el contenido. `AppShell` mide su alto y deja ese espacio al final del contenido, así ninguna pantalla queda tapada; las pantallas no necesitan sumar un relleno propio.
+- En las conversaciones (Boxy, el chat del envío y Soporte) la barra no aparece: tienen su propio campo para escribir abajo, que la barra tapaba.
+- Una pestaña de la barra, el logo o "Volver al panel" vuelven a la pantalla si ya está abierta (`navigate(ruta, undefined, { pop: true })`). En React Navigation 7, `navigate` sin esa opción apila una copia nueva en cada toque, y las pantallas ocultas seguían consultando al servidor.
+- La flecha del encabezado vuelve a la pantalla anterior (del chat al detalle del envío, por ejemplo) y, si se entró directo, al panel. Por eso las pantallas no muestran una flecha propia en el teléfono; en escritorio, donde el encabezado no la tiene, sí.
+- En la web, `public/index.html` y `components/MejorasWeb.tsx` usan la altura visible real (`100dvh`; con `100%`, en el celular el pie quedaba debajo de la barra del navegador) y le piden a Chrome para Android que el teclado achique la página en lugar de taparla (`interactive-widget=resizes-content`). Los campos de texto usan al menos 16 px de letra en pantallas angostas, porque con menos el iPhone agranda la página al tocarlos.
+- En el chat del envío y en Soporte, en la web, Enter envía y Shift+Enter baja de línea (`helpers/teclado.ts`).
+
 | Ruta | Pantalla y alcance |
 |---|---|
 | `Login`, `Registro`, `Recuperar` | Inicio de sesión (con el paso del código si la cuenta tiene verificación en dos pasos, y el de elegir una contraseña nueva si entró con una temporal), alta de clientes y pedido de recuperación a soporte. |
@@ -192,7 +201,7 @@ Ejecutá los comandos desde `frontend/`:
 
 Para abrir la versión de desarrollo ejecutá `npm run web` y usá la dirección que informe Expo. Para comprobar la exportación, ejecutá `npm run build:web` y serví `dist/` con un servidor estático; abrir el archivo HTML directamente no equivale al despliegue web.
 
-Jest corre dos grupos (`jest.config.js`): **lógica**, con `ts-jest`, para el cotizador, los helpers y los servicios (`*.test.ts`), y **pantallas**, con `jest-expo` y Testing Library (`*.test.tsx`, preparación en `src/__pruebas__/`), para componentes renderizados: el botón, la tarjeta de cotización con una cotización real de Boxy, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago (`contraste.test.tsx`: cada texto llega a 4,5:1 contra su fondo real, en los dos temas, y ninguno queda dentro de un contenedor de tamaño fijo ni con el escalado de fuente bloqueado). Hoy son 323 pruebas de lógica y 42 de pantallas. El umbral de `jest.config.js` se aplica a la cobertura del cotizador (tarifas, cargas, direcciones y NLP, 98,7 % de líneas); la de toda la app (34 % de líneas) se mide aparte con `jest.cobertura-app.config.js`, que cuenta cada archivo una sola vez, y la CI la publica en el resumen sin frenar.
+Jest corre dos grupos (`jest.config.js`): **lógica**, con `ts-jest`, para el cotizador, los helpers y los servicios (`*.test.ts`), y **pantallas**, con `jest-expo` y Testing Library (`*.test.tsx`, preparación en `src/__pruebas__/`), para componentes renderizados: el botón, la tarjeta de cotización con una cotización real de Boxy, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla, el marco de las pantallas en el teléfono (`AppShell.test.tsx`) y una auditoría de contraste y texto ampliable de Boxy y del pago (`contraste.test.tsx`: cada texto llega a 4,5:1 contra su fondo real, en los dos temas, y ninguno queda dentro de un contenedor de tamaño fijo ni con el escalado de fuente bloqueado). Hoy son 325 pruebas de lógica y 46 de pantallas. El umbral de `jest.config.js` se aplica a la cobertura del cotizador (tarifas, cargas, direcciones y NLP, 98,7 % de líneas); la de toda la app (34 % de líneas) se mide aparte con `jest.cobertura-app.config.js`, que cuenta cada archivo una sola vez, y la CI la publica en el resumen sin frenar.
 
 ### Publicación web
 

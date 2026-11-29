@@ -156,7 +156,7 @@ function Pedidos({ navigation, route }: any) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: tema.colores.fondo }}
-      contentContainerStyle={[s.content, width < 900 && { padding: 16, paddingBottom: 120 }]}
+      contentContainerStyle={[s.content, width < 900 && { padding: 16, paddingBottom: 32 }]}
     >
       <View style={s.row}>
         <View style={{ flex: 1, minWidth: 200, gap: 6 }}>

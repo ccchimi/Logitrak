@@ -67,6 +67,9 @@ export default function AppShell({ children, navigation, route }: any) {
       index === 0 && usuario?.rol === "chofer" ? { ...i, ruta: "Chofer" } : i,
   );
   const [teclado, setTeclado] = useState(false);
+  // Alto real de la barra de abajo en el teléfono: el contenido reserva ese
+  // espacio al final, así ninguna pantalla queda tapada por la barra.
+  const [altoBarra, setAltoBarra] = useState(96);
   useEffect(() => {
     const a = Keyboard.addListener("keyboardDidShow", () => setTeclado(true));
     const b = Keyboard.addListener("keyboardDidHide", () => setTeclado(false));
@@ -75,11 +78,22 @@ export default function AppShell({ children, navigation, route }: any) {
       b.remove();
     };
   }, []);
-  const chat = ["SolicitudEnvio", "Soporte"].includes(route.name);
+  // Pantallas de conversación: tienen su propio campo para escribir abajo, así
+  // que en el teléfono no llevan la barra de navegación (lo taparía).
+  const chat = ["SolicitudEnvio", "Soporte", "ChatEnvio"].includes(route.name);
   const metodo = ["MetodosPago", "MetodoCobro"].includes(route.name);
   const tracking = route.name === "Seguimiento";
+  const conBarra = !desktop && !teclado && !chat && !tracking;
   const cabeceraSimple =
     !desktop && ["Cuponera", "Estadisticas", "TodosPedidos", "UsuariosAdmin"].includes(route.name);
+  // En el teléfono la flecha vuelve a la pantalla anterior (del chat al
+  // detalle del envío, por ejemplo); si se entró directo, al panel.
+  // Ir a una sección de la barra (o al panel, o al perfil) vuelve a la pantalla
+  // si ya está abierta en la pila. Sin { pop: true }, React Navigation 7 apila
+  // una copia nueva en cada toque: la pila crecía sin fin y las pantallas
+  // ocultas seguían consultando al servidor.
+  const ir = (ruta: string) => navigation.navigate(ruta, undefined, { pop: true });
+  const volver = () => (navigation.canGoBack() ? navigation.goBack() : ir(items[0].ruta));
   const title =
     TITULOS[route.name] ??
     items.find((i) => i.ruta === route.name)?.label ??
@@ -101,7 +115,7 @@ export default function AppShell({ children, navigation, route }: any) {
             accessibilityLabel={item.label}
             aria-selected={activo}
             accessibilityState={{ selected: activo }}
-            onPress={() => navigation.navigate(item.ruta)}
+            onPress={() => ir(item.ruta)}
             style={tema.estilo([
               s.item,
               !desktop && { flex: 1, minWidth: 44, minHeight: 54 },
@@ -126,7 +140,7 @@ export default function AppShell({ children, navigation, route }: any) {
         s.user,
         !desktop && { width: "100%", justifyContent: "space-between" },
       ])}
-      onPress={() => navigation.navigate("Perfil")}
+      onPress={() => ir("Perfil")}
     >
       <View>
         <Text style={tema.estilo(s.welcome)}>Bienvenido</Text>
@@ -141,7 +155,7 @@ export default function AppShell({ children, navigation, route }: any) {
     </Pressable>
   );
   const campana = (
-    <Campana ruta={route.name} onPress={() => navigation.navigate("Notificaciones")} />
+    <Campana ruta={route.name} onPress={() => ir("Notificaciones")} />
   );
   return (
     <View
@@ -174,15 +188,15 @@ export default function AppShell({ children, navigation, route }: any) {
           {!desktop && !cabeceraSimple && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Volver al panel"
-              onPress={() => navigation.navigate(items[0].ruta)}
+              accessibilityLabel="Volver"
+              onPress={volver}
               style={tema.estilo(s.back)}
             >
               <Icono nombre="back" color={tema.color(D.fondo)} size={20} />
             </Pressable>
           )}
           <Pressable
-            onPress={() => navigation.navigate(items[0].ruta)}
+            onPress={() => ir(items[0].ruta)}
             style={tema.estilo(!desktop && metodo
                 ? { position: "absolute", left: 18, top: 102 }
                 : undefined)}
@@ -200,8 +214,8 @@ export default function AppShell({ children, navigation, route }: any) {
               {chat && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Volver al panel"
-                  onPress={() => navigation.navigate(items[0].ruta)}
+                  accessibilityLabel="Volver"
+                  onPress={volver}
                   style={tema.estilo(s.back)}
                 >
                   <Icono nombre="back" color={tema.color(D.fondo)} size={20} />
@@ -221,7 +235,7 @@ export default function AppShell({ children, navigation, route }: any) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Abrir mi perfil"
-              onPress={() => navigation.navigate("Perfil")}
+              onPress={() => ir("Perfil")}
               style={tema.estilo(s.avatar)}
             >
               <Icono nombre="person" size={28} color={tema.color(D.fondo)} />
@@ -245,10 +259,13 @@ export default function AppShell({ children, navigation, route }: any) {
             {nav}
           </View>
         )}
-        <View style={tema.estilo(s.content)}>{children}</View>
+        <View style={tema.estilo([s.content, conBarra && { paddingBottom: altoBarra }])}>{children}</View>
       </View>
-      {!desktop && !teclado && !chat && !tracking && (
-        <View style={tema.estilo([s.dock, { paddingBottom: Math.max(insets.bottom, 20) }])}>
+      {conBarra && (
+        <View
+          onLayout={(e) => setAltoBarra(Math.ceil(e.nativeEvent.layout.height))}
+          style={tema.estilo([s.dock, { paddingBottom: Math.max(insets.bottom, 20) }])}
+        >
           {nav}
         </View>
       )}

@@ -3,7 +3,7 @@ import { DISENO as D } from "../theme/diseno";
 
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: D.fondo },
-  scroll: { padding: 28, paddingBottom: 120, flexGrow: 1 },
+  scroll: { padding: 28, paddingBottom: 40, flexGrow: 1 },
   layout: { width: "100%", maxWidth: 1140, alignSelf: "center" },
   intro: { marginBottom: 28, maxWidth: 650, gap: 10 },
   eyebrow: {

@@ -10,6 +10,7 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
+    useWindowDimensions,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,6 +52,7 @@ const CUOTAS_OPCIONES = [1, 3, 6, 12];
 export default function PagoScreen({ navigation, route }: any) {
   const tema = useTema();
     const { toasts, mostrar, cerrar } = useToasts();
+    const escritorio = useWindowDimensions().width >= 900;
 
     const envioCodigo: string = route?.params?.envioCodigo;
     const monto: number = route?.params?.monto ?? 0;
@@ -200,14 +202,17 @@ export default function PagoScreen({ navigation, route }: any) {
 
     const renderHeader = () => (
         <View style={tema.estilo(styles.header)}>
-            <TouchableOpacity
-                style={tema.estilo(styles.backButton)}
-                onPress={() => navigation.goBack()}
-                accessibilityRole="button"
-                accessibilityLabel="Volver"
-            >
-                <Text style={tema.estilo(styles.backButtonText)}>←</Text>
-            </TouchableOpacity>
+            {/* En el teléfono la flecha para volver ya está en el encabezado. */}
+            {escritorio ? (
+                <TouchableOpacity
+                    style={tema.estilo(styles.backButton)}
+                    onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home', undefined, { pop: true }))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Volver"
+                >
+                    <Text style={tema.estilo(styles.backButtonText)}>←</Text>
+                </TouchableOpacity>
+            ) : null}
             <View>
                 <Text style={tema.estilo(styles.headerKicker)}>logitrak · Pago</Text>
                 <Text style={tema.estilo(styles.headerTitle)}>Pagá tu envío</Text>

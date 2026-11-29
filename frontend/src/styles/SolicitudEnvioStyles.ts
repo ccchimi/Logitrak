@@ -48,6 +48,10 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.black,
   },
 
+  contentAngosto: {
+    paddingHorizontal: 16,
+  },
+
   content: {
     flex: 1,
     paddingHorizontal: 42,
@@ -212,6 +216,11 @@ export const styles = StyleSheet.create({
     paddingTop: 2,
   },
 
+  messageContentCotizacion: {
+    flex: 1,
+    maxWidth: 560,
+  },
+
   botMessageContent: {
     alignItems: "flex-start",
     marginLeft: 10,
@@ -307,6 +316,7 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     flexWrap: "wrap",
     gap: 8,
+    marginBottom: 12,
   },
 
   badgeConfianza: {
@@ -509,6 +519,11 @@ export const styles = StyleSheet.create({
     paddingBottom: Platform.OS === "ios" ? 22 : 14,
   },
 
+  composerAngosto: {
+    marginHorizontal: 12,
+    marginBottom: 12,
+  },
+
   inputMeta: {
     flexDirection: "row",
     alignItems: "center",
@@ -542,14 +557,15 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 52,
-    backgroundColor: "#3B3B3B",
+    // Más oscuro que el cuadro, con borde: que se vea dónde se escribe.
+    backgroundColor: "#2A2A2A",
     borderRadius: 18,
     paddingHorizontal: 16,
     color: COLORS.white,
     fontSize: 15,
     fontFamily: DISENO.cuerpo,
     borderWidth: 1,
-    borderColor: "transparent",
+    borderColor: COLORS.borderStrong,
     marginRight: 10,
   },
 

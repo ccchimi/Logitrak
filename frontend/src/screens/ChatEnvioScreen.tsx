@@ -28,6 +28,7 @@ import {
   type MensajeChat,
 } from "../helpers/chat";
 import type { RefScrollView } from "../types/refs";
+import { enterEnvia } from "../helpers/teclado";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 
 const SONDEO_CON_REALTIME_MS = 30_000;
@@ -167,14 +168,6 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
     <SafeAreaView style={tema.estilo(styles.safeArea)} edges={["bottom"]}>
       <KeyboardAvoidingView style={tema.estilo(styles.flex)} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={tema.estilo([styles.header, { borderBottomWidth: 1, borderBottomColor: COLORS.border }])}>
-          <TouchableOpacity
-            onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("DetalleEnvio", { codigo }))}
-            accessibilityRole="button"
-            accessibilityLabel="Volver al detalle del envío"
-            style={tema.estilo({ minWidth: 44, minHeight: 44, justifyContent: "center" })}
-          >
-            <Text style={tema.estilo({ color: COLORS.white, fontSize: 22 })}>‹</Text>
-          </TouchableOpacity>
           <View style={tema.estilo({ flex: 1 })}>
             <Text accessibilityRole="header" style={tema.estilo({ color: COLORS.white, fontSize: 16, fontFamily: "Poppins_600SemiBold" })}>
               {titulo}
@@ -192,7 +185,14 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
             <Text style={tema.estilo(styles.vacio)}>{error}</Text>
           </View>
         ) : (
-          <ScrollView ref={scrollRef} style={tema.estilo(styles.flex)} contentContainerStyle={styles.chat}>
+          <ScrollView
+            ref={scrollRef}
+            style={tema.estilo(styles.flex)}
+            contentContainerStyle={styles.chat}
+            // Las fotos y las fuentes cambian el alto después del primer dibujo:
+            // se baja hasta el último mensaje cada vez que crece.
+            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+          >
             {mensajes.length === 0 ? (
               <Text style={tema.estilo([styles.vacio, { textAlign: "center", marginTop: 24 }])}>
                 {chat?.abierto
@@ -293,6 +293,7 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
                   accessibilityLabel="Mensaje"
                   onSubmitEditing={() => void enviar()}
                   blurOnSubmit={false}
+                  onKeyPress={(e) => enterEnvia(e, () => void enviar(), Platform.OS)}
                 />
                 <TouchableOpacity
                   style={tema.estilo([styles.botonIcono, styles.enviar, ((!texto.trim() && !foto) || enviando) && styles.deshabilitado])}

@@ -140,7 +140,7 @@ export function SinPermisoAdmin({ navigation }: any) {
       </TextoAdmin>
       <Boton
         texto="Volver al inicio"
-        onPress={() => navigation.navigate("Home")}
+        onPress={() => navigation.navigate("Home", undefined, { pop: true })}
       />
     </PanelAdmin>
   );

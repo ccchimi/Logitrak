@@ -10,6 +10,10 @@ export default function MejorasWeb() {
     style.textContent = `
       :root { color-scheme: ${tema.claro ? "light" : "dark"}; background: ${tema.colores.fondo}; }
       html, body, #root { height: 100%; overflow: clip; }
+      @supports (height: 100dvh) { html, body, #root { height: 100dvh; } }
+      /* En el iPhone un campo con letra de menos de 16 px agranda la página al
+         tocarlo y la deja desencajada. */
+      @media (max-width: 899px) { input, textarea, select { font-size: max(16px, 1em) !important; } }
       [data-testid="logitrak-root"] { overflow: clip !important; }
       * { box-sizing: border-box; }
       [role="button"], [role="tab"], [role="radio"], button, input, textarea {

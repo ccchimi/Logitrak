@@ -55,7 +55,7 @@ export default function CuponeraScreen({ navigation }: any) {
       style={tema.estilo([s.root, desktop && { backgroundColor: "#080808" }])}
       contentContainerStyle={[
         s.content,
-        !desktop && { padding: 26, paddingBottom: 110 },
+        !desktop && { padding: 26, paddingBottom: 32 },
       ]}
     >
       <BuscadorCanva

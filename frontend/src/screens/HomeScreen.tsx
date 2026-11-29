@@ -306,7 +306,7 @@ const s = StyleSheet.create({
   },
   root: { flex: 1, backgroundColor: D.fondo },
   content: { padding: 20, paddingRight: 46, paddingBottom: 60 },
-  mobileContent: { padding: 20, paddingTop: 0, paddingBottom: 110 },
+  mobileContent: { padding: 20, paddingTop: 0, paddingBottom: 32 },
   columns: { flexDirection: "row", gap: 26 },
   listHeader: {
     flexDirection: "row",

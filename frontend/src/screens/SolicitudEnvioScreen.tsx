@@ -1,6 +1,6 @@
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "../styles/SolicitudEnvioStyles";
 import {
@@ -33,6 +33,8 @@ import type { RefScrollView } from "../types/refs";
 
 export default function SolicitudEnvioScreen({ navigation }: any) {
   const tema = useTema();
+  // En el teléfono la conversación usa casi todo el ancho.
+  const angosto = useWindowDimensions().width < 600;
   const scrollRef = useRef<RefScrollView | null>(null);
   const iniciado = useRef(false);
   const solicitoEnvio = useRef(false);
@@ -329,7 +331,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
         keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
       >
         <View style={tema.estilo(styles.container)}>
-          <View style={tema.estilo(styles.content)}>
+          <View style={tema.estilo([styles.content, angosto && styles.contentAngosto])}>
             <ScrollView
               ref={scrollRef}
               style={tema.estilo(styles.messagesScroll)}

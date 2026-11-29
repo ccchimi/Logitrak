@@ -28,6 +28,7 @@ import {
     type TicketSoporte,
 } from '../services/soporteService';
 import { escucharMensajes, type SuscripcionSoporte } from '../services/realtimeSoporte';
+import { enterEnvia } from '../helpers/teclado';
 import {
     extraerCodigoEnvio,
     PRESETS,
@@ -143,7 +144,7 @@ function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean
     );
 }
 
-export default function SoporteScreen({ navigation }: any) {
+export default function SoporteScreen() {
   const tema = useTema();
     const { toasts, mostrar, cerrar } = useToasts();
     const esAdmin = puede('soporte.atender');
@@ -327,9 +328,7 @@ export default function SoporteScreen({ navigation }: any) {
         return (
             <SafeAreaView style={tema.estilo(styles.safeArea)}>
                 <View style={tema.estilo(styles.header)}>
-                    <TouchableOpacity style={tema.estilo(styles.volver)} onPress={() => navigation.goBack()}>
-                        <Text style={tema.estilo(styles.volverTexto)}>‹</Text>
-                    </TouchableOpacity>
+                    {/* Para salir de Soporte está la flecha del encabezado. */}
                     <View style={tema.estilo(styles.headerTextos)}>
                         <Text style={tema.estilo(styles.kicker)}>Soporte</Text>
                         <Text style={tema.estilo(styles.titulo)}>{esAdmin ? 'Consultas del equipo' : 'Centro de ayuda'}</Text>
@@ -409,6 +408,8 @@ export default function SoporteScreen({ navigation }: any) {
             <View style={tema.estilo(styles.header)}>
                 <TouchableOpacity
                     style={tema.estilo(styles.volver)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Volver a tus consultas"
                     onPress={() => {
                         setActivo(null);
                         void cargarLista();
@@ -499,12 +500,14 @@ export default function SoporteScreen({ navigation }: any) {
                                         ? 'Contanos qué pasó, o adjuntá el comprobante'
                                         : 'Escribí tu mensaje…'
                                 }
-                                placeholderTextColor={tema.color("rgba(255,255,255,0.35)")}
+                                placeholderTextColor={tema.color("#A3A3A3")}
                                 value={texto}
                                 onChangeText={setTexto}
                                 multiline
                                 editable={!enviando}
+                                accessibilityLabel="Tu mensaje"
                                 onSubmitEditing={() => void enviar()}
+                                onKeyPress={(e) => enterEnvia(e, () => void enviar(), Platform.OS)}
                             />
 
                             <TouchableOpacity

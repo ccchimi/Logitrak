@@ -52,7 +52,10 @@ function mapearOrden(e: Envio): OrdenPasada {
 
 export default function HistorialScreen({ navigation }: any) {
   const tema = useTema();
-  const compacto = useWindowDimensions().width < 600;
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
+  // En el teléfono la flecha para volver ya está en el encabezado.
+  const escritorio = width >= 900;
   const [ordenes, setOrdenes] = useState<OrdenPasada[]>([]);
   const [siguiente, setSiguiente] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -115,14 +118,16 @@ export default function HistorialScreen({ navigation }: any) {
   const Encabezado = (
     <>
       <View style={tema.estilo(styles.header)}>
-        <TouchableOpacity
-          style={tema.estilo(styles.backButton)}
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-        >
-          <Text style={tema.estilo(styles.backButtonText)}>←</Text>
-        </TouchableOpacity>
+        {escritorio ? (
+          <TouchableOpacity
+            style={tema.estilo(styles.backButton)}
+            onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Home", undefined, { pop: true }))}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+          >
+            <Text style={tema.estilo(styles.backButtonText)}>←</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <View style={tema.estilo(styles.headerTextos)}>
           <Text style={tema.estilo(styles.eyebrow)}>Auditoría de operaciones</Text>

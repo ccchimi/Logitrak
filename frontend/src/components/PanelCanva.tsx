@@ -136,8 +136,8 @@ export function BuscadorCanva({
           accessibilityLabel="Buscar"
           value={value}
           onChangeText={onChange}
-          placeholder="Buscar en esta sección…"
-          placeholderTextColor={tema.color("#858585")}
+          placeholder="Buscar…"
+          placeholderTextColor={tema.color("#A3A3A3")}
           style={tema.estilo(s.input)}
         />
         <Icono nombre="search" size={18} color={tema.color("#858585")} />

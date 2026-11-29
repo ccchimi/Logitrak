@@ -47,7 +47,15 @@ export default function MensajeChat({
         <View style={tema.estilo([styles.messageRow, isBot ? styles.botRow : styles.userRow])}>
             {isBot && <AvatarBoxy pulso={pulso} />}
 
-            <View style={tema.estilo([styles.messageContent, isBot ? styles.botMessageContent : styles.userMessageContent])}>
+            <View
+                style={tema.estilo([
+                    styles.messageContent,
+                    isBot ? styles.botMessageContent : styles.userMessageContent,
+                    // La tarjeta de la cotización usa todo el ancho: con el 76 % el
+                    // desglose quedaba apretado en el teléfono.
+                    mensaje.result && styles.messageContentCotizacion,
+                ])}
+            >
                 <Text style={tema.estilo(styles.messageAuthor)}>{isBot ? BOT_META.nombre : 'Vos'}</Text>
 
                 {mensaje.kind === 'thinking' ? (

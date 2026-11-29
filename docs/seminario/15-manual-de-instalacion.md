@@ -157,7 +157,7 @@ npm run typecheck
 npm test
 ```
 
-Resultado esperado al 29/11/2026: 423 pruebas del backend y 365 de la app, todas en verde. La CI de GitHub Actions corre lo mismo en cada push a `main`.
+Resultado esperado al 29/11/2026: 423 pruebas del backend y 371 de la app, todas en verde. La CI de GitHub Actions corre lo mismo en cada push a `main`.
 
 ## 15.6 Problemas frecuentes
 

@@ -54,7 +54,7 @@ export const styles = StyleSheet.create({
 
     scrollContent: {
         padding: 18,
-        paddingBottom: 110,
+        paddingBottom: 40,
         width: '100%',
         maxWidth: 1400,
         alignSelf: 'center',

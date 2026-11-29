@@ -1,6 +1,6 @@
 import { useTema } from "../hooks/useTema";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import Confirmacion from "../components/Confirmacion";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -36,6 +36,7 @@ import { COLORS, ESTADO_ENVIO_COLOR, ESTADO_PAGO_COLOR, styles } from "../styles
 
 export default function DetalleEnvioScreen({ navigation, route }: any) {
   const tema = useTema();
+  const escritorio = useWindowDimensions().width >= 900;
   const codigo: string = route?.params?.codigo;
   const { toasts, mostrar, cerrar } = useToasts();
 
@@ -168,12 +169,17 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={tema.estilo(styles.contenido)}>
           <View style={tema.estilo(styles.header)}>
-            <TouchableOpacity
-              style={tema.estilo(styles.volver)}
-              onPress={() => navigation.goBack()}
-            >
-              <Text style={tema.estilo(styles.volverTexto)}>‹</Text>
-            </TouchableOpacity>
+            {/* En el teléfono la flecha para volver ya está en el encabezado. */}
+            {escritorio ? (
+              <TouchableOpacity
+                style={tema.estilo(styles.volver)}
+                onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Home", undefined, { pop: true }))}
+                accessibilityRole="button"
+                accessibilityLabel="Volver"
+              >
+                <Text style={tema.estilo(styles.volverTexto)}>‹</Text>
+              </TouchableOpacity>
+            ) : null}
             <View style={tema.estilo(styles.headerTextos)}>
               <Text style={tema.estilo(styles.kicker)}>Detalle del envío</Text>
               <Text style={tema.estilo(styles.codigo)}>{envio.codigo}</Text>

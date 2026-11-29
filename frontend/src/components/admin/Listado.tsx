@@ -107,8 +107,12 @@ export function Paginacion({ pagina, paginas, total, cantidad, etiquetaCantidad,
         <TextoAdmin>
           Página {pagina} de {paginas} · {desde}–{hasta} de {total}
         </TextoAdmin>
-        <Boton texto="Anterior" secundario disabled={pagina <= 1 || ocupado} onPress={() => onPagina(pagina - 1)} />
-        <Boton texto="Siguiente" secundario disabled={pagina >= paginas || ocupado} onPress={() => onPagina(pagina + 1)} />
+        {/* Los dos botones van juntos: en el teléfono "Siguiente" se iba solo a
+            otra línea. */}
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <Boton texto="Anterior" secundario disabled={pagina <= 1 || ocupado} onPress={() => onPagina(pagina - 1)} />
+          <Boton texto="Siguiente" secundario disabled={pagina >= paginas || ocupado} onPress={() => onPagina(pagina + 1)} />
+        </View>
         <SelectorAdmin etiqueta={etiquetaCantidad} valor={cantidad} opciones={CANTIDADES} onChange={onCantidad} />
       </View>
     </PanelAdmin>

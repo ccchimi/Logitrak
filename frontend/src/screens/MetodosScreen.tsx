@@ -37,6 +37,7 @@ export default function MetodosScreen({ navigation, route }: any) {
             justifyContent: "flex-start",
             paddingHorizontal: 22,
             paddingTop: 26,
+            paddingBottom: 32,
           },
         ]}
         keyboardShouldPersistTaps="handled"
