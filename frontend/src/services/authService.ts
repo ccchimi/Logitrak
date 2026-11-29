@@ -114,5 +114,7 @@ export async function pedirRecuperacion(usuario: string, contacto: string, detal
 export function cerrarSesion() {
     void darDeBajaTelefono();
     void cerrarSesionRemota();
-    void import('./realtimeSoporte').then((m) => m.olvidarCredencialRealtime());
+    // Sale del paquete de la app (ver paqueteApp.ts): importarlo solo armaría
+    // otro paquete común con Supabase que la Web App bajaría de entrada.
+    void import('../navigation/paqueteApp').then((m) => m.olvidarCredencialRealtime());
 }

@@ -35,6 +35,21 @@
         }
       }
     </style>
+    <!-- Carga de la Web App en el celular (RNF02): las fuentes de la app se
+         piden después de mostrar la portada. Mientras tanto, cada nombre usa
+         una fuente del sistema sin serifa; cuando llega la real, la reemplaza
+         (la regla que se agrega después tiene prioridad). -->
+    <style id="fuentes-provisorias">
+      @font-face { font-family: "DMSans_300Light"; src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Arial"); }
+      @font-face { font-family: "DMSans_400Regular"; src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Arial"); }
+      @font-face { font-family: "DMSans_500Medium"; src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Arial"); }
+      @font-face { font-family: "DMSans_600SemiBold"; src: local("Segoe UI Bold"), local("Roboto Bold"), local("Helvetica Neue Bold"), local("Arial Bold"); }
+      @font-face { font-family: "DMSans_700Bold"; src: local("Segoe UI Bold"), local("Roboto Bold"), local("Helvetica Neue Bold"), local("Arial Bold"); }
+      @font-face { font-family: "Poppins_400Regular"; src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Arial"); }
+      @font-face { font-family: "Poppins_500Medium"; src: local("Segoe UI"), local("Roboto"), local("Helvetica Neue"), local("Arial"); }
+      @font-face { font-family: "Poppins_600SemiBold"; src: local("Segoe UI Bold"), local("Roboto Bold"), local("Helvetica Neue Bold"), local("Arial Bold"); }
+      @font-face { font-family: "Poppins_700Bold"; src: local("Segoe UI Bold"), local("Roboto Bold"), local("Helvetica Neue Bold"), local("Arial Bold"); }
+    </style>
   </head>
 
   <body>

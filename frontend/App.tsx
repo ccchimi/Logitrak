@@ -1,9 +1,10 @@
 import { useTema } from "./src/hooks/useTema";
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 
 import {
   Animated,
   Easing,
+  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -13,31 +14,23 @@ import {
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
-import { useFonts } from "expo-font";
-
-import {
-  Syne_400Regular,
-  Syne_700Bold,
-  Syne_800ExtraBold,
-} from "@expo-google-fonts/syne";
-
-import {
-  DMSans_300Light,
-  DMSans_400Regular,
-  DMSans_500Medium,
-  DMSans_600SemiBold,
-  DMSans_700Bold,
-} from "@expo-google-fonts/dm-sans";
-
 import MejorasWeb from "./src/components/MejorasWeb";
+import { useFuentesApp } from "./src/hooks/useFuentesApp";
 import { useMovimientoReducido } from "./src/hooks/useMovimientoReducido";
-import AppNavigator from "./src/navigation/AppNavigator";
 import Inicio from "./src/screens/Inicio";
-import EscaneoEnTelefonoScreen from "./src/screens/EscaneoEnTelefonoScreen";
 import { codigoDeEscaneo } from "./src/helpers/traspasoIdentidad";
 import { RootFlowProvider } from "./src/navigation/RootFlowContext";
 import { restaurarSesion } from "./src/services/authService";
-import { registrarTelefono } from "./src/services/pushService";
+
+// Carga de la Web App en el celular (RNF02): la portada es lo primero que se
+// ve y no necesita el resto de la app. La navegación con todas sus pantallas y
+// el escaneo desde el teléfono van en paquetes aparte, que se descargan recién
+// cuando hacen falta (al iniciar sesión o con una sesión guardada).
+const cargarNavegacion = () => import("./src/navigation/paqueteApp");
+const AppNavigator = lazy(() => cargarNavegacion().then((m) => ({ default: m.AppNavigator })));
+const EscaneoEnTelefonoScreen = lazy(() =>
+  cargarNavegacion().then((m) => ({ default: m.EscaneoEnTelefonoScreen })),
+);
 
 // Si la Web App se abrió desde el QR de la postulación (pendiente #3), el
 // teléfono solo hace el escaneo del DNI: no hace falta iniciar sesión.
@@ -49,25 +42,10 @@ export default function App() {
   const { height } = useWindowDimensions();
   const reducido = useMovimientoReducido();
 
-  const [fontsLoaded, fontError] = useFonts({
-    Syne_400Regular,
-    Syne_700Bold,
-    Syne_800ExtraBold,
-    DMSans_300Light,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
-    Poppins_400Regular: require("./assets/fonts/Poppins-Regular.ttf"),
-    Poppins_500Medium: require("./assets/fonts/Poppins-Medium.ttf"),
-    Poppins_600SemiBold: require("./assets/fonts/Poppins-SemiBold.ttf"),
-    Poppins_700Bold: require("./assets/fonts/Poppins-Bold.ttf"),
-    MaterialIcons: require("./assets/fonts/MaterialIcons.ttf"),
-  });
-
   const [mostrarApp, setMostrarApp] = useState(false);
   const [rutaInicial, setRutaInicial] = useState<string | null>(null);
   const [sesionVerificada, setSesionVerificada] = useState(false);
+  const fuentesListas = useFuentesApp(mostrarApp || !!CODIGO_ESCANEO);
 
   useEffect(() => {
     let activo = true;
@@ -76,7 +54,7 @@ export default function App() {
       .then((usuario) => {
         if (!activo) return;
         if (usuario) {
-          void registrarTelefono();
+          void import("./src/services/pushService").then((m) => m.registrarTelefono());
           setRutaInicial(usuario.rol === "chofer" ? "Chofer" : "Home");
           setMostrarApp(true);
         }
@@ -93,6 +71,8 @@ export default function App() {
   const transitionY = useRef(new Animated.Value(height)).current;
 
   const irAlLoginReal = () => {
+    // El paquete del login se empieza a bajar mientras corre la transición.
+    void cargarNavegacion();
     transitionY.setValue(height);
 
     Animated.timing(transitionY, {
@@ -141,22 +121,28 @@ export default function App() {
     });
   };
 
-  if (CODIGO_ESCANEO && (fontsLoaded || fontError)) {
+  const cargando = (
+    <View style={tema.estilo(styles.loadingContainer)}>
+      <Text style={tema.estilo(styles.loadingText)}>Cargando...</Text>
+    </View>
+  );
+
+  if (CODIGO_ESCANEO && fuentesListas) {
     return (
       <SafeAreaProvider>
         <StatusBar style={tema.claro ? "dark" : "light"} />
-        <EscaneoEnTelefonoScreen codigo={CODIGO_ESCANEO} />
+        <Suspense fallback={cargando}>
+          <EscaneoEnTelefonoScreen codigo={CODIGO_ESCANEO} />
+        </Suspense>
       </SafeAreaProvider>
     );
   }
 
-  if ((!fontsLoaded && !fontError) || !sesionVerificada) {
-    return (
-      <View style={tema.estilo(styles.loadingContainer)}>
-        <Text style={tema.estilo(styles.loadingText)}>Cargando...</Text>
-      </View>
-    );
-  }
+  // En la web la portada no espera las fuentes: se muestra con la del sistema
+  // y cambia cuando llegan (eran 13 archivos, unos 800 KiB, antes de ver algo).
+  // La app con sesión sí las espera, por los íconos.
+  const esperaFuentes = !fuentesListas && (mostrarApp || Platform.OS !== "web");
+  if (esperaFuentes || !sesionVerificada) return cargando;
 
   return (
     <SafeAreaProvider>
@@ -168,7 +154,9 @@ export default function App() {
           <Inicio onGoLogin={irAlLoginReal} />
         ) : (
           <RootFlowProvider value={{ volverAlInicio, puedeVolver: true }}>
-            <AppNavigator rutaInicial={rutaInicial} />
+            <Suspense fallback={cargando}>
+              <AppNavigator rutaInicial={rutaInicial} />
+            </Suspense>
           </RootFlowProvider>
         )}
 

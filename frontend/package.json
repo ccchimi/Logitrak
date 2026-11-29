@@ -4,7 +4,6 @@
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",
-    "@expo-google-fonts/syne": "^0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-ml-kit/face-detection": "^2.0.1",
     "@react-navigation/native": "^7.3.0",

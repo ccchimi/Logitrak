@@ -1,5 +1,5 @@
 import { useTema } from "../hooks/useTema";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Image,
   Pressable,
@@ -31,6 +31,7 @@ import SeccionPlanes from "../components/inicio/SeccionPlanes";
 import SeccionTestimonios from "../components/inicio/SeccionTestimonios";
 import SeccionTracking from "../components/inicio/SeccionTracking";
 import type { RefScrollView, RefView } from "../types/refs";
+import { avisarPortadaLista } from "../hooks/useFuentesApp";
 
 type SectionKey = "services" | "solutions" | "how" | "coverage" | "plans";
 
@@ -57,6 +58,8 @@ export default function Inicio({ onGoLogin }: InicioProps) {
 
   const sectionRefs = useRef<Partial<Record<SectionKey, RefView | null>>>({});
   const scrollRef = useRef<RefScrollView | null>(null);
+  // Ya se ve la portada: las fuentes se pueden pedir en un rato (RNF02).
+  useEffect(avisarPortadaLista, []);
   const irArriba = () => {
     setMenuAbierto(false);
     scrollRef.current?.scrollTo({ y: 0, animated: !reducido });
@@ -201,7 +204,13 @@ export default function Inicio({ onGoLogin }: InicioProps) {
       >
         <View style={tema.estilo([styles.hero, { minHeight: height - navH }])}>
           <Image
-            source={require("../../assets/hero-warehouse.webp")}
+            // En el celular, una foto más chica (97 KiB en vez de 244): es lo
+            // primero que se ve y lo que más tardaba en llegar (RNF02).
+            source={
+              isMobile
+                ? require("../../assets/hero-warehouse-movil.webp")
+                : require("../../assets/hero-warehouse.webp")
+            }
             resizeMode="cover"
             style={styles.heroImagen}
             accessible={false}
