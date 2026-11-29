@@ -464,7 +464,10 @@ datos de otras cuentas: permisos, validaciones, aviso al usuario y vehículo con
 viaje en curso), `rutas-perfil.test.js` (editar el perfil
 del cliente y del chofer, cambio de contraseña, resumen y flota) y
 `rutas-soporte.test.js` (consultas: quién ve qué, la conversación con el
-asistente y el equipo, derivar, resolver, cerrar y la credencial de Realtime).
+asistente y el equipo, derivar, resolver, cerrar y la credencial de Realtime) y
+`storage.test.js` (adjuntos de soporte, fotos de la postulación y borrado al
+eliminar la cuenta, contra un Storage falso que responde las mismas rutas HTTP
+que Supabase, `storageFalso.js`, y que puede simular que Storage no responde).
 El reinicio de la base (`POST
 /api/admin/reset`) solo se prueba en sus permisos: correrlo vaciaría la base que
 comparten los archivos de prueba, que corren en paralelo. Además hay
@@ -632,6 +635,8 @@ Los detalles de body, límites y validaciones están en cada ruta y en
 `src/esquemas/`. Las respuestas de negocio suelen usar `exito` y `error`, pero
 los webhooks pueden responder solo con estado HTTP y `/api/pagos/retorno`
 devuelve HTML.
+
+Si una ruta async lanza un error (la base o Storage no responden), `middleware/erroresAsincronos.js` lo pasa al manejador de errores, que responde 500: Express 4 no espera las promesas, y sin esto el pedido quedaba sin respuesta y Node cortaba el proceso. Los errores de Storage vienen marcados (`almacenamiento: true`) para que la ruta responda 502 con un mensaje claro, como los adjuntos de soporte y la postulación.
 
 Los errores incluyen 400 (entrada inválida), 401 (credenciales/token),
 403 (permisos), 404 (recurso/ruta), 409 (conflicto o pedido vencido),

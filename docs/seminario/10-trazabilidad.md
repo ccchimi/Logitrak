@@ -44,9 +44,9 @@ El Parcial 1 definió estos casos de uso en el alcance (cliente, chofer, sistema
 
 | RNF | Requerimiento | Cómo se cumple en el sistema | Casos de prueba | Estado |
 |---|---|---|---|---|
-| RNF01 | Disponibilidad 24/7 | Render con despliegue automático, chequeo de salud (`/api/salud`, `/api/salud/vivo`), trabajos que reintentan | CP-RNF01-01 | Parcial: el plan gratuito de Render se duerme por inactividad (#7) y falta configurar el health check (#16) |
+| RNF01 | Disponibilidad 24/7 | Render con despliegue automático, chequeo de salud (`/api/salud`, `/api/salud/vivo`), trabajos que reintentan; un error en una ruta responde 500 sin cortar la API (`middleware/erroresAsincronos.js`) | CP-RNF01-01, CP-RNF01-02 | Parcial: el plan gratuito de Render se duerme por inactividad (#7) y falta configurar el health check (#16) |
 | RNF02 | Respuesta en menos de 3 s | Índices y consultas agrupadas en el panel, cotización en el dispositivo, límites de tiempo en la base | CP-RNF02-01, CP-RNF02-02, CP-CU06-05 | Parcial: la API cumple; la carga de la Web App en el celular tarda 10 s |
-| RNF03 | Datos almacenados de forma segura | bcrypt, refresh tokens solo como hash, bucket privado con links firmados, 2FA del equipo, plazos de conservación ([política de datos](../politica-de-datos.md)) | CP-RNF03-01 | Cumplido |
+| RNF03 | Datos almacenados de forma segura | bcrypt, refresh tokens solo como hash, bucket privado con links firmados, 2FA del equipo, plazos de conservación ([política de datos](../politica-de-datos.md)) | CP-RNF03-01, CP-RNF03-02 | Cumplido |
 | RNF04 | Interfaz responsive | Un solo código para web, Android e iOS; tablas en pantallas anchas y tarjetas en el teléfono; contraste de 4,5:1 y texto ampliable al 200 % en Boxy y el pago | CP-RNF04-01, CP-RNF04-02 | Cumplido |
 | RNF05 | Acceso según el rol | Permisos por capacidad (`middleware/permisos.js`), verificados en cada pedido; RLS en Supabase | CP-RNF05-01, CP-CU15-02 | Cumplido |
 | RNF06 | Usuarios simultáneos | Bloqueos de fila (`FOR UPDATE`), índice único de un viaje por chofer, claves de idempotencia en pagos | CP-RNF06-01, CP-RNF06-02 | Parcial: faltan pruebas de carga |

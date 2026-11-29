@@ -60,7 +60,7 @@ Lo necesario para cobrar y pagar dinero real. Necesita decisiones del equipo (pr
 | QA | Bajar el tiempo de carga de la Web App en el celular (LCP de 10 s → menos de 3 s) con carga diferida de pantallas | Alta | M | Frontend | — | Lighthouse mobile con LCP menor a 3 s (RNF02) |
 | QA | ESLint bloqueante en la CI, Dependabot y CodeQL | Media | M | QA | Protección de `main` | La CI frena un cambio con errores de análisis estático |
 | QA | Refactorizar `cotizarSync` (complejidad cognitiva 34) | Baja | M | Frontend | — | Complejidad menor a 15 sin cambiar las pruebas del cotizador |
-| #5 | Subir la cobertura: pantallas de la app (hoy 24 % de líneas) y adjuntos de soporte con Storage en el backend | Baja | L | QA | — | Las pantallas principales y los adjuntos tienen pruebas |
+| QA | Subir la cobertura de las pantallas de la app (hoy 34 % de líneas) | Baja | L | QA | — | Las pantallas principales tienen pruebas renderizadas |
 
 ## Etapa 6 · Evolución del producto (después de operar)
 

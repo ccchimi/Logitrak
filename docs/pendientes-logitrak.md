@@ -37,10 +37,9 @@ Otros documentos con pendientes de un tema puntual:
    credenciales de APNs en EAS. Para publicar en Play Store, generar el build
    `production` y, si se quiere el mapa en el build, cargar
    `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` como variable de EAS.
-5. Más tests del backend. Todas las rutas tienen pruebas de integración con
-   `supertest` contra PostgreSQL, y la CI exige cobertura mínima (85 % de
-   líneas; hoy hay 94 %). Mercado Pago y MODO se prueban con las pasarelas
-   simuladas; lo que sigue más flojo son los adjuntos de soporte con Storage.
+
+<!-- El 5 se resolvió el 29/11/2026: Storage se prueba de punta a punta con un Storage falso (storage.test.js). -->
+
 6. Verificar la firma del webhook con notificaciones reales de Mercado Pago.
    El backend ya exige la firma (`MP_WEBHOOK_SECRET`) y está probado con
    vectores calculados aparte, pero falta confirmar en Render que los avisos que

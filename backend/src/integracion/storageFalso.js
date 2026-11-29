@@ -21,43 +21,62 @@ const leer = (req) =>
 export async function levantarStorageFalso({ bucket = 'verificacion-identidad' } = {}) {
     const archivos = new Map();
     const pedidos = [];
+    // Para simular que Storage no responde: subir o borrar devuelven 500.
+    const fallas = { subir: false, borrar: false };
+
+    const objeto = `/storage/v1/object/${bucket}/`;
+    const firma = `/storage/v1/object/sign/${bucket}/`;
+    const noEsta = { status: 400, datos: { statusCode: '404', error: 'not_found', message: 'Object not found' } };
+    const caido = { status: 500, datos: { statusCode: '500', error: 'internal', message: 'Falla simulada de Storage' } };
+
+    // Cada ruta que usa @supabase/storage-js: devuelve { status, datos } (JSON)
+    // o { archivo } (los bytes de un objeto), o null si no es esa ruta.
+    const rutas = [
+        ({ metodo, camino }) =>
+            metodo === 'GET' && camino === `/storage/v1/bucket/${bucket}` ? { status: 200, datos: { id: bucket, name: bucket, public: false } } : null,
+        ({ metodo, camino }) => {
+            if (metodo !== 'POST' || !camino.startsWith(firma)) return null;
+            const ruta = camino.slice(firma.length);
+            return archivos.has(ruta) ? { status: 200, datos: { signedURL: `/object/sign/${bucket}/${ruta}?token=falso` } } : noEsta;
+        },
+        ({ metodo, camino, cuerpo, tipo }) => {
+            if (metodo !== 'POST' || !camino.startsWith(objeto)) return null;
+            if (fallas.subir) return caido;
+            const ruta = camino.slice(objeto.length);
+            archivos.set(ruta, { datos: cuerpo, tipo });
+            return { status: 200, datos: { Id: ruta, Key: `${bucket}/${ruta}` } };
+        },
+        ({ metodo, camino }) => {
+            if (metodo !== 'GET' || !camino.startsWith(objeto)) return null;
+            const archivo = archivos.get(camino.slice(objeto.length));
+            return archivo ? { archivo } : noEsta;
+        },
+        ({ metodo, camino, cuerpo }) => {
+            if (metodo !== 'DELETE' || camino !== `/storage/v1/object/${bucket}`) return null;
+            if (fallas.borrar) return caido;
+            const { prefixes = [] } = JSON.parse(cuerpo.toString() || '{}');
+            return { status: 200, datos: prefixes.filter((r) => archivos.delete(r)).map((name) => ({ name })) };
+        },
+    ];
 
     const servidor = http.createServer(async (req, res) => {
-        const camino = decodeURIComponent(req.url.split('?')[0]);
-        const cuerpo = await leer(req);
-        pedidos.push(`${req.method} ${camino}`);
-        const json = (status, datos) => {
-            res.writeHead(status, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(datos));
+        const pedido = {
+            metodo: req.method,
+            camino: decodeURIComponent(req.url.split('?')[0]),
+            cuerpo: await leer(req),
+            tipo: req.headers['content-type'],
         };
-        const noEsta = () => json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
-        const objeto = `/storage/v1/object/${bucket}/`;
-        const firma = `/storage/v1/object/sign/${bucket}/`;
-
-        if (req.method === 'GET' && camino === `/storage/v1/bucket/${bucket}`) {
-            return json(200, { id: bucket, name: bucket, public: false });
+        pedidos.push(`${pedido.metodo} ${pedido.camino}`);
+        const respuesta = rutas.map((r) => r(pedido)).find(Boolean) ?? {
+            status: 404,
+            datos: { message: `Ruta no simulada: ${pedido.metodo} ${pedido.camino}` },
+        };
+        if (respuesta.archivo) {
+            res.writeHead(200, { 'Content-Type': respuesta.archivo.tipo ?? 'application/octet-stream' });
+            return res.end(respuesta.archivo.datos);
         }
-        if (req.method === 'POST' && camino.startsWith(firma)) {
-            const ruta = camino.slice(firma.length);
-            return archivos.has(ruta) ? json(200, { signedURL: `/object/sign/${bucket}/${ruta}?token=falso` }) : noEsta();
-        }
-        if (req.method === 'POST' && camino.startsWith(objeto)) {
-            const ruta = camino.slice(objeto.length);
-            archivos.set(ruta, { datos: cuerpo, tipo: req.headers['content-type'] });
-            return json(200, { Id: ruta, Key: `${bucket}/${ruta}` });
-        }
-        if (req.method === 'GET' && camino.startsWith(objeto)) {
-            const archivo = archivos.get(camino.slice(objeto.length));
-            if (!archivo) return noEsta();
-            res.writeHead(200, { 'Content-Type': archivo.tipo ?? 'application/octet-stream' });
-            return res.end(archivo.datos);
-        }
-        if (req.method === 'DELETE' && camino === `/storage/v1/object/${bucket}`) {
-            const { prefixes = [] } = JSON.parse(cuerpo.toString() || '{}');
-            const borrados = prefixes.filter((r) => archivos.delete(r));
-            return json(200, borrados.map((name) => ({ name })));
-        }
-        return json(404, { message: `Ruta no simulada: ${req.method} ${camino}` });
+        res.writeHead(respuesta.status, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify(respuesta.datos));
     });
 
     await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
@@ -70,8 +89,15 @@ export async function levantarStorageFalso({ bucket = 'verificacion-identidad' }
         url,
         archivos,
         pedidos,
+        fallas,
         guardar: (ruta, datos, tipo = 'image/jpeg') => archivos.set(ruta, { datos: Buffer.from(datos), tipo }),
-        cerrar: () => new Promise((r) => servidor.close(r)),
+        cerrar: () =>
+            new Promise((r) => {
+                servidor.close(r);
+                // supabase-js deja conexiones abiertas (keep-alive): sin cerrarlas, el
+                // proceso de pruebas no termina.
+                servidor.closeAllConnections();
+            }),
     };
 }
 

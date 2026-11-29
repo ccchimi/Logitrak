@@ -135,6 +135,10 @@ rutasChoferes.post('/postulacion', autenticar, exigirRol('cliente'), validarRequ
         });
     } catch (e) {
         await cliente.query('ROLLBACK');
+        if (e.almacenamiento) {
+            log().error({ err: e }, 'Postulación sin terminar: no se pudieron guardar las fotos');
+            return res.status(502).json({ exito: false, error: 'No pudimos guardar las fotos de tu DNI. Probá de nuevo en unos minutos.' });
+        }
         throw e;
     } finally {
         cliente.release();

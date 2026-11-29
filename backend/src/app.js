@@ -7,6 +7,7 @@ import { apiLista, esperarArranque, RESPUESTA_INICIANDO } from './arranque.js';
 import { verificarAlmacenamiento } from './servicios/almacenamiento.js';
 import { estadoTrabajos } from './trabajos/index.js';
 import { configurarSeguridad } from './middleware/seguridad.js';
+import { atraparErroresAsincronos } from './middleware/erroresAsincronos.js';
 import { registroPedidos } from './observabilidad/registroPedidos.js';
 import { registrarError } from './observabilidad/logger.js';
 import { limiteGeneral } from './middleware/limites.js';
@@ -26,6 +27,8 @@ import { rutasAdmin } from './rutas/admin.js';
 import { rutasSoporte } from './rutas/soporte.js';
 import { rutasRecorridos } from './rutas/recorridos.js';
 import { rutasNotificaciones } from './rutas/notificaciones.js';
+
+atraparErroresAsincronos();
 
 export const app = express();
 

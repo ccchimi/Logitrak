@@ -2,6 +2,13 @@ import { createClient } from '@supabase/supabase-js';
 
 const BUCKET = process.env.SUPABASE_BUCKET || 'verificacion-identidad';
 
+/** Error de Storage: las rutas lo reconocen para responder 502 en vez de 500. */
+function errorDeAlmacenamiento(mensaje) {
+    const error = new Error(mensaje);
+    error.almacenamiento = true;
+    return error;
+}
+
 export const SEGUNDOS_URL_DOCUMENTO = 300;
 
 let clienteCache = null;
@@ -25,10 +32,10 @@ export { esDesplegado as esProduccion } from '../config/entorno.js';
 async function exigirBucketPrivado(supa) {
     if (bucketPrivado === true) return;
     const { data, error } = await supa.storage.getBucket(BUCKET);
-    if (error) throw new Error(`No se pudo verificar el bucket ${BUCKET}: ${error.message}`);
+    if (error) throw errorDeAlmacenamiento(`No se pudo verificar el bucket ${BUCKET}: ${error.message}`);
     if (data.public) {
         bucketPrivado = false;
-        throw new Error(`El bucket ${BUCKET} es público: no se suben datos personales hasta hacerlo privado.`);
+        throw errorDeAlmacenamiento(`El bucket ${BUCKET} es público: no se suben datos personales hasta hacerlo privado.`);
     }
     bucketPrivado = true;
 }
@@ -51,7 +58,7 @@ export async function subirArchivo(ruta, buffer, contentType = 'application/octe
         upsert: true,
     });
     if (error) {
-        throw new Error(`No se pudo subir el archivo a Storage: ${error.message}`);
+        throw errorDeAlmacenamiento(`No se pudo subir el archivo a Storage: ${error.message}`);
     }
     return ruta;
 }
