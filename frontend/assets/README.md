@@ -27,7 +27,7 @@ Todas se cargan con `hooks/useFuentesApp.ts`. En el teléfono, al arrancar y ant
 | Archivo | Uso | Origen |
 |---|---|---|
 | `hero-warehouse.webp` | Imagen principal de la portada | Foto de Unsplash, reducida a 1600 px y convertida a WebP (de 831 KB a 243 KB, TP4 de Calidad de Software). La URL original queda en `src/constants/contenidoInicio.ts` |
-| `hero-warehouse-movil.webp` | La misma imagen para pantallas de menos de 900 px | Reducida a 900 px y calidad 55 (95 KB), para que la portada cargue rápido en el celular (RNF02). Queda tapada en gran parte por la capa oscura de la portada |
+| `hero-warehouse-movil.webp` | La misma imagen para pantallas de menos de 900 px | Recorte vertical del centro (600 × 1066 px, 97 KB): en el celular la portada se ve en vertical, así que se manda solo esa parte, con su resolución original, para que cargue rápido (RNF02) |
 | `noticias/interfaz.png`, `envio-movil.png`, `cupones.png`, `soporte.png` | Tarjetas de novedades del panel (`components/PanelCanva.tsx`) | Material del rediseño en Canva |
 | `illustrations/vehiculos-acceso.png` | Ilustración principal del marco de ingreso y registro (`components/AuthFrame.tsx`) | Rediseño; solo existe en PNG |
 | `illustrations/vehicles.png`, `vehicles-mobile.png` (y sus SVG) | Flota vista desde arriba en el mismo marco, en escritorio y en el teléfono | Recreación vectorial de los vehículos de la referencia de diseño |

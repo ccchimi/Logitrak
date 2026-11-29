@@ -204,7 +204,7 @@ export default function Inicio({ onGoLogin }: InicioProps) {
       >
         <View style={tema.estilo([styles.hero, { minHeight: height - navH }])}>
           <Image
-            // En el celular, una foto más chica (97 KiB en vez de 244): es lo
+            // En el celular, solo el recorte vertical que se ve (97 KiB en vez de 244): es lo
             // primero que se ve y lo que más tardaba en llegar (RNF02).
             source={
               isMobile
