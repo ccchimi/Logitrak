@@ -206,8 +206,8 @@ const estilos = StyleSheet.create({
   },
 
   icono: {
-    width: 32,
-    height: 32,
+    minWidth: 32,
+    minHeight: 32,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: "center",

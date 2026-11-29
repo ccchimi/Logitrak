@@ -167,8 +167,8 @@ export const styles = StyleSheet.create({
   },
 
   userAvatar: {
-    width: 42,
-    height: 42,
+    minWidth: 42,
+    minHeight: 42,
     borderRadius: 21,
     backgroundColor: COLORS.blackCard,
     alignItems: "center",
@@ -320,8 +320,9 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
+  // Colores de texto aclarados para llegar a 4,5:1 sobre la tarjeta (US-04).
   badgeConfianzaAlta: {
-    color: COLORS.success,
+    color: "#34D399",
     backgroundColor: "rgba(16, 185, 129, 0.14)",
   },
 
@@ -331,7 +332,7 @@ export const styles = StyleSheet.create({
   },
 
   badgeConfianzaBaja: {
-    color: "#F87171",
+    color: "#FCA5A5",
     backgroundColor: "rgba(248, 113, 113, 0.14)",
   },
 
@@ -488,8 +489,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
 
+  // Texto oscuro sobre el verde: el blanco daba 2,5:1 (US-04).
   botonConfirmarTexto: {
-    color: COLORS.white,
+    color: COLORS.black,
     fontSize: 14,
     fontWeight: "900",
     textAlign: "center",
@@ -540,7 +542,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 52,
-    maxHeight: 52,
     backgroundColor: "#3B3B3B",
     borderRadius: 18,
     paddingHorizontal: 16,

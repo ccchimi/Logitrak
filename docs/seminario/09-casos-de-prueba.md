@@ -7,7 +7,7 @@ Casos de prueba de Logitrak para los casos de uso CU-01 a CU-15 y los requerimie
 - **Pantalla:** componente de la app renderizado con `jest-expo` y Testing Library (`*.test.tsx`).
 - **Manual:** se verifica a mano en la Web App o en el teléfono. Se indica si ya se hizo o si está pendiente.
 
-La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **401 pruebas del backend y 346 de la app, todas en verde**, también en la CI de GitHub Actions.
+La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **401 pruebas del backend y 352 de la app, todas en verde**, también en la CI de GitHub Actions.
 
 Los casos del cotizador (RF-01 a RF-12 del TP2 de Calidad de Software) están detallados en el [plan de pruebas del cotizador](../qa/plan-de-pruebas-cotizador.md); acá se resumen dentro del CU-06.
 
@@ -206,6 +206,7 @@ npm test
 | CP-RNF02-02 | RNF02 Tiempo de respuesta | Carga de la Web App en el celular (LCP) | 10 s, por encima de los 3 s pedidos | Manual (hecho, **no cumple**) | [Medición de calidad](../qa/medicion-de-calidad.md), H-07 y H-09 |
 | CP-RNF03-01 | RNF03 Datos seguros | Contraseñas, fotos, retención | bcrypt, bucket privado con links firmados, borrado por plazos | Integración | `retencion.test.js`, `archivos-por-borrar.test.js`, `seguridad.test.js` (middleware) |
 | CP-RNF04-01 | RNF04 Responsive | Pantallas en computadora y teléfono | Tabla en pantallas anchas y tarjetas en el teléfono; accesibilidad 100 en Lighthouse | Manual (hecho) | Revisión en la Web App local; [medición de calidad](../qa/medicion-de-calidad.md) |
+| CP-RNF04-02 | Contraste y texto ampliable (US-04) | Boxy y el pago, temas claro y oscuro | Todos los textos llegan a 4,5:1 contra su fondo real y ninguno queda bloqueado para crecer al 200 % | Pantalla | `contraste.test.tsx` (6 casos) |
 | CP-RNF05-01 | RNF05 Roles | Cada ruta con cada rol | Cada rol accede solo a lo suyo | Integración | `roles.test.js`, `permisos.test.js` |
 | CP-RNF06-01 | RNF06 Concurrencia | Dos choferes, pagos repetidos | Bloqueos e idempotencia evitan duplicados | Integración | `rutas-choferes.test.js` › *dos choferes a la vez…*; `intentos.test.js` |
 | CP-RNF06-02 | RNF06 Concurrencia | Muchos usuarios a la vez | Sin superar el tiempo de RNF02 | Manual (pendiente) | Pruebas de carga: [conclusiones de QA](../qa/conclusiones-qa.md) |

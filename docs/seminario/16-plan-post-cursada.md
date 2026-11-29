@@ -56,7 +56,7 @@ Lo necesario para cobrar y pagar dinero real. Necesita decisiones del equipo (pr
 
 | # | Tarea | Prioridad | Esfuerzo | Área sugerida | Depende de | Hecho cuando |
 |---|---|---|---|---|---|---|
-| US-04 | Legibilidad: texto ampliable al 200 % y contraste 4,5:1 | Media | M | UX | — | Pasa la auditoría de ampliación y contraste |
+| US-01 a 04 | Repetir T1 y T3 con usuarios de los grupos B y C para cerrar los tickets de usabilidad, ya implementados | Media | S | UX | — | Se cumplen los criterios de aceptación del [backlog](../qa/pruebas-de-usabilidad.md#4-backlog) |
 | QA | Bajar el tiempo de carga de la Web App en el celular (LCP de 10 s → menos de 3 s) con carga diferida de pantallas | Alta | M | Frontend | — | Lighthouse mobile con LCP menor a 3 s (RNF02) |
 | QA | ESLint bloqueante en la CI, Dependabot y CodeQL | Media | M | QA | Protección de `main` | La CI frena un cambio con errores de análisis estático |
 | QA | Refactorizar `cotizarSync` (complejidad cognitiva 34) | Baja | M | Frontend | — | Complejidad menor a 15 sin cambiar las pruebas del cotizador |

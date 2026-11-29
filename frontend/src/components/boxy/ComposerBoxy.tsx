@@ -88,7 +88,7 @@ export default function ComposerBoxy({
               ? "sí / no, o escribilo de nuevo"
               : pregunta?.placeholder || "Escribí tu respuesta..."
           }
-          placeholderTextColor={tema.color("#8A8880")}
+          placeholderTextColor={tema.color("#B3BEB6")}
           value={texto}
           onChangeText={onCambiarTexto}
           editable={!deshabilitado}

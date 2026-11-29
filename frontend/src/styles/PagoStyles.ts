@@ -54,8 +54,8 @@ export const styles = StyleSheet.create({
         marginBottom: 18,
     },
     backButton: {
-        width: 40,
-        height: 40,
+        minWidth: 40,
+        minHeight: 40,
         borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
@@ -127,8 +127,8 @@ export const styles = StyleSheet.create({
         marginBottom: 12,
     },
     metodoIcono: {
-        width: 46,
-        height: 46,
+        minWidth: 46,
+        minHeight: 46,
         borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
@@ -207,8 +207,8 @@ export const styles = StyleSheet.create({
         height: 220,
     },
     qrFallback: {
-        width: 220,
-        height: 220,
+        minWidth: 220,
+        minHeight: 220,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -288,7 +288,7 @@ export const styles = StyleSheet.create({
         borderColor: COLORS.red,
     },
     errorCampo: {
-        color: COLORS.red,
+        color: '#FF8A8A',
         fontSize: 12,
         lineHeight: 16,
         marginTop: 6,
@@ -347,8 +347,8 @@ export const styles = StyleSheet.create({
 
     exitoIcono: {
         alignSelf: 'center',
-        width: 64,
-        height: 64,
+        minWidth: 64,
+        minHeight: 64,
         borderRadius: 32,
         alignItems: 'center',
         justifyContent: 'center',
@@ -358,7 +358,7 @@ export const styles = StyleSheet.create({
         marginBottom: 16,
     },
     exitoIconoTexto: {
-        color: COLORS.green,
+        color: '#34D399',
         fontSize: 30,
         fontWeight: '900',
     },
