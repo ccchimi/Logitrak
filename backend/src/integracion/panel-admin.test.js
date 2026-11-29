@@ -32,8 +32,33 @@ describe('panel del equipo calculado en el servidor (integración)', { skip: SAL
 
     const consulta = (qs, s = admin) => e.http('get', `/api/envios/consulta${qs}`, { token: s.token });
 
+    // Los archivos de prueba corren en paralelo sobre la misma base: si otro crea
+    // un envío entre el pedido al panel y la consulta directa, los totales no
+    // coinciden aunque el panel esté bien. Con la tabla bloqueada en modo SHARE
+    // se puede leer, pero las escrituras de los demás esperan hasta el COMMIT.
+    async function conEnviosQuietos(fn) {
+        const cliente = await e.pool.connect();
+        try {
+            await cliente.query('BEGIN');
+            await cliente.query('LOCK TABLE envios IN SHARE MODE');
+            return await fn(cliente);
+        } finally {
+            await cliente.query('COMMIT').catch(() => {});
+            cliente.release();
+        }
+    }
+
     test('el panel trae indicadores, serie por día y alertas que coinciden con la base', async () => {
-        const r = await e.http('get', '/api/envios/panel?dias=7', { token: admin.token });
+        const { r, directo } = await conEnviosQuietos(async (db) => ({
+            r: await e.http('get', '/api/envios/panel?dias=7', { token: admin.token }),
+            directo: (await db.query(
+                `SELECT COUNT(*) FILTER (WHERE estado IN ('asignado','en_viaje'))::int AS activos,
+                        COUNT(*) FILTER (WHERE estado = 'pendiente')::int AS pendientes,
+                        COUNT(*) FILTER (WHERE estado = 'pendiente' AND estado_pago = 'pagado' AND chofer_id IS NULL)::int AS sin_chofer,
+                        COUNT(*)::int AS total
+                 FROM envios WHERE archivado_en IS NULL`
+            )).rows[0],
+        }));
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const p = r.body.panel;
         assert.equal(p.dias, 7);
@@ -46,13 +71,6 @@ describe('panel del equipo calculado en el servidor (integración)', { skip: SAL
         assert.equal(p.serie.at(-1).fecha, hoy, 'el último día es hoy en Argentina');
         assert.ok(p.serie.at(-1).entregados >= 1, 'cuenta la entrega de hoy');
 
-        const directo = (await e.pool.query(
-            `SELECT COUNT(*) FILTER (WHERE estado IN ('asignado','en_viaje'))::int AS activos,
-                    COUNT(*) FILTER (WHERE estado = 'pendiente')::int AS pendientes,
-                    COUNT(*) FILTER (WHERE estado = 'pendiente' AND estado_pago = 'pagado' AND chofer_id IS NULL)::int AS sin_chofer,
-                    COUNT(*)::int AS total
-             FROM envios WHERE archivado_en IS NULL`
-        )).rows[0];
         assert.equal(p.totales.total, directo.total);
         assert.equal(p.totales.activos, directo.activos);
         assert.equal(p.totales.pendientes, directo.pendientes);

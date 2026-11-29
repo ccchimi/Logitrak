@@ -35,8 +35,11 @@ describe('vencimiento de los cupones (integración)', { skip: SALTEAR }, () => {
             motivo: 'Compensación de prueba',
         });
         assert.equal(r.status, 201, JSON.stringify(r.body));
+        // El vencimiento lo calcula la base (now() + 90 días) y acá se compara con
+        // el reloj de quien corre las pruebas; el de la base (por ejemplo, en
+        // Docker) puede ir unos milisegundos adelantado. Un minuto de margen.
         const dias = (new Date(r.body.cupon.venceEn).getTime() - Date.now()) / DIA_MS;
-        assert.ok(dias > 89.9 && dias <= 90, `vence en ${dias} días`);
+        assert.ok(dias > 89.9 && dias <= 90 + 1 / (24 * 60), `vence en ${dias} días`);
 
         const lista = await e.http('get', '/api/cupones', { token: s.token });
         assert.equal(lista.body.cupones[0].venceEn, r.body.cupon.venceEn);
