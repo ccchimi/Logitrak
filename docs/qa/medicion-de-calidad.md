@@ -59,9 +59,9 @@ Rendimiento **51**, Accesibilidad 100, Buenas prácticas 96, SEO **91**. FCP 1,1
 
 | ID | Hallazgo | Dónde | Impacto | Sev. | Mejora | ¿Corregido? |
 |---|---|---|---|---|---|---|
-| H-07 | LCP de 13,1 s en mobile | Portada (`screens/Inicio.tsx`) | Incumple RNF02; el cliente puede irse antes de cotizar | Alta | Aliviar imagen (H-08) y JavaScript (H-09) | Parcial: 10,0 s |
+| H-07 | LCP de 13,1 s en mobile | Portada (`screens/Inicio.tsx`) | Incumple RNF02; el cliente puede irse antes de cotizar | Alta | Aliviar imagen (H-08) y JavaScript (H-09) | Parcial: 10,0 s. Después de la entrega, sí: 2,4 a 2,7 s (sección 8) |
 | H-08 | Portada JPG de 831 KB a 2000 × 1333 px; ahorro estimado 675 KiB | `assets/hero-warehouse.jpg` | Es el recurso que define el LCP | Alta | 1600 px en WebP | Sí: 243 KB |
-| H-09 | Paquete JS único de 854 KiB, 500 KiB sin usar en la portada; TBT 800 ms | `expo/static/js/web/index-*.js` | Se descargan todas las pantallas para ver la portada | Media | Carga diferida de pantallas | No |
+| H-09 | Paquete JS único de 854 KiB, 500 KiB sin usar en la portada; TBT 800 ms | `expo/static/js/web/index-*.js` | Se descargan todas las pantallas para ver la portada | Media | Carga diferida de pantallas | Después de la entrega, sí (sección 8) |
 | H-10 | Sin meta description | HTML generado por Expo | Peor resultado en buscadores | Baja | Plantilla `public/index.html` | Sí: SEO 100 |
 | H-11 | Caché corta (ahorro 2.192 KiB en visitas repetidas) | GitHub Pages, `max-age=600` | Se descarga todo de nuevo al volver | Baja | Hosting con caché larga para archivos con hash | No (depende del hosting) |
 
@@ -114,3 +114,27 @@ Hasta la presentación final:
 - **Lighthouse:** antes de cada entrega y cuando cambien la portada, las imágenes o las dependencias, en mobile e incógnito.
 - **EXPLAIN ANALYZE:** al agregar o cambiar consultas del panel o de listados, sobre la base local con volumen.
 - **Ronda completa:** una vez por semana, comparando con estos valores.
+
+## 8. Después de la entrega: carga de la Web App en el celular (H-07 y H-09)
+
+Commits `123062b` y `f2be6b3` (29/11/2026). Antes de subirlos pasaron las 371 pruebas de la app y `tsc`, ESLint quedó en los mismos 345 problemas y la CI y el despliegue de la Web App quedaron en verde.
+
+Para ver la portada, el celular bajaba toda la app: todas las pantallas, Supabase, Sentry y 13 archivos de fuentes. Ahora baja solo lo que la portada usa:
+
+- **Carga diferida:** la navegación con todas las pantallas, el escaneo del DNI y Sentry se descargan aparte, recién al iniciar sesión, con una sesión guardada o al abrir el link del QR. Todo sale de un mismo paquete (`navigation/paqueteApp.ts`): con dos paquetes, Expo arma un tercero con lo que comparten (Supabase, la cámara y la navegación) y lo descarga siempre.
+- **Fuentes:** se piden 1,5 s después de mostrar la portada (`hooks/useFuentesApp.ts`). Mientras tanto se ve una fuente del sistema sin serifa (`public/index.html`). La app con sesión sigue esperándolas, por los íconos. Se quitó Syne, que se cargaba sin que ninguna pantalla la usara.
+- **Foto:** en pantallas de menos de 900 px se usa un recorte vertical de la portada, de 97 KiB en lugar de 244 KiB. El teléfono muestra solo esa parte.
+
+Lighthouse 13.6.0, mismo comando de la sección 3, contra `https://ccchimi.github.io/Logitrak/`, cinco corridas:
+
+| | Después de la sección 6 | Ahora (cinco corridas) |
+|---|---|---|
+| Rendimiento | 62 | 87 a 91 |
+| LCP | 10,0 s | **2,4 a 2,7 s** |
+| FCP | — | 0,8 a 1,0 s |
+| TBT | — | 300 a 450 ms |
+| CLS | — | 0,002 a 0,01 |
+| Peso | 1.806 KiB | 937 KiB |
+| Accesibilidad, buenas prácticas, SEO | 100, 96, 100 | 100, 96, 100 |
+
+La portada carga ahora en menos de los 3 s del RNF02 en el celular. Iniciar sesión tarda un poco más la primera vez, porque recién entonces se baja el resto de la app. Ese paquete se empieza a pedir apenas se toca el botón, mientras corre la animación. Queda H-11: GitHub Pages guarda los archivos solo 10 minutos y, al volver, se descargan de nuevo.
