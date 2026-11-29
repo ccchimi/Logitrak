@@ -37,6 +37,37 @@ describe('interpretarRespuesta — direcciones', () => {
     });
 });
 
+describe('interpretarRespuesta — dirección rechazada (US-01)', () => {
+    it('empieza diciendo qué dato revisar', () => {
+        expect(esperar(interpretarRespuesta('origen', 'Av. Corrientes 1300'), 'rechazado').mensajeBot).toMatch(
+            /^Revisá la ciudad\. Falta la ciudad/,
+        );
+        expect(esperar(interpretarRespuesta('origen', 'Av Corrientes, Rsrio'), 'rechazado').mensajeBot).toMatch(
+            /^Revisá la altura y la ciudad\./,
+        );
+        expect(esperar(interpretarRespuesta('origen', 'asdfgh qwerty'), 'rechazado').mensajeBot).toMatch(
+            /^Revisá la calle, la altura y la ciudad\./,
+        );
+    });
+
+    it('ofrece direcciones parecidas que Boxy acepta, con la misma calle y altura', () => {
+        const r = esperar(interpretarRespuesta('origen', 'Av Santa Fe 3200, Palermmmo'), 'rechazado');
+
+        expect(r.sugerencias).toEqual(['Av. Santa Fe 3200, Palermo, CABA', 'Av. Santa Fe 3200, Palermo Soho, CABA']);
+        expect(r.mensajeBot).toMatch(/Tocala para usarla/);
+        for (const s of r.sugerencias ?? []) {
+            expect(interpretarRespuesta('origen', s).resultado).toBe('aceptado');
+        }
+    });
+
+    it('sin una ciudad parecida en la cobertura no inventa sugerencias', () => {
+        const r = esperar(interpretarRespuesta('origen', 'Mitre 500, Ramos Mejia'), 'rechazado');
+
+        expect(r.sugerencias).toBeUndefined();
+        expect(r.mensajeBot).not.toMatch(/Tocala/);
+    });
+});
+
 describe('interpretarRespuesta — peso', () => {
     it.each([
         ['8', '8', '8 kg'],

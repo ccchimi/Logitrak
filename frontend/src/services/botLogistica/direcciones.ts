@@ -330,6 +330,79 @@ export function analizarDireccion(textoOriginal: string): AnalisisDireccion {
     };
 }
 
+/** Mejor similitud entre el tramo escrito y un alias, comparando ventanas de
+ *  la misma cantidad de palabras que el alias ("bernal quilmess" ~ "quilmes"). */
+function similitudEnTramo(tramo: string, alias: string): number {
+    const palabras = tramo.split(' ').filter(Boolean);
+    const largo = alias.split(' ').length;
+    let mejor = similitud(tramo, alias);
+    for (let i = 0; i + largo <= palabras.length; i++) {
+        mejor = Math.max(mejor, similitud(palabras.slice(i, i + largo).join(' '), alias));
+    }
+    return mejor;
+}
+
+const UMBRAL_SUGERENCIA = 0.5;
+
+/** Localidades y barrios parecidos a los tramos escritos, el más parecido primero
+ *  (uno por localidad y barrio, con su mejor puntaje). */
+function candidatosParecidos(tramos: string[]): Candidato[] {
+    const mejores = new Map<string, Candidato & { puntaje: number }>();
+    for (const tramo of tramos) {
+        for (const candidato of CANDIDATOS) {
+            const puntaje = similitudEnTramo(tramo, candidato.alias);
+            const clave = `${candidato.localidad.id}|${candidato.barrio ?? ''}`;
+            const previo = mejores.get(clave);
+            if (puntaje >= UMBRAL_SUGERENCIA && (!previo || puntaje > previo.puntaje)) {
+                mejores.set(clave, { ...candidato, puntaje });
+            }
+        }
+    }
+    return [...mejores.values()].sort((a, b) => b.puntaje - a.puntaje);
+}
+export const MAX_SUGERENCIAS_DIRECCION = 3;
+
+/**
+ * Hasta 3 direcciones parecidas para una dirección cuya localidad no se pudo
+ * reconocer (ticket US-01): conserva la calle y la altura escritas y prueba con
+ * las localidades y barrios de la cobertura que más se parecen a lo que se
+ * escribió como ciudad. Cada sugerencia se vuelve a analizar y solo se ofrece
+ * si Boxy la acepta. Sin calle o sin ciudad escrita no hay nada que comparar y
+ * devuelve una lista vacía.
+ */
+export function sugerirDirecciones(analisis: AnalisisDireccion): string[] {
+    const { componentes } = analisis;
+    if (analisis.localidad || !componentes.nombreVia) return [];
+    const sugerencias: string[] = [];
+    for (const c of candidatosParecidos(segmentosDeLocalidad(analisis.textoOriginal))) {
+        const texto = construirNormalizada(componentes, c.localidad, c.barrio, analisis.textoOriginal);
+        const verificada = analizarDireccion(texto);
+        if (!verificada.localidad || verificada.veredicto === 'invalida' || sugerencias.includes(texto)) continue;
+        sugerencias.push(texto);
+        if (sugerencias.length === MAX_SUGERENCIAS_DIRECCION) break;
+    }
+    return sugerencias;
+}
+
+export type DatoDireccion = 'calle' | 'altura' | 'ciudad';
+
+const DATOS_POR_PROBLEMA: Partial<Record<ProblemaDeteccion['codigo'], DatoDireccion[]>> = {
+    direccion_vacia: ['calle', 'altura', 'ciudad'],
+    direccion_corta: ['calle', 'altura', 'ciudad'],
+    texto_ilegible: ['calle', 'altura', 'ciudad'],
+    texto_de_prueba: ['calle', 'altura', 'ciudad'],
+    sin_nombre_de_via: ['calle'],
+    sin_altura: ['altura'],
+    altura_implausible: ['altura'],
+    localidad_desconocida: ['ciudad'],
+};
+
+/** Qué datos de la dirección tiene que revisar el usuario, en el orden en que se escriben. */
+export function datosARevisar(analisis: AnalisisDireccion): DatoDireccion[] {
+    const datos = new Set(analisis.problemas.flatMap((p) => DATOS_POR_PROBLEMA[p.codigo] ?? []));
+    return (['calle', 'altura', 'ciudad'] as const).filter((d) => datos.has(d));
+}
+
 export function esMismaDireccion(a: AnalisisDireccion, b: AnalisisDireccion): boolean {
     if (
         a.componentes.nombreVia &&

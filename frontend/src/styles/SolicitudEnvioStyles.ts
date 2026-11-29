@@ -552,6 +552,30 @@ export const styles = StyleSheet.create({
     marginTop: -2,
   },
 
+  // Sugerencias de dirección (US-01): botones de al menos 44 × 44.
+  sugerencias: {
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  sugerenciaBoton: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: "center",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.accent,
+    backgroundColor: COLORS.accentSoft,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+
+  sugerenciaTexto: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
   skipButton: {
     alignSelf: "flex-start",
     marginTop: 10,

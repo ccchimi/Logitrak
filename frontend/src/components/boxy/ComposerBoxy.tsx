@@ -19,6 +19,9 @@ type Props = {
   onEnter: () => void;
   onEnviar: () => void;
   onSaltear: () => void;
+  /** Direcciones parecidas a una rechazada (US-01); tocar una la manda como respuesta. */
+  sugerencias?: string[];
+  onElegirSugerencia?: (direccion: string) => void;
 };
 
 export default function ComposerBoxy({
@@ -31,6 +34,8 @@ export default function ComposerBoxy({
   onEnter,
   onEnviar,
   onSaltear,
+  sugerencias = [],
+  onElegirSugerencia = () => undefined,
 }: Props) {
   const tema = useTema();
   return (
@@ -48,6 +53,23 @@ export default function ComposerBoxy({
           <Text style={tema.estilo(styles.optionalBadge)}>Opcional</Text>
         ) : null}
       </View>
+
+      {sugerencias.length ? (
+        <View style={tema.estilo(styles.sugerencias)} accessibilityLabel="Direcciones sugeridas por Boxy">
+          {sugerencias.map((s) => (
+            <TouchableOpacity
+              key={s}
+              style={tema.estilo(styles.sugerenciaBoton)}
+              accessibilityRole="button"
+              accessibilityLabel={`Usar ${s}`}
+              disabled={deshabilitado}
+              onPress={() => onElegirSugerencia(s)}
+            >
+              <Text style={tema.estilo(styles.sugerenciaTexto)}>{s}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
 
       <View style={tema.estilo(styles.inputRow)}>
         <TextInput

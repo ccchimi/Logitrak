@@ -1,10 +1,13 @@
 import { LOCALIDADES } from '../conocimiento';
 import {
     analizarDireccion,
+    datosARevisar,
     distanciaHaversineKm,
     esMismaDireccion,
     estimarDistancia,
+    MAX_SUGERENCIAS_DIRECCION,
     resolverLocalidad,
+    sugerirDirecciones,
 } from '../direcciones';
 
 const localidad = (id: string) => LOCALIDADES.find((l) => l.id === id)!;
@@ -194,5 +197,33 @@ describe('distancias', () => {
     it('asume 8 km urbanos si falta la localidad', () => {
         const d = estimarDistancia(analizarDireccion('Calle Inventada 123'), analizarDireccion('Otra Calle 456'));
         expect(d).toMatchObject({ km: 8, estimada: true });
+    });
+});
+
+describe('sugerencias para una dirección rechazada (US-01)', () => {
+    it('prueba con las localidades parecidas a la ciudad escrita, la más parecida primero', () => {
+        expect(sugerirDirecciones(analizarDireccion('Av. Corrientes 1300, Rsrio'))).toEqual([
+            'Av. Corrientes 1300, Rosario, Santa Fe',
+            'Av. Corrientes 1300, Retiro, CABA',
+        ]);
+    });
+
+    it('devuelve como mucho 3', () => {
+        expect(sugerirDirecciones(analizarDireccion('Mitre 450, San Jxxx')).length).toBeLessThanOrEqual(
+            MAX_SUGERENCIAS_DIRECCION,
+        );
+    });
+
+    it('no sugiere nada sin calle, sin ciudad escrita o con la localidad ya reconocida', () => {
+        expect(sugerirDirecciones(analizarDireccion('1300, Rsrio'))).toEqual([]);
+        expect(sugerirDirecciones(analizarDireccion('Av. Corrientes 1300'))).toEqual([]);
+        expect(sugerirDirecciones(analizarDireccion('Av. Corrientes 1300, CABA'))).toEqual([]);
+    });
+
+    it('datosARevisar ordena calle, altura y ciudad según los problemas', () => {
+        expect(datosARevisar(analizarDireccion('Av. Corrientes 1300'))).toEqual(['ciudad']);
+        expect(datosARevisar(analizarDireccion('Av. Corrientes, Rsrio'))).toEqual(['altura', 'ciudad']);
+        expect(datosARevisar(analizarDireccion(''))).toEqual(['calle', 'altura', 'ciudad']);
+        expect(datosARevisar(analizarDireccion('Av. Corrientes 1300, CABA'))).toEqual([]);
     });
 });

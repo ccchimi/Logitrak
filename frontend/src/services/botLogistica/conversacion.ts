@@ -1,6 +1,12 @@
 import { clasificarCarga } from './cargas';
 import { CONFIG_OPERATIVA } from './conocimiento';
-import { analizarDireccion, esMismaDireccion } from './direcciones';
+import {
+    analizarDireccion,
+    datosARevisar,
+    esMismaDireccion,
+    sugerirDirecciones,
+    type DatoDireccion,
+} from './direcciones';
 import { elegirVariante, esTextoIlegible, extraerNumero } from './nlp';
 import {
     AnalisisDireccion,
@@ -42,6 +48,31 @@ function describirVerificacion(analisis: AnalisisDireccion): string {
         : `Lo tomo como ${analisis.textoNormalizado}.`;
 }
 
+/** "a", "a y b", "a, b y c". */
+function enumerar(lista: string[]): string {
+    return lista.length === 1 ? lista[0] : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
+}
+
+const NOMBRE_DATO: Record<DatoDireccion, string> = { calle: 'la calle', altura: 'la altura', ciudad: 'la ciudad' };
+
+/** Rechazo de una dirección (US-01): empieza diciendo qué dato revisar y, si
+ *  hay direcciones parecidas en la cobertura, las ofrece como botones. */
+function rechazoDeDireccion(analisis: AnalisisDireccion, detalle: string): InterpretacionRespuesta {
+    const datos = datosARevisar(analisis).map((d) => NOMBRE_DATO[d]);
+    const revisar = datos.length ? `Revisá ${enumerar(datos)}. ` : '';
+    const sugerencias = sugerirDirecciones(analisis);
+    let cierre = '';
+    if (sugerencias.length) {
+        const cual = sugerencias.length === 1 ? 'esta' : 'alguna de estas';
+        cierre = `\n\n¿Es ${cual}? Tocala para usarla o escribí la dirección de nuevo.`;
+    }
+    return {
+        resultado: 'rechazado',
+        mensajeBot: `${revisar}${detalle}${cierre}`,
+        ...(sugerencias.length ? { sugerencias } : {}),
+    };
+}
+
 function interpretarDireccion(
     campo: 'origen' | 'destino',
     texto: string,
@@ -52,18 +83,15 @@ function interpretarDireccion(
     if (analisis.veredicto === 'invalida') {
         const critico = analisis.problemas[0];
         const sugerencia = critico?.sugerencia ? ` ${critico.sugerencia}` : '';
-        return {
-            resultado: 'rechazado',
-            mensajeBot: `${critico?.mensaje ?? 'No puedo validar esa dirección.'}${sugerencia}`,
-        };
+        return rechazoDeDireccion(analisis, `${critico?.mensaje ?? 'No puedo validar esa dirección.'}${sugerencia}`);
     }
 
     if (!analisis.localidad) {
         const problema = analisis.problemas.find((p) => p.codigo === 'localidad_desconocida');
-        return {
-            resultado: 'rechazado',
-            mensajeBot: `${problema?.mensaje ?? 'No pude ubicar la ciudad.'} ${problema?.sugerencia ?? ''}`.trim(),
-        };
+        return rechazoDeDireccion(
+            analisis,
+            `${problema?.mensaje ?? 'No pude ubicar la ciudad.'} ${problema?.sugerencia ?? ''}`.trim(),
+        );
     }
 
     if (campo === 'destino' && contexto.origen && esMismaDireccion(contexto.origen, analisis)) {

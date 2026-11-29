@@ -220,6 +220,8 @@ export type InterpretacionRespuesta =
     | {
           resultado: 'rechazado';
           mensajeBot: string;
+          /** Direcciones parecidas que Boxy ofrece como botones (hasta 3). */
+          sugerencias?: string[];
       };
 
 export type PrioridadViaje = 'alta' | 'media' | 'baja';

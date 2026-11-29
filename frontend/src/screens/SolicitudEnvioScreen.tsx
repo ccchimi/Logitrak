@@ -41,6 +41,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
   const [cargando, setCargando] = useState(false);
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  const [sugerencias, setSugerencias] = useState<string[]>([]);
 
   const currentQuestion: ChatStep | undefined = CHAT_STEPS[currentStep];
 
@@ -111,6 +112,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     if (!cleanValue && !currentQuestion.optional) return;
 
     setInputValue("");
+    setSugerencias([]);
     boxy.agregarDelUsuario(skipped ? "Prefiero no indicarlo" : cleanValue);
 
     if (confirmacion) {
@@ -146,6 +148,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
 
     if (interpretacion.resultado === "rechazado") {
       await responderBot(interpretacion.mensajeBot);
+      setSugerencias(interpretacion.sugerencias ?? []);
       return;
     }
 
@@ -234,6 +237,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     setConfirmacion(null);
     setCotizacion(null);
     setCargando(false);
+    setSugerencias([]);
     void boxy.escribir(CHAT_STEPS[0].question);
   };
 
@@ -298,6 +302,8 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
               onEnter={manejarEnter}
               onEnviar={() => void handleSend()}
               onSaltear={() => void handleSkip()}
+              sugerencias={sugerencias}
+              onElegirSugerencia={(direccion) => void submitAnswer(direccion)}
             />
           )}
         </View>
