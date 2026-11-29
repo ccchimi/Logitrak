@@ -144,7 +144,7 @@ La recuperación de contraseña la resuelve soporte. `RecuperarScreen` manda el 
 
 La interfaz ofrece Mercado Pago (link y QR) y tarjeta. La integración directa con MODO está en el backend, pero no aparece como método en la pantalla de pago (pendiente #21). El QR que se muestra es el link de Checkout Pro de Mercado Pago.
 
-El formulario de tarjeta utiliza un **procesador simulado en el backend**. No deben ingresarse tarjetas reales. Guardar tarjetas o cuentas de cobro desde `MetodosScreen` también está pendiente.
+El formulario de tarjeta utiliza un **procesador simulado en el backend**. No deben ingresarse tarjetas reales. Cada campo se valida mientras se escribe con las mismas reglas que el servidor (`helpers/tarjeta.ts`: marca, largo, Luhn, vencimiento y largo del código de seguridad según la marca): el aviso aparece debajo del campo sin repetir los dígitos y, al tocar Pagar, el aviso general dice qué campos revisar. El servidor vuelve a validar todo. Guardar tarjetas o cuentas de cobro desde `MetodosScreen` también está pendiente.
 
 La postulación de chofer combina datos personales, vehículo, lectura del DNI y selfie. En navegador, la cámara y la lectura del documento dependen de sus permisos y compatibilidad. La prueba de vida de ML Kit requiere el flujo nativo documentado en Mobile App. La comparación facial depende de los modelos del servidor y RENAPER real sigue pendiente en backend.
 
@@ -191,7 +191,7 @@ Ejecutá los comandos desde `frontend/`:
 
 Para abrir la versión de desarrollo ejecutá `npm run web` y usá la dirección que informe Expo. Para comprobar la exportación, ejecutá `npm run build:web` y serví `dist/` con un servidor estático; abrir el archivo HTML directamente no equivale al despliegue web.
 
-Jest corre dos grupos (`jest.config.js`): **lógica**, con `ts-jest`, para el cotizador, los helpers y los servicios (`*.test.ts`), y **pantallas**, con `jest-expo` y Testing Library (`*.test.tsx`, preparación en `src/__pruebas__/`), para componentes renderizados: el botón, la tarjeta de cotización con una cotización real de Boxy, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, y el pedido de recuperación. Hoy son 299 pruebas de lógica y 20 de pantallas. El umbral de `jest.config.js` se aplica a la cobertura del cotizador (tarifas, cargas, direcciones y NLP, 98,7 % de líneas); la de toda la app (24 % de líneas) se mide aparte con `jest.cobertura-app.config.js`, que cuenta cada archivo una sola vez, y la CI la publica en el resumen sin frenar.
+Jest corre dos grupos (`jest.config.js`): **lógica**, con `ts-jest`, para el cotizador, los helpers y los servicios (`*.test.ts`), y **pantallas**, con `jest-expo` y Testing Library (`*.test.tsx`, preparación en `src/__pruebas__/`), para componentes renderizados: el botón, la tarjeta de cotización con una cotización real de Boxy, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación y el formulario de tarjeta. Hoy son 311 pruebas de lógica y 23 de pantallas. El umbral de `jest.config.js` se aplica a la cobertura del cotizador (tarifas, cargas, direcciones y NLP, 98,7 % de líneas); la de toda la app (24 % de líneas) se mide aparte con `jest.cobertura-app.config.js`, que cuenta cada archivo una sola vez, y la CI la publica en el resumen sin frenar.
 
 ### Publicación web
 

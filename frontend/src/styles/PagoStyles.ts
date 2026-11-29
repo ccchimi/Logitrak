@@ -284,6 +284,15 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: Platform.OS === 'ios' ? 14 : 11,
     },
+    inputError: {
+        borderColor: COLORS.red,
+    },
+    errorCampo: {
+        color: COLORS.red,
+        fontSize: 12,
+        lineHeight: 16,
+        marginTop: 6,
+    },
     inputMarcaRow: {
         flexDirection: 'row',
         alignItems: 'center',

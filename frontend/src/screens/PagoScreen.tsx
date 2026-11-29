@@ -22,6 +22,14 @@ import { aplicarDescuento } from '../helpers/cupones';
 import SelectorCupon from '../components/pago/SelectorCupon';
 import { ToastStack, useToasts } from '../components/Toasts';
 import {
+    formatearNumeroTarjeta,
+    formatearVencimiento,
+    largoCvv,
+    marcaPorPrefijo,
+    resumenErrores,
+    validarTarjeta,
+} from '../helpers/tarjeta';
+import {
     iniciarCheckout,
     pagarConTarjeta,
     confirmarPagoSandbox,
@@ -39,21 +47,6 @@ const NOMBRE_METODO: Record<MetodoPago, string> = {
 
 const CUOTAS_OPCIONES = [1, 3, 6, 12];
 
-const formatearNumeroTarjeta = (valor: string) =>
-    valor.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
-
-const formatearVencimiento = (valor: string) => {
-    const d = valor.replace(/\D/g, '').slice(0, 4);
-    return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
-};
-
-const detectarMarcaUI = (numero: string): string | null => {
-    const n = numero.replace(/\D/g, '');
-    if (/^4/.test(n)) return 'visa';
-    if (/^(5[1-5]|2[2-7])/.test(n)) return 'mastercard';
-    if (/^3[47]/.test(n)) return 'amex';
-    return null;
-};
 
 export default function PagoScreen({ navigation, route }: any) {
   const tema = useTema();
@@ -113,7 +106,11 @@ export default function PagoScreen({ navigation, route }: any) {
     }, [venceEn]);
     const vencido = !aprobado && restanteSeg === 0;
     const formatearRestante = (seg: number) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
-    const marcaUI = detectarMarcaUI(numero);
+    const marcaUI = marcaPorPrefijo(numero);
+    // Mientras se escribe solo se marca lo que ya está mal; después de tocar
+    // Pagar, también lo que falta completar.
+    const [intentoPagar, setIntentoPagar] = useState(false);
+    const errores = validarTarjeta({ numero, titular, vencimiento, cvv }, { completo: intentoPagar });
 
     useEffect(() => {
         if (!pago || pago.metodo === 'tarjeta' || pago.estado !== 'pendiente') return;
@@ -173,8 +170,10 @@ export default function PagoScreen({ navigation, route }: any) {
 
     const pagarTarjeta = async () => {
         if (procesando) return;
-        if (numero.replace(/\D/g, '').length < 13) {
-            mostrar('error', 'Revisá la tarjeta', 'El número de tarjeta está incompleto.');
+        setIntentoPagar(true);
+        const resumen = resumenErrores(validarTarjeta({ numero, titular, vencimiento, cvv }, { completo: true }));
+        if (resumen) {
+            mostrar('error', 'Revisá la tarjeta', resumen);
             return;
         }
         setProcesando(true);
@@ -196,6 +195,7 @@ export default function PagoScreen({ navigation, route }: any) {
         setMetodo(null);
         setCheckout(null);
         setPago(null);
+        setIntentoPagar(false);
     };
 
     const renderHeader = () => (
@@ -318,6 +318,13 @@ export default function PagoScreen({ navigation, route }: any) {
         </View>
     );
 
+    const renderErrorCampo = (mensaje?: string) =>
+        mensaje ? (
+            <Text style={tema.estilo(styles.errorCampo)} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                {mensaje}
+            </Text>
+        ) : null;
+
     const renderFormTarjeta = () => (
         <View style={tema.estilo(styles.panel)}>
             <View style={tema.estilo(styles.panelHeaderRow)}>
@@ -332,50 +339,62 @@ export default function PagoScreen({ navigation, route }: any) {
                 {marcaUI ? <Text style={tema.estilo(styles.marcaPill)}>{marcaUI}</Text> : null}
             </View>
             <TextInput
-                style={tema.estilo(styles.input)}
+                style={tema.estilo([styles.input, errores.numero && styles.inputError])}
                 value={numero}
                 onChangeText={(t) => setNumero(formatearNumeroTarjeta(t))}
                 placeholder="1234 5678 9012 3456"
                 placeholderTextColor={tema.color(COLORS.muted)}
                 keyboardType="number-pad"
                 maxLength={19}
+                accessibilityLabel="Número de tarjeta"
+                accessibilityHint={errores.numero}
             />
+            {renderErrorCampo(errores.numero)}
 
             <Text style={tema.estilo(styles.inputLabel)}>Titular</Text>
             <TextInput
-                style={tema.estilo(styles.input)}
+                style={tema.estilo([styles.input, errores.titular && styles.inputError])}
                 value={titular}
                 onChangeText={setTitular}
                 placeholder="Como figura en la tarjeta"
                 placeholderTextColor={tema.color(COLORS.muted)}
                 autoCapitalize="characters"
+                accessibilityLabel="Titular"
+                accessibilityHint={errores.titular}
             />
+            {renderErrorCampo(errores.titular)}
 
             <View style={tema.estilo(styles.filaDoble)}>
                 <View style={tema.estilo(styles.columna)}>
                     <Text style={tema.estilo(styles.inputLabel)}>Vencimiento</Text>
                     <TextInput
-                        style={tema.estilo(styles.input)}
+                        style={tema.estilo([styles.input, errores.vencimiento && styles.inputError])}
                         value={vencimiento}
                         onChangeText={(t) => setVencimiento(formatearVencimiento(t))}
                         placeholder="MM/AA"
                         placeholderTextColor={tema.color(COLORS.muted)}
                         keyboardType="number-pad"
                         maxLength={5}
+                        accessibilityLabel="Vencimiento"
+                        accessibilityHint={errores.vencimiento}
                     />
+                    {renderErrorCampo(errores.vencimiento)}
                 </View>
                 <View style={tema.estilo(styles.columna)}>
                     <Text style={tema.estilo(styles.inputLabel)}>CVV</Text>
                     <TextInput
-                        style={tema.estilo(styles.input)}
+                        style={tema.estilo([styles.input, errores.cvv && styles.inputError])}
                         value={cvv}
-                        onChangeText={(t) => setCvv(t.replace(/\D/g, '').slice(0, 4))}
-                        placeholder="123"
+                        onChangeText={(t) => setCvv(t.replace(/\D/g, '').slice(0, largoCvv(marcaUI)))}
+                        placeholder={marcaUI === 'amex' ? '1234' : '123'}
                         placeholderTextColor={tema.color(COLORS.muted)}
                         keyboardType="number-pad"
-                        maxLength={4}
+                        maxLength={largoCvv(marcaUI)}
                         secureTextEntry
+                        accessibilityLabel="Código de seguridad"
+                        accessibilityHint={errores.cvv}
                     />
+                    {renderErrorCampo(errores.cvv)}
                 </View>
             </View>
 

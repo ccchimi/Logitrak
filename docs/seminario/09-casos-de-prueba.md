@@ -7,7 +7,7 @@ Casos de prueba de Logitrak para los casos de uso CU-01 a CU-15 y los requerimie
 - **Pantalla:** componente de la app renderizado con `jest-expo` y Testing Library (`*.test.tsx`).
 - **Manual:** se verifica a mano en la Web App o en el teléfono. Se indica si ya se hizo o si está pendiente.
 
-La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (27/11/2026): **401 pruebas del backend y 319 de la app, todas en verde**, también en la CI de GitHub Actions.
+La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **401 pruebas del backend y 334 de la app, todas en verde**, también en la CI de GitHub Actions.
 
 Los casos del cotizador (RF-01 a RF-12 del TP2 de Calidad de Software) están detallados en el [plan de pruebas del cotizador](../qa/plan-de-pruebas-cotizador.md); acá se resumen dentro del CU-06.
 
@@ -105,6 +105,7 @@ npm test
 | CP-CU08-07 | Pago con cupón | Cupón propio activo | Cobra con el descuento y consume el cupón; uno ajeno no se aplica | Integración | `rutas-pagos.test.js` › *con tarjeta: cobra con el descuento…* |
 | CP-CU08-08 | Pago real de punta a punta | Teléfono, usuario comprador de prueba de Mercado Pago | El pago se aprueba y el envío pasa a pago | Manual (hecho) | [Integraciones](../integraciones.md) |
 | CP-CU08-09 | Reembolso real | Credenciales productivas | La pasarela devuelve el importe | Manual (pendiente) | [Pendiente #1](../pendientes-logitrak.md) |
+| CP-CU08-10 | Tarjeta mal cargada (US-03) | Número que no pasa Luhn, datos incompletos | La app marca el campo mientras se escribe, dice qué revisar sin repetir los dígitos y no manda el pago | Unitaria + pantalla | `tarjeta.test.ts` (12 casos); `PagoScreen.test.tsx` › *al pagar con datos incompletos dice qué revisar y no manda el pago* |
 
 ## CU-09 — Tomar envío
 
@@ -135,7 +136,7 @@ npm test
 | CP-CU11-01 | Detalle del envío | Dueño, otro cliente, código inexistente | El dueño ve eventos y pagos; otro cliente no; inexistente 404 | Integración | `rutas-envios.test.js` › *el dueño ve el detalle con eventos y pagos…* |
 | CP-CU11-02 | Ubicación del chofer | Viaje en curso | El chofer publica su posición y el cliente la ve; otro cliente no | Integración | `ubicacion.test.js` (5 casos) |
 | CP-CU11-03 | La ubicación no se conserva | Entregado, cancelado o cambio de chofer | La posición se borra | Integración | `ubicacion.test.js` › *al entregar, la posición se borra* |
-| CP-CU11-04 | Recorrido por calle | Origen y destino | El backend devuelve la ruta decodificada o la estima si no hay clave | Integración | `recorridos.test.js` (7 casos) |
+| CP-CU11-04 | Recorrido por calle | Origen y destino | El backend devuelve la ruta decodificada o la estima si no hay clave, y la distancia por calle para la cotización | Integración | `recorridos.test.js` (11 casos) |
 | CP-CU11-05 | Textos del detalle | Distintos roles y estados | Títulos y avisos correctos para cliente, chofer y equipo | Unitaria | `detalleEnvio.test.ts` (10 casos) |
 | CP-CU11-06 | Tiempo real en producción | Supabase Realtime | El cliente ve moverse al chofer y los mensajes sin recargar | Manual (pendiente) | [Pendientes #18 y #19](../pendientes-logitrak.md) |
 
