@@ -33,3 +33,18 @@ export const postulacion = z.object({
     selfieBase64: textoOpcional(IMAGEN_MAX, 'La selfie es demasiado pesada.'),
     dniFrenteBase64: textoOpcional(IMAGEN_MAX, 'La foto del DNI es demasiado pesada.'),
 });
+
+// Escaneo del DNI desde el teléfono (pendiente #3).
+export const traspasoNuevo = z.object({
+    nombreCompleto: postulacion.shape.nombreCompleto,
+    dni: postulacion.shape.dni,
+    // Dirección de la Web App que abrió la computadora: el QR apunta ahí.
+    urlBase: z.string({ error: 'Falta la dirección de la aplicación.' }).trim().max(300).url('La dirección de la aplicación no es válida.'),
+});
+
+export const resultadoTraspaso = z.object({
+    dniEscaneado: textoRequerido(5000, 'Falta el código leído del DNI.'),
+    selfieBase64: textoOpcional(IMAGEN_MAX, 'La selfie es demasiado pesada.'),
+    dniFrenteBase64: textoOpcional(IMAGEN_MAX, 'La foto del DNI es demasiado pesada.'),
+    livenessOk: booleanoOpcional('El resultado de la prueba de vida no es válido.'),
+});

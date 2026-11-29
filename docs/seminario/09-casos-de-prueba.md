@@ -7,7 +7,7 @@ Casos de prueba de Logitrak para los casos de uso CU-01 a CU-15 y los requerimie
 - **Pantalla:** componente de la app renderizado con `jest-expo` y Testing Library (`*.test.tsx`).
 - **Manual:** se verifica a mano en la Web App o en el teléfono. Se indica si ya se hizo o si está pendiente.
 
-La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **407 pruebas del backend y 355 de la app, todas en verde**, también en la CI de GitHub Actions.
+La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **414 pruebas del backend y 365 de la app, todas en verde**, también en la CI de GitHub Actions.
 
 Los casos del cotizador (RF-01 a RF-12 del TP2 de Calidad de Software) están detallados en el [plan de pruebas del cotizador](../qa/plan-de-pruebas-cotizador.md); acá se resumen dentro del CU-06.
 
@@ -54,6 +54,7 @@ npm test
 | CP-CU03-02 | DNI repetido o vehículo inexistente | DNI ya registrado; vehículo fuera de la flota | 409 y 400 respectivamente | Integración | `rutas-choferes.test.js` › *DNI ya registrado: 409; vehículo fuera de la flota: 400* |
 | CP-CU03-03 | Información incompleta (A1) | Faltan campos o no hay sesión | 400 por campo; 401 sin sesión | Integración | `rutas-choferes.test.js` › *datos inválidos: 400 por campo; sin sesión: 401* |
 | CP-CU03-04 | Validación del formulario en la app | Datos de la postulación | La app avisa los errores antes de enviar | Unitaria | `postulacion.test.ts` (10 casos) |
+| CP-CU03-05 | Escaneo del DNI desde el teléfono (#3) | Postulación en la computadora; el teléfono abre el QR | La computadora recibe el escaneo y la postulación sale igual; el código es de un solo uso, vence a los 15 minutos, solo lo ve su dueño y el QR solo apunta a la Web App | Integración + pantalla + manual (con el teléfono simulado) | `traspaso-identidad.test.js` (7 casos); `TraspasoTelefono.test.tsx`; `EscaneoEnTelefonoScreen.test.tsx`; prueba en la Web App local el 28/11/2026 |
 
 ## CU-04 — Verificar identidad
 

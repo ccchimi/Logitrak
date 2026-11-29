@@ -1,6 +1,6 @@
 # 8. Diagrama de entidad relación
 
-Modelo de datos de Logitrak tal como está en PostgreSQL. Los diagramas están **generados desde el esquema real de la base** (con todas las migraciones aplicadas al 27/11/2026): 21 tablas, 282 columnas y 35 claves foráneas. Por eso incluyen todas las columnas con su tipo, y no una versión simplificada.
+Modelo de datos de Logitrak tal como está en PostgreSQL. Los diagramas están **generados desde el esquema real de la base** (con todas las migraciones aplicadas al 28/11/2026): 23 tablas, 293 columnas y 37 claves foráneas. Por eso incluyen todas las columnas con su tipo, y no una versión simplificada.
 
 Se divide en dos diagramas para que se puedan leer: la operación del negocio, y el soporte, los avisos y la seguridad. Las tablas que aparecen sin columnas en el segundo diagrama están detalladas en el primero.
 
@@ -281,6 +281,8 @@ erDiagram
     usuarios |o--o{ soporte_tickets : "admin_id"
     envios |o--o{ soporte_tickets : "envio_id"
     usuarios ||--o{ soporte_tickets : "usuario_id"
+    usuarios ||--o{ traspasos_identidad : "usuario_id"
+    traspasos_identidad ||--o| traspasos_identidad_resultado : "traspaso_id"
     soporte_tickets {
         int id PK
         varchar codigo UK
@@ -377,6 +379,21 @@ erDiagram
         timestamptz ultimo_intento_en
         timestamptz creado_en
     }
+    traspasos_identidad {
+        bigint id PK
+        int usuario_id FK
+        char token_hash UK
+        varchar nombre_completo
+        varchar dni
+        varchar estado
+        timestamptz creado_en
+        timestamptz expira_en
+        timestamptz actualizado_en
+    }
+    traspasos_identidad_resultado {
+        bigint traspaso_id PK, FK
+        jsonb datos
+    }
 ```
 
 ## 8.3 Diccionario de tablas
@@ -403,6 +420,7 @@ erDiagram
 | `codigos_respaldo` | Códigos de respaldo de la verificación en dos pasos, como hash | Del usuario |
 | `auditoria_accesos` | Intentos de ingreso con su resultado; la IP se anonimiza al año | Por nombre de usuario, sin clave foránea, para conservar los intentos fallidos |
 | `archivos_por_borrar` | Archivos de Storage que quedaron pendientes de borrar | Independiente: la procesa el trabajo `borrar-archivos` |
+| `traspasos_identidad`, `traspasos_identidad_resultado` | Escaneo del DNI desde el teléfono: el código de un solo uso (como hash), su estado y vencimiento; y, aparte, el resultado con las fotos hasta que la computadora lo retira | Del usuario; el resultado, 1 a 1 con el código y fuera de Realtime |
 
 ## 8.4 Reglas de integridad
 

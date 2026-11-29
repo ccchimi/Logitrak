@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import { postularChofer } from "../services/choferesService";
 import EscanerIdentidad, { ResultadoEscaneo } from "../components/EscanerIdentidad";
+import TraspasoTelefono from "../components/postulacion/TraspasoTelefono";
+import { urlBaseDeLaApp } from "../helpers/traspasoIdentidad";
 import { listarVehiculos, VehiculoFlota } from "../services/vehiculosService";
 import { DatosChofer, ErroresChofer, validarDatosChofer } from "../helpers/postulacion";
 import { DISENO as D } from "../theme/diseno";
@@ -51,6 +53,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
   const [cargandoFlota, setCargandoFlota] = useState(true);
   const [vehiculoId, setVehiculoId] = useState<string | null>(null);
   const [mostrarEscaner, setMostrarEscaner] = useState(false);
+  const [mostrarTraspaso, setMostrarTraspaso] = useState(false);
   const [escaneo, setEscaneo] = useState<ResultadoEscaneo | null>(null);
   const bloqueo = useRef(false);
   const vivo = useRef(true);
@@ -249,6 +252,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
                         escaneo={escaneo}
                         error={errores.identidad}
                         onEscanear={() => setMostrarEscaner(true)}
+                        onUsarTelefono={() => setMostrarTraspaso(true)}
                       />
                     )}
                     {paso === ULTIMO_PASO && (
@@ -301,6 +305,20 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
           setErrores({});
         }}
       />
+      {Platform.OS === "web" && typeof window !== "undefined" ? (
+        <TraspasoTelefono
+          visible={mostrarTraspaso}
+          nombreCompleto={datos.nombreCompleto}
+          dni={datos.dni}
+          urlBase={urlBaseDeLaApp(window.location)}
+          onCancelar={() => setMostrarTraspaso(false)}
+          onCompletar={(r) => {
+            setEscaneo(r);
+            setMostrarTraspaso(false);
+            setErrores({});
+          }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

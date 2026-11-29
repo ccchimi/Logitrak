@@ -5,13 +5,16 @@
 //  - las fotos del chat del envío, RETENCION_FOTOS_CHAT_DIAS después de que el
 //    envío terminó, entregado o cancelado (por defecto 90);
 //  - la IP y el navegador de los intentos de ingreso, que se anonimizan a los
-//    RETENCION_AUDITORIA_DIAS (por defecto 365); el registro del intento queda.
+//    RETENCION_AUDITORIA_DIAS (por defecto 365); el registro del intento queda;
+//  - el resultado de los escaneos de DNI desde el teléfono que nadie retiró
+//    (fotos incluidas), al vencer el código, y el código un día después.
 // La ubicación del chofer ya se borra al terminar el viaje, y el DNI y la selfie
 // se conservan mientras exista la cuenta de chofer (se borran al eliminarla).
 // Los archivos se anotan en archivos_por_borrar: si Storage no responde, el
 // trabajo `borrar-archivos` los reintenta.
 import { log } from '../observabilidad/logger.js';
 import { anotarParaBorrar, borrarAhora } from './archivosPorBorrar.js';
+import { limpiarTraspasos } from './traspasoIdentidad.js';
 
 const POR_VUELTA = 200;
 export const TEXTO_FOTO_VENCIDA = '📷 Foto eliminada al vencer su plazo de conservación.';
@@ -80,8 +83,15 @@ export async function aplicarRetencion(db, { env = process.env, ...opciones } = 
         [plazos.auditoriaDias]
     );
 
-    const resultado = { fotosEntrega: fotosEntrega.length, fotosChat: fotosChat.length, ingresosAnonimizados: auditoria.rowCount };
-    if (resultado.fotosEntrega || resultado.fotosChat || resultado.ingresosAnonimizados) {
+    const traspasos = await limpiarTraspasos(db);
+
+    const resultado = {
+        fotosEntrega: fotosEntrega.length,
+        fotosChat: fotosChat.length,
+        ingresosAnonimizados: auditoria.rowCount,
+        traspasosBorrados: traspasos,
+    };
+    if (resultado.fotosEntrega || resultado.fotosChat || resultado.ingresosAnonimizados || resultado.traspasosBorrados) {
         log().info(resultado, 'Retención: datos vencidos eliminados');
     }
     return resultado;

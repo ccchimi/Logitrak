@@ -69,7 +69,6 @@ Ideas del [roadmap](../ROADMAP.md), que dependen de tener datos reales de uso:
 | Tarea | Por qué espera |
 |---|---|
 | Riesgo de retiro tarde ([módulo de IA predictiva](../MODULO-IA-PREDICTIVA.md)) y oferta priorizada al chofer más cercano | Necesita historial de viajes reales para entrenar y validar |
-| Handoff por QR para escanear el DNI desde el teléfono y seguir en la computadora (#3) | Mejora la postulación desde la web; no bloquea operar |
 | Cookie `HttpOnly` para la sesión web (#10) y quitar el token largo de compatibilidad (#11) | Mejoras de seguridad de menor impacto |
 
 ## Resumen
@@ -81,6 +80,6 @@ Ideas del [roadmap](../ROADMAP.md), que dependen de tener datos reales de uso:
 | 3. Cobros reales | 4 | 3 | 4–8 |
 | 4. Correo e identidad | 5 | 1 | 6–10 |
 | 5. Experiencia y calidad | 5 | 1 | En paralelo desde la 3 |
-| 6. Evolución | 3 | — | Después de operar |
+| 6. Evolución | 2 | — | Después de operar |
 
 **Seguimiento propuesto:** cada tarea como un *issue* de GitHub con su número de pendiente o de ticket, la etiqueta de su etapa y el criterio "hecho cuando" como condición para cerrarlo. Al terminar una tarea se saca de la [lista de pendientes](../pendientes-logitrak.md), como indica ese documento.

@@ -9,7 +9,7 @@ Describe cada interfaz entre Logitrak y otro sistema: quién llama a quién, con
 | I-01 | App | API Logitrak | HTTPS, REST + JSON | JWT de acceso (15 min) + refresh token rotativo | Todo lo que la app hace con datos |
 | I-02 | API | PostgreSQL (Supabase) | Protocolo de PostgreSQL con SSL (`pg`) | Usuario y contraseña en `DATABASE_URL` | Guardar y consultar los datos |
 | I-03 | API | Supabase Storage | HTTPS (SDK de Supabase) | Clave de servicio, solo en el servidor | DNI, selfies, fotos de entrega y del chat, adjuntos |
-| I-04 | App | Supabase Realtime | WebSocket | Token de 1 hora firmado por la API | Seguimiento, ubicación del chofer y chats en vivo |
+| I-04 | App | Supabase Realtime | WebSocket | Token de 1 hora firmado por la API | Seguimiento, ubicación del chofer, chats en vivo y el escaneo del DNI desde el teléfono |
 | I-05 | API | Mercado Pago | HTTPS (SDK oficial) | `MP_ACCESS_TOKEN` | Checkout, QR, consulta y reembolso de pagos |
 | I-06 | Mercado Pago | API | Webhook HTTPS | Firma HMAC-SHA256 (`x-signature`) | Avisar que un pago cambió |
 | I-07 | API | MODO | HTTPS (REST) | OAuth: token con `MODO_CLIENT_ID` y `MODO_CLIENT_SECRET` | Pagar con billeteras bancarias |

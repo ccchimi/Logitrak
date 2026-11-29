@@ -548,6 +548,11 @@ reglas de acceso del recurso.
 | POST | `/api/perfil/eliminar-cuenta` | Anonimización con contraseña y restricciones operativas/por rol. |
 | POST | `/api/choferes/postulacion` | Alta verificada de chofer; solo cliente autenticado. |
 | GET | `/api/choferes/:codigo/documentos` | URLs firmadas de documentos; permiso `choferes.ver_documentos`. |
+| POST | `/api/identidad/traspasos` | Escaneo del DNI desde el teléfono: código de un solo uso (15 minutos) y QR hacia la Web App; solo cliente. |
+| GET | `/api/identidad/traspasos/:id` | Estado del código; cuando el teléfono terminó, devuelve el escaneo una sola vez. |
+| DELETE | `/api/identidad/traspasos/:id` | Cancela el código. |
+| GET | `/api/identidad/traspasos/codigo/:codigo` | Sin sesión, desde el teléfono: nombre y DNI cargados en la computadora. |
+| POST | `/api/identidad/traspasos/codigo/:codigo` | Sin sesión, desde el teléfono: el código leído del DNI, la selfie, la foto del frente y la prueba de vida. |
 | GET | `/api/vehiculos` | Catálogo de flota; requiere sesión. |
 
 ### Cotizaciones, envíos y asignaciones
@@ -898,6 +903,35 @@ La postulación aprobada crea la ficha y cambia el rol a `chofer` en una
 misma transacción. No hay una etapa de revisión manual: si pasa las
 comprobaciones, el alta es inmediata, y el admin puede revisar después las
 fotos con `GET /api/choferes/:codigo/documentos`.
+
+### Escaneo desde el teléfono (pendiente #3)
+
+Desde la computadora, el código PDF417 del dorso del DNI se lee mal con la
+webcam. Por eso la postulación en la Web App ofrece **Seguir con el teléfono**
+(`src/rutas/traspasoIdentidad.js`, `src/servicios/traspasoIdentidad.js`):
+
+1. La computadora pide un código con `POST /api/identidad/traspasos`, mandando
+   el nombre, el DNI y la dirección de la Web App. El servidor genera 32 bytes
+   al azar, guarda solo su hash SHA-256 en `traspasos_identidad` (vence a los 15
+   minutos y cancela el anterior de la misma cuenta) y devuelve el QR hacia
+   `<Web App>?escanear=<código>`. La dirección tiene que ser de un origen
+   permitido por CORS: la API no arma QR de Logitrak que lleven a otro sitio.
+2. El teléfono abre ese enlace en el navegador, sin iniciar sesión: el código de
+   un solo uso es la autorización. Pide el nombre y el DNI
+   (`GET /codigo/:codigo`, que marca el código como abierto), hace el mismo
+   escaneo que la app y manda el resultado (`POST /codigo/:codigo`). En el
+   navegador del teléfono la prueba de vida con ML Kit no corre, así que llega
+   con `livenessOk: false`, igual que si se escaneara en la computadora.
+3. La computadora se entera por Realtime (la política
+   `traspasos_identidad_lectura` le deja ver solo los suyos) y, si Realtime no
+   está, consultando `GET /:id` cada 3 segundos. Ese pedido devuelve el
+   resultado una sola vez: lo marca como usado y borra las fotos de la base.
+   Después la postulación sigue como siempre, con `POST /api/choferes/postulacion`.
+
+El resultado, con las fotos en base64, va en `traspasos_identidad_resultado`,
+una tabla sin políticas de lectura y fuera de la publicación de Realtime: las
+fotos no viajan por Realtime. Si nadie lo retira, el trabajo diario de
+retención lo borra al vencer el código y borra el código un día después.
 
 ### Dónde quedan las fotos
 

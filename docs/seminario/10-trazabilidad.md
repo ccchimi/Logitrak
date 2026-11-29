@@ -34,7 +34,7 @@ El Parcial 1 definió estos casos de uso en el alcance (cliente, chofer, sistema
 
 | Caso de uso | Pantallas | Rutas de la API | Módulos y tablas | Casos de prueba | Estado |
 |---|---|---|---|---|---|
-| CU-03 Postularse como chofer | `TrabajaConNosotrosScreen` | `POST /api/choferes/postulacion` | `rutas/choferes.js`; tablas `choferes`, `vehiculos` | CP-CU03-01 a 04 | Cumplido |
+| CU-03 Postularse como chofer | `TrabajaConNosotrosScreen`, `TraspasoTelefono`, `EscaneoEnTelefonoScreen` | `POST /api/choferes/postulacion`, `/api/identidad/traspasos/*` | `rutas/choferes.js`, `rutas/traspasoIdentidad.js`; tablas `choferes`, `vehiculos`, `traspasos_identidad` | CP-CU03-01 a 05 | Cumplido |
 | CU-04 Verificar identidad | `TrabajaConNosotrosScreen` (escaneo y selfie) | `POST /api/choferes/postulacion`, `GET /api/choferes/:codigo/documentos` | `servicios/verificacionIdentidad.js`, `servicios/almacenamiento.js` (bucket privado) | CP-CU04-01 a 03 | Cumplido con lectura del DNI; RENAPER (#23) y prueba de vida en el teléfono (#9) pendientes |
 | CU-05 Gestionar vehículo | `PerfilScreen`, `TrabajaConNosotrosScreen` | `PUT /api/perfil`, `GET /api/vehiculos`, `PUT /api/admin/usuarios/:id` | `servicios/envios/compatibilidad.js`; tabla `vehiculos` | CP-CU05-01 a 04 | Cumplido |
 | CU-13 Consultar cupones | `CuponeraScreen` | `GET /api/cupones` | `servicios/pagos/cupones.js`; tabla `cupones` | CP-CU13-01 a 04 | Cumplido |

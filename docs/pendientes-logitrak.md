@@ -28,9 +28,9 @@ Otros documentos con pendientes de un tema puntual:
 2. Confirmar un email o teléfono nuevo con un código antes de guardarlo. Hoy
    se cambian con la contraseña, sin confirmación; hace falta un proveedor de
    correo o SMS (el mismo del punto de los mails).
-3. Handoff por QR para la verificación de DNI: generar un QR en desktop,
-   continuar el escaneo en el teléfono y mostrar el resultado en tiempo real en
-   el desktop. Se apoya en Supabase Realtime, que entra en el plan Free.
+
+<!-- El 3 se resolvió el 28/11/2026 (escaneo del DNI desde el teléfono con un QR). -->
+
 4. Push en iOS. Realtime y push en Android ya funcionan en producción
    (Storage, Realtime y FCM configurados; push probado en un teléfono real con
    el build de desarrollo). Para iOS falta una cuenta de Apple Developer y las

@@ -12,6 +12,7 @@ import { registrarError } from './observabilidad/logger.js';
 import { limiteGeneral } from './middleware/limites.js';
 import { rutasAuth } from './rutas/auth.js';
 import { rutasChoferes } from './rutas/choferes.js';
+import { rutasTraspasoIdentidad } from './rutas/traspasoIdentidad.js';
 import { rutasCotizaciones } from './rutas/cotizaciones.js';
 import { rutasEnvios } from './rutas/envios.js';
 import { rutasChatEnvios } from './rutas/chatEnvios.js';
@@ -58,6 +59,7 @@ app.use('/api', esperarArranque);
 
 app.use('/api/auth', rutasAuth);
 app.use('/api/choferes', rutasChoferes);
+app.use('/api/identidad/traspasos', rutasTraspasoIdentidad);
 app.use('/api/cotizaciones', rutasCotizaciones);
 app.use('/api/envios', rutasEnvios);
 app.use('/api/envios', rutasChatEnvios);

@@ -49,6 +49,10 @@ export const crearLimiteUbicacion = () =>
 export const crearLimiteMensajes = () =>
     limite({ minutos: 1, maximo: 30, mensaje: `Estás mandando mensajes muy seguido. ${ESPERA}` });
 
+// Escaneo del DNI desde el teléfono: crear el código y abrirlo o completarlo.
+export const crearLimiteTraspasos = () =>
+    limite({ minutos: 10, maximo: 30, mensaje: `Demasiados intentos con el código del teléfono. ${ESPERA}` });
+
 export const limiteGeneral = crearLimiteGeneral();
 export const limiteLogin = crearLimiteLogin();
 export const limiteRegistro = crearLimiteRegistro();
@@ -60,3 +64,4 @@ export const limiteEntregas = crearLimiteEntregas();
 export const limiteExportacion = crearLimiteExportacion();
 export const limiteUbicacion = crearLimiteUbicacion();
 export const limiteMensajes = crearLimiteMensajes();
+export const limiteTraspasos = crearLimiteTraspasos();

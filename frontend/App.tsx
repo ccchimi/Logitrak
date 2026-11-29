@@ -33,9 +33,16 @@ import MejorasWeb from "./src/components/MejorasWeb";
 import { useMovimientoReducido } from "./src/hooks/useMovimientoReducido";
 import AppNavigator from "./src/navigation/AppNavigator";
 import Inicio from "./src/screens/Inicio";
+import EscaneoEnTelefonoScreen from "./src/screens/EscaneoEnTelefonoScreen";
+import { codigoDeEscaneo } from "./src/helpers/traspasoIdentidad";
 import { RootFlowProvider } from "./src/navigation/RootFlowContext";
 import { restaurarSesion } from "./src/services/authService";
 import { registrarTelefono } from "./src/services/pushService";
+
+// Si la Web App se abrió desde el QR de la postulación (pendiente #3), el
+// teléfono solo hace el escaneo del DNI: no hace falta iniciar sesión.
+const CODIGO_ESCANEO =
+  typeof window !== "undefined" && window.location ? codigoDeEscaneo(window.location.search) : null;
 
 export default function App() {
   const tema = useTema();
@@ -133,6 +140,15 @@ export default function App() {
       });
     });
   };
+
+  if (CODIGO_ESCANEO && (fontsLoaded || fontError)) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style={tema.claro ? "dark" : "light"} />
+        <EscaneoEnTelefonoScreen codigo={CODIGO_ESCANEO} />
+      </SafeAreaProvider>
+    );
+  }
 
   if ((!fontsLoaded && !fontError) || !sesionVerificada) {
     return (
