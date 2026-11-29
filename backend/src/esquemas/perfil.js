@@ -5,6 +5,9 @@ export const exportarDatos = z.object({
         .string({ error: 'Ingresá tu contraseña para descargar tus datos.' })
         .min(1, 'Ingresá tu contraseña para descargar tus datos.')
         .max(128, 'La contraseña no puede superar los 128 caracteres.'),
+    // true: la copia completa en .zip, con las fotos y los adjuntos (pendiente
+    // #12). Sin el campo, solo los datos en .json, como piden las apps viejas.
+    conArchivos: z.boolean().optional(),
 });
 
 export const eliminarCuenta = z.object({

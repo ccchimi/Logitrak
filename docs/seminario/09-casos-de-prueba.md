@@ -7,7 +7,7 @@ Casos de prueba de Logitrak para los casos de uso CU-01 a CU-15 y los requerimie
 - **Pantalla:** componente de la app renderizado con `jest-expo` y Testing Library (`*.test.tsx`).
 - **Manual:** se verifica a mano en la Web App o en el teléfono. Se indica si ya se hizo o si está pendiente.
 
-La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **401 pruebas del backend y 352 de la app, todas en verde**, también en la CI de GitHub Actions.
+La columna **Evidencia** nombra el archivo y el título de la prueba que cubre el caso, para poder ubicarla y correrla. El estado de cada caso es el de la última ejecución completa (28/11/2026): **407 pruebas del backend y 355 de la app, todas en verde**, también en la CI de GitHub Actions.
 
 Los casos del cotizador (RF-01 a RF-12 del TP2 de Calidad de Software) están detallados en el [plan de pruebas del cotizador](../qa/plan-de-pruebas-cotizador.md); acá se resumen dentro del CU-06.
 
@@ -188,7 +188,7 @@ npm test
 | ID | Requerimiento | Caso | Resultado esperado | Tipo | Evidencia |
 |---|---|---|---|---|---|
 | CP-RF02-01 | RF02 Perfil | Cambiar nombre, email, teléfono y contraseña | Pide la contraseña; cambiar la contraseña cierra las otras sesiones | Integración | `rutas-perfil.test.js`, `perfil-datos.test.js`, `sesiones.test.js` |
-| CP-RF02-02 | RF02 Perfil | Descargar mis datos y eliminar la cuenta | Exporta sin secretos; elimina anonimizando y conserva los comprobantes | Integración | `exportacion.test.js`, `eliminacion.test.js` |
+| CP-RF02-02 | RF02 Perfil | Descargar mis datos y eliminar la cuenta | Exporta sin secretos, en un .zip con las fotos y los adjuntos (los que faltan se listan con el motivo); elimina anonimizando y conserva los comprobantes | Integración (con un Storage falso) | `exportacion.test.js`, `zip.test.js`, `eliminacion.test.js`, `ExportarDatosModal.test.tsx` |
 | CP-RF09-01 | RF09 Cancelar | Cancelar sin chofer, pagado o no | Se cancela; si estaba pago se devuelve el importe | Integración | `rutas-envios.test.js` › *pagado y sin chofer: se cancela y se devuelve el importe* |
 | CP-RF09-02 | RF09 Cancelar | Con chofer asignado | No se cancela desde la app | Integración | `rutas-envios.test.js` › *con chofer asignado o en viaje no se cancela desde la app…* |
 | CP-RF13-01 | RF13 Comunicación | Chat del envío | Cliente y chofer conversan con texto y fotos mientras dura el viaje | Integración | `chat-envio.test.js` (7 casos) |

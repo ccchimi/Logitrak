@@ -158,15 +158,22 @@ export async function eliminarCuenta(contrasena: string): Promise<{ exito: true;
     return r.exito ? { exito: true, mensaje: r.mensaje } : { exito: false, error: r.error };
 }
 
+/**
+ * La copia completa de la cuenta: un .zip (en base64) con datos.json y las
+ * fotos y adjuntos. Un servidor viejo devuelve solo el .json, sin zipBase64.
+ */
 export async function exportarDatosCuenta(
   contrasena: string,
-): Promise<{ exito: true; archivo: string; datos: ExportacionCuenta } | { exito: false; error: string }> {
-  const r = await llamarApi<{ exito: true; archivo: string; datos: ExportacionCuenta }>("/api/perfil/exportar", {
-    metodo: "POST",
-    cuerpo: { contrasena },
-    conAuth: true,
-  });
-  return r.exito ? { exito: true, archivo: r.archivo, datos: r.datos } : { exito: false, error: r.error };
+): Promise<
+  { exito: true; archivo: string; datos: ExportacionCuenta; zipBase64?: string } | { exito: false; error: string }
+> {
+  const r = await llamarApi<{ exito: true; archivo: string; datos: ExportacionCuenta; zipBase64?: string }>(
+    "/api/perfil/exportar",
+    { metodo: "POST", cuerpo: { contrasena, conArchivos: true }, conAuth: true },
+  );
+  return r.exito
+    ? { exito: true, archivo: r.archivo, datos: r.datos, zipBase64: r.zipBase64 }
+    : { exito: false, error: r.error };
 }
 
 /**

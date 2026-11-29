@@ -1,7 +1,8 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { levantarApi, SALTEAR } from './entorno.js';
-import { nombreDelArchivo } from '../servicios/exportacionCuenta.js';
+import { levantarStorageFalso, leerZip } from './storageFalso.js';
+import { nombreDelArchivo, zipDeExportacion } from '../servicios/exportacionCuenta.js';
 
 describe('nombreDelArchivo', () => {
     test('usa el usuario y la fecha, sin caracteres raros', () => {
@@ -9,6 +10,43 @@ describe('nombreDelArchivo', () => {
             nombreDelArchivo('ana/../x', new Date('2026-11-19T15:00:00Z')),
             'logitrak-datos-ana_.._x-2026-11-19.json'
         );
+        assert.equal(nombreDelArchivo('ana', new Date('2026-11-19T15:00:00Z'), 'zip'), 'logitrak-datos-ana-2026-11-19.zip');
+    });
+});
+
+describe('zipDeExportacion (pendiente #12)', () => {
+    const datos = { formato: 'logitrak.exportacion', version: 2 };
+    const archivos = [
+        { ruta: 'a/uno.jpg', nombre: 'archivos/entregas/ENV-1.jpg' },
+        { ruta: 'a/dos.jpg', nombre: 'archivos/chats/ENV-1.jpg' },
+        { ruta: 'a/tres.jpg', nombre: 'archivos/chats/ENV-1-2.jpg' },
+    ];
+    const contenidos = { 'a/uno.jpg': Buffer.alloc(600, 1), 'a/tres.jpg': Buffer.alloc(600, 3) };
+    const descargar = async (ruta) => contenidos[ruta] ?? null;
+
+    test('incluye lo que baja de Storage y lista lo que falta o no entra, con el motivo', async () => {
+        const { zip, datos: final } = await zipDeExportacion({ datos, archivos }, { descargar, maxBytes: 1000 });
+        const leido = leerZip(zip);
+
+        assert.deepEqual(Object.keys(leido), ['datos.json', 'archivos/entregas/ENV-1.jpg']);
+        assert.deepEqual(leido['archivos/entregas/ENV-1.jpg'], contenidos['a/uno.jpg']);
+        assert.equal(final.archivos.incluidos, 1);
+        const [falta, tope] = final.archivos.noIncluidos;
+        assert.equal(falta.archivo, 'archivos/chats/ENV-1.jpg');
+        assert.match(falta.motivo, /recuperar/);
+        assert.equal(tope.archivo, 'archivos/chats/ENV-1-2.jpg');
+        assert.match(tope.motivo, /tamaño/);
+        assert.deepEqual(JSON.parse(leido['datos.json'].toString('utf8')), final);
+        assert.match(final.aclaracion, /carpeta archivos\//);
+    });
+
+    test('si Storage falla, la copia sale igual, sin ese archivo', async () => {
+        const { datos: final } = await zipDeExportacion(
+            { datos, archivos: archivos.slice(0, 1) },
+            { descargar: async () => { throw new Error('caído'); } }
+        );
+        assert.equal(final.archivos.incluidos, 0);
+        assert.equal(final.archivos.noIncluidos.length, 1);
     });
 });
 
@@ -19,13 +57,19 @@ describe('exportar los datos de la cuenta (integración)', { skip: SALTEAR }, ()
     let crearEnvio;
     let pool;
     let clave;
+    let storage;
 
     before(async () => {
+        // Storage falso antes de levantar la API: el cliente se crea una sola vez.
+        storage = await levantarStorageFalso();
         entorno = await levantarApi();
         ({ api, cuenta, crearEnvio, pool, clave } = entorno);
     });
 
-    after(() => entorno?.cerrar());
+    after(async () => {
+        await entorno?.cerrar();
+        await storage?.cerrar();
+    });
 
     const exportar = (s, contrasena = clave) =>
         api('/api/perfil/exportar', { metodo: 'POST', token: s.token, cuerpo: { contrasena } });
@@ -129,6 +173,81 @@ describe('exportar los datos de la cuenta (integración)', { skip: SALTEAR }, ()
 
         const delCliente = (await exportar(cliente)).body.datos;
         assert.equal(delCliente.calificacionesHechas[0].comentario, 'Muy amable');
+    });
+
+    test('con conArchivos: un .zip con datos.json, las fotos y los adjuntos, sin las rutas internas', async () => {
+        const s = await cuenta('exp.zip');
+        const id = s.perfil.id;
+        const envio = await crearEnvio(s);
+        const envioId = (await pool.query('SELECT id FROM envios WHERE codigo = $1', [envio.codigo])).rows[0].id;
+        const foto = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 9, 9]);
+        const recibo = Buffer.from('%PDF-1.4 recibo');
+
+        await pool.query('UPDATE envios SET foto_entrega_path = $1 WHERE id = $2', ['interno-x7/entrega.jpg', envioId]);
+        storage.guardar('interno-x7/entrega.jpg', foto);
+        await pool.query(
+            `INSERT INTO envio_mensajes (envio_id, autor_id, autor_rol, texto, foto_ruta, foto_tipo)
+             VALUES ($1, $2, 'cliente', NULL, 'interno-x7/chat-1.jpg', 'image/jpeg'),
+                    ($1, $2, 'cliente', NULL, 'interno-x7/chat-borrada.jpg', 'image/jpeg')`,
+            [envioId, id]
+        );
+        storage.guardar('interno-x7/chat-1.jpg', foto);
+        const ticket = (await pool.query(
+            `INSERT INTO soporte_tickets (usuario_id, asunto, categoria) VALUES ($1, 'Factura', 'pago') RETURNING id, codigo`,
+            [id]
+        )).rows[0];
+        await pool.query(
+            `INSERT INTO soporte_mensajes (ticket_id, autor, autor_id, autor_nombre, texto, adjunto_ruta, adjunto_nombre, adjunto_tipo, adjunto_bytes)
+             VALUES ($1, 'usuario', $2, 'Cuenta de Prueba', 'Adjunto el recibo', 'interno-x7/recibo.pdf', 'recibo de pago.pdf', 'application/pdf', $3)`,
+            [ticket.id, id, recibo.length]
+        );
+        storage.guardar('interno-x7/recibo.pdf', recibo, 'application/pdf');
+
+        const r = await api('/api/perfil/exportar', { metodo: 'POST', token: s.token, cuerpo: { contrasena: clave, conArchivos: true } });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.match(r.body.archivo, /\.zip$/);
+
+        const zip = leerZip(Buffer.from(r.body.zipBase64, 'base64'));
+        const entrega = `archivos/entregas/${envio.codigo}.jpg`;
+        const adjunto = `archivos/soporte/${ticket.codigo}-recibo_de_pago.pdf`;
+        assert.deepEqual(Object.keys(zip).sort(), ['datos.json', `archivos/chats/${envio.codigo}.jpg`, entrega, adjunto].sort());
+        assert.deepEqual(zip[entrega], foto);
+        assert.deepEqual(zip[adjunto], recibo);
+
+        const d = JSON.parse(zip['datos.json'].toString('utf8'));
+        assert.equal(d.version, 2);
+        assert.equal(d.envios[0].fotoDeEntrega, entrega);
+        assert.equal(d.soporte[0].mensajes[0].adjunto.archivo, adjunto);
+        assert.deepEqual(d.chatsDeEnvios.map((m) => m.foto), [`archivos/chats/${envio.codigo}.jpg`, `archivos/chats/${envio.codigo}-2.jpg`]);
+        assert.equal(d.archivos.incluidos, 3);
+        assert.deepEqual(d.archivos.noIncluidos.map((n) => n.archivo), [`archivos/chats/${envio.codigo}-2.jpg`]);
+        assert.ok(!zip['datos.json'].toString('utf8').includes('interno-x7'), 'no expone las rutas de Storage');
+        assert.deepEqual(r.body.datos, d);
+
+        const soloJson = await api('/api/perfil/exportar', { metodo: 'POST', token: s.token, cuerpo: { contrasena: clave } });
+        assert.equal(soloJson.body.zipBase64, undefined, 'sin conArchivos sigue siendo el .json de siempre');
+        assert.equal(soloJson.body.datos.envios[0].fotoDeEntrega, entrega);
+    });
+
+    test('con conArchivos, el chofer recibe su selfie y la foto del DNI', async () => {
+        const s = await cuenta('exp.zipch');
+        const id = s.perfil.id;
+        await pool.query(`UPDATE usuarios SET rol = 'chofer' WHERE id = $1`, [id]);
+        await pool.query(
+            `INSERT INTO choferes (codigo, usuario_id, nombre_completo, email, telefono, domicilio, dni, selfie_path, dni_frente_path, vehiculo_id)
+             VALUES ($1, $2, 'Ana Pérez', 'ana@mail.com', '1155551234', 'Av. Siempre Viva 742', $3, 'interno-c/selfie.jpg', 'interno-c/dni.png', 'moto')`,
+            [`CH-Z${id}`, id, String(32000000 + id)]
+        );
+        storage.guardar('interno-c/selfie.jpg', Buffer.from('selfie'));
+        storage.guardar('interno-c/dni.png', Buffer.from('dni'), 'image/png');
+
+        const r = await api('/api/perfil/exportar', { metodo: 'POST', token: s.token, cuerpo: { contrasena: clave, conArchivos: true } });
+        const zip = leerZip(Buffer.from(r.body.zipBase64, 'base64'));
+
+        assert.equal(zip['archivos/verificacion/selfie.jpg'].toString(), 'selfie');
+        assert.equal(zip['archivos/verificacion/dni-frente.png'].toString(), 'dni');
+        assert.equal(r.body.datos.chofer.verificacion.selfie, 'archivos/verificacion/selfie.jpg');
+        assert.equal(r.body.datos.chofer.verificacion.fotoDelDni, 'archivos/verificacion/dni-frente.png');
     });
 
     test('una cuenta eliminada ya no puede exportar', async () => {

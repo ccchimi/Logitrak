@@ -70,7 +70,7 @@ Ideas del [roadmap](../ROADMAP.md), que dependen de tener datos reales de uso:
 |---|---|
 | Riesgo de retiro tarde ([módulo de IA predictiva](../MODULO-IA-PREDICTIVA.md)) y oferta priorizada al chofer más cercano | Necesita historial de viajes reales para entrenar y validar |
 | Handoff por QR para escanear el DNI desde el teléfono y seguir en la computadora (#3) | Mejora la postulación desde la web; no bloquea operar |
-| Exportación de datos con las fotos (#12), cookie `HttpOnly` para la sesión web (#10), quitar el token largo de compatibilidad (#11) | Mejoras de privacidad y seguridad de menor impacto |
+| Cookie `HttpOnly` para la sesión web (#10) y quitar el token largo de compatibilidad (#11) | Mejoras de seguridad de menor impacto |
 
 ## Resumen
 

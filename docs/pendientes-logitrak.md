@@ -68,8 +68,9 @@ Otros documentos con pendientes de un tema puntual:
     `HttpOnly`, que necesita servir la Web App y la API desde el mismo dominio.
 11. Quitar el token largo de compatibilidad (`JWT_EXPIRA`) cuando ya nadie use
     versiones de la app anteriores al Hito 0.4.
-12. La exportación de datos no adjunta las fotos (verificación, entrega,
-    chat y soporte); solo indica cuáles existen.
+
+<!-- Los números no se reutilizan porque otros documentos los citan: el 12 se resolvió el 28/11/2026. -->
+
 13. Builds nativos después del salto a Expo SDK 58. La app pasó de SDK 54 a
     58 de a una versión (React Native 0.88, New Architecture obligatoria). Falta
     generar un build de desarrollo nuevo de Android, porque el instalado es de

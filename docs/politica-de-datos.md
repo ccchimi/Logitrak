@@ -8,7 +8,7 @@ Respuesta a la observación del Parcial 2: *"profundizar las políticas de trata
 - **Acceso por permiso, no por pantalla:** el backend comprueba el permiso en cada pedido (`middleware/permisos.js`) y las políticas RLS limitan lo que cada usuario lee en tiempo real.
 - **Archivos privados:** las fotos están en un bucket privado y se muestran con links firmados que vencen a los 5 minutos.
 - **Plazos automáticos:** lo que no hace falta conservar se borra solo (`servicios/retencion.js`, trabajo diario `aplicar-retencion`).
-- **Derechos del titular:** el usuario descarga todos sus datos (`POST /api/perfil/exportar`, derecho de acceso) y puede eliminar su cuenta (`POST /api/perfil/eliminar-cuenta`, derecho de supresión).
+- **Derechos del titular:** el usuario descarga todos sus datos en un .zip, con las fotos y los adjuntos (`POST /api/perfil/exportar`, derecho de acceso) y puede eliminar su cuenta (`POST /api/perfil/eliminar-cuenta`, derecho de supresión).
 
 ## Qué dato, quién lo ve y cuánto se conserva
 
@@ -33,5 +33,4 @@ Al vencer un plazo o al eliminar una cuenta, el archivo se anota en `archivos_po
 ## Pendiente
 
 - Definir con el equipo si el DNI y la selfie deben borrarse también cuando un chofer deja de serlo sin eliminar su cuenta (hoy se conservan hasta eliminarla).
-- La exportación de datos todavía no adjunta las fotos (pendiente #12).
 - Revisar esta política con un asesor legal antes de operar con usuarios reales.

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { exportarDatosCuenta } from '../services/perfilService';
-import { guardarArchivo } from '../services/descargas';
-import { contenidoDelArchivo, resumenExportacion } from '../helpers/exportacion';
+import { guardarArchivo, guardarZip } from '../services/descargas';
+import { avisoArchivosNoIncluidos, contenidoDelArchivo, resumenExportacion } from '../helpers/exportacion';
 import { DISENO as D } from '../theme/diseno';
 import { useMovimientoReducido } from '../hooks/useMovimientoReducido';
 
@@ -38,10 +38,17 @@ export default function ExportarDatosModal({ visible, onClose, onDescargado }: P
             setError(r.error);
             return;
         }
-        const guardado = await guardarArchivo(r.archivo, contenidoDelArchivo(r.datos));
+        const guardado = r.zipBase64
+            ? await guardarZip(r.archivo, r.zipBase64)
+            : await guardarArchivo(r.archivo, contenidoDelArchivo(r.datos));
         setPreparando(false);
-        if (guardado.exito) onDescargado(`${guardado.mensaje} Incluye ${resumenExportacion(r.datos)}.`);
-        else setError(guardado.error);
+        if (!guardado.exito) {
+            setError(guardado.error);
+            return;
+        }
+        const aviso = avisoArchivosNoIncluidos(r.datos);
+        const partes = [guardado.mensaje, `Incluye ${resumenExportacion(r.datos)}.`, aviso].filter(Boolean);
+        onDescargado(partes.join(' '));
     };
 
     return (
@@ -54,7 +61,9 @@ export default function ExportarDatosModal({ visible, onClose, onDescargado }: P
                         envíos, pagos, cupones, consultas de soporte, notificaciones y los ingresos a tu cuenta.
                     </Text>
                     <Text style={estilos.texto}>
-                        No incluye tu contraseña ni las fotos. Guardalo en un lugar seguro: tiene tus datos personales.
+                        Es un .zip: adentro está datos.json y la carpeta archivos con tus fotos de verificación, las de
+                        tus entregas y del chat, y los adjuntos de soporte. No incluye tu contraseña. Guardalo en un
+                        lugar seguro: tiene tus datos personales.
                     </Text>
 
                     <Text style={estilos.etiqueta}>Contraseña</Text>

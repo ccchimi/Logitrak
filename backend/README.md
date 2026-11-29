@@ -539,7 +539,7 @@ reglas de acceso del recurso.
 | PUT | `/api/perfil` | Actualiza campos admitidos de la propia cuenta; el cambio de contraseña valida la actual. |
 | GET | `/api/perfil/resumen` | Resumen de la propia cuenta. |
 | PUT | `/api/perfil/datos` | Nombre, email y teléfono de la propia cuenta; pide `contrasenaActual` en cada cambio (mismo límite que el login). Un email o teléfono vacío lo borra, salvo para un chofer. |
-| POST | `/api/perfil/exportar` | Copia en JSON de los datos de la propia cuenta; pide la contraseña, 5 por hora. |
+| POST | `/api/perfil/exportar` | Copia de los datos de la propia cuenta: con `conArchivos: true`, un .zip con las fotos y los adjuntos; sin él, solo el JSON. Pide la contraseña, 5 por hora. |
 | GET | `/api/perfil/doble-factor` | Estado de la verificación en dos pasos: si está disponible (solo equipo), activada y cuántos códigos de respaldo quedan. |
 | POST | `/api/perfil/doble-factor/iniciar` | Con la contraseña, genera el secreto y el QR (todavía no activa); solo admin y soporte. |
 | POST | `/api/perfil/doble-factor/activar` | Con el primer código de la app, la activa y devuelve 10 códigos de respaldo. |
@@ -950,7 +950,7 @@ muestra con una URL firmada de 10 minutos (en desarrollo, embebida). Si la foto
 se sube pero el mensaje no llega a guardarse (por ejemplo, porque el envío se
 entregó en el medio), se borra. El aviso de un mensaje con foto dice "📷 Foto"
 o lleva el 📷 delante del texto. Al eliminar la cuenta se borran también las
-fotos de esos chats, y la exportación indica qué mensajes tenían foto.
+fotos de esos chats, y la exportación incluye las fotos del chat en el .zip.
 
 ## Comprobante del envío (RF14)
 
@@ -1097,7 +1097,7 @@ ruta.
 | Exportar los datos de la cuenta | 5 cada hora |
 
 **Exportación de datos** (`src/servicios/exportacionCuenta.js`):
-`POST /api/perfil/exportar` pide la contraseña y devuelve un JSON con todo lo
+`POST /api/perfil/exportar` pide la contraseña y devuelve todo lo
 que se guarda de la cuenta (derecho de acceso de la Ley 25.326, art. 14):
 datos de la cuenta, cotizaciones, envíos con su historial y coordenadas,
 pagos, cupones, calificaciones, tickets de soporte con sus mensajes,
@@ -1105,8 +1105,22 @@ notificaciones, sesiones, dispositivos con push y los últimos 200 intentos de
 ingreso; a un chofer le suma sus datos, la verificación de identidad, los
 viajes y las calificaciones recibidas. Quedan afuera el hash de la contraseña,
 los hashes de las sesiones, los tokens de push, el PIN de entrega y las rutas
-de los archivos (solo se indica si existen). La respuesta lleva
-`Cache-Control: no-store`.
+internas de Storage. La respuesta lleva `Cache-Control: no-store`.
+
+Con `conArchivos: true` (lo que pide la app) la copia es un .zip, en base64 en
+`zipBase64`, armado sin dependencias en `src/servicios/zip.js`: adentro van
+`datos.json` y la carpeta `archivos/` con la selfie y la foto del DNI
+(`verificacion/`), las fotos de entrega de sus envíos (`entregas/`), las fotos
+de sus chats (`chats/`) y los adjuntos de sus tickets de soporte (`soporte/`).
+Cada dato con archivo dice cómo se llama adentro del .zip (`fotoDeEntrega`,
+`foto`, `adjunto.archivo`, `verificacion.selfie`). Los archivos se bajan de
+Storage con `descargarArchivo`; los que no se pueden bajar (por ejemplo, los
+de `uploads/` en desarrollo) o que superan el tope de 25 MB por copia quedan
+en `archivos.noIncluidos` con el motivo, y la copia sale igual. Sin
+`conArchivos` la respuesta es el JSON solo, como la piden las versiones viejas
+de la app. Las pruebas usan un Storage falso
+(`src/integracion/storageFalso.js`) que responde las mismas rutas HTTP que
+Supabase, así se prueba el código real de `almacenamiento.js`.
 
 **Eliminación y anonimización** (`src/servicios/eliminacionCuenta.js`):
 `POST /api/perfil/eliminar-cuenta` pide la contraseña. El usuario se anonimiza

@@ -1,10 +1,50 @@
 // Derecho de acceso (Ley 25.326, art. 14): todo lo que Logitrak guarda de una
 // cuenta, en un solo documento. Quedan afuera los secretos (hash de la
 // contraseña, hash de los refresh tokens, tokens de push) y las rutas internas
-// de los archivos: se informa que existen, pero no dónde están guardados.
+// de los archivos. Desde la versión 2 la copia es un .zip con datos.json y una
+// carpeta archivos/ con las fotos y los adjuntos (pendiente #12); cada dato que
+// tiene un archivo dice cómo se llama adentro del .zip.
+import { descargarArchivo } from './almacenamiento.js';
+import { crearZip } from './zip.js';
 
-export const VERSION_EXPORTACION = 1;
+export const VERSION_EXPORTACION = 2;
 const MAX_ACCESOS = 200;
+/** Tope de los archivos adjuntos en una copia: lo que no entra se informa. */
+export const MAX_BYTES_ARCHIVOS = 25 * 1024 * 1024;
+
+const ACLARACION =
+    'Copia de los datos personales que Logitrak guarda de tu cuenta (Ley 25.326, art. 14). ' +
+    'No incluye tu contraseña ni las claves de tus sesiones, que se guardan cifradas.';
+const ACLARACION_SIN_ARCHIVOS =
+    `${ACLARACION} Este archivo no trae las fotos ni los adjuntos: los campos "archivo", "foto" y similares ` +
+    'dicen cómo se llaman en la copia completa (.zip), que se descarga desde la app.';
+const ACLARACION_ZIP =
+    `${ACLARACION} Las fotos y los adjuntos están en la carpeta archivos/ de este .zip, con el nombre que figura ` +
+    'en cada dato. Los que no se pudieron incluir están en "archivos.noIncluidos", con el motivo.';
+
+/**
+ * Anota un archivo para la copia y devuelve su nombre adentro del .zip. La ruta
+ * interna de Storage nunca sale en los datos.
+ */
+function anotador() {
+    const archivos = [];
+    const usados = new Set();
+    const anotar = (ruta, carpeta, base, nombreOriginal) => {
+        if (!ruta) return null;
+        const ext = ((nombreOriginal ?? ruta).match(/\.[a-z0-9]{1,5}$/i)?.[0] ?? '').toLowerCase();
+        const limpio = String(base).replace(/[^a-z0-9._-]/gi, '_');
+        let nombre = `archivos/${carpeta}/${limpio}${ext}`;
+        let copia = 1;
+        while (usados.has(nombre)) {
+            copia += 1;
+            nombre = `archivos/${carpeta}/${limpio}-${copia}${ext}`;
+        }
+        usados.add(nombre);
+        archivos.push({ ruta, nombre });
+        return nombre;
+    };
+    return { archivos, anotar };
+}
 
 const fecha = (v) => (v ? new Date(v).toISOString() : null);
 const numero = (v) => (v === null || v === undefined ? null : Number(v));
@@ -25,7 +65,7 @@ function cuenta(u) {
     };
 }
 
-async function datosDeChofer(db, usuarioId) {
+async function datosDeChofer(db, usuarioId, anotar) {
     const c = (
         await filas(
             db,
@@ -74,6 +114,8 @@ async function datosDeChofer(db, usuarioId) {
             verificadoEn: fecha(c.verificado_en),
             tieneSelfieGuardada: Boolean(c.selfie_path),
             tieneFotoDelDniGuardada: Boolean(c.dni_frente_path),
+            selfie: anotar(c.selfie_path, 'verificacion', 'selfie'),
+            fotoDelDni: anotar(c.dni_frente_path, 'verificacion', 'dni-frente'),
         },
         postuladoEn: fecha(c.creado_en),
         viajes: viajes.map((a) => ({
@@ -96,7 +138,7 @@ async function datosDeChofer(db, usuarioId) {
     };
 }
 
-async function datosDeCliente(db, usuarioId) {
+async function datosDeCliente(db, usuarioId, anotar) {
     const [cotizaciones, envios, eventos, pagos, cupones, valoraciones] = await Promise.all([
         filas(
             db,
@@ -196,6 +238,7 @@ async function datosDeCliente(db, usuarioId) {
             entregadoEn: fecha(e.entregado_en),
             archivadoEn: fecha(e.archivado_en),
             tieneFotoDeEntrega: Boolean(e.foto_entrega_path),
+            fotoDeEntrega: anotar(e.foto_entrega_path, 'entregas', e.codigo),
             historial: eventosPorEnvio.get(e.id) ?? [],
         })),
         pagos: pagos.map((p) => ({
@@ -233,7 +276,7 @@ async function datosDeCliente(db, usuarioId) {
     };
 }
 
-async function datosComunes(db, usuario) {
+async function datosComunes(db, usuario, anotar) {
     const [tickets, mensajes, notificaciones, sesiones, dispositivos, accesos, chats] = await Promise.all([
         filas(
             db,
@@ -244,10 +287,10 @@ async function datosComunes(db, usuario) {
         ),
         filas(
             db,
-            `SELECT m.ticket_id, m.autor, m.autor_nombre, m.texto, m.adjunto_nombre, m.adjunto_tipo,
+            `SELECT m.ticket_id, m.autor, m.autor_nombre, m.texto, m.adjunto_ruta, m.adjunto_nombre, m.adjunto_tipo,
                     m.adjunto_bytes, m.creado_en
              FROM soporte_mensajes m JOIN soporte_tickets t ON t.id = m.ticket_id
-             WHERE t.usuario_id = $1 ORDER BY m.creado_en`,
+             WHERE t.usuario_id = $1 ORDER BY m.creado_en, m.id`,
             [usuario.id]
         ),
         filas(
@@ -281,18 +324,27 @@ async function datosComunes(db, usuario) {
              JOIN envios e ON e.id = m.envio_id
              LEFT JOIN choferes c ON c.id = e.chofer_id
              WHERE e.cliente_id = $1 OR c.usuario_id = $1 OR m.autor_id = $1
-             ORDER BY m.creado_en`,
+             ORDER BY m.creado_en, m.id`,
             [usuario.id]
         ),
     ]);
 
+    const codigoDeTicket = new Map(tickets.map((t) => [t.id, t.codigo]));
     const mensajesPorTicket = new Map();
     for (const m of mensajes) {
         const lista = mensajesPorTicket.get(m.ticket_id) ?? [];
+        const base = `${codigoDeTicket.get(m.ticket_id) ?? 'ticket'}-${(m.adjunto_nombre ?? 'adjunto').replace(/\.[a-z0-9]{1,5}$/i, '')}`;
         lista.push({
             autor: m.autor === 'usuario' ? 'vos' : m.autor === 'bot' ? 'asistente' : m.autor_nombre ?? 'soporte',
             texto: m.texto,
-            adjunto: m.adjunto_nombre ? { nombre: m.adjunto_nombre, tipo: m.adjunto_tipo, bytes: m.adjunto_bytes } : null,
+            adjunto: m.adjunto_nombre
+                ? {
+                      nombre: m.adjunto_nombre,
+                      tipo: m.adjunto_tipo,
+                      bytes: m.adjunto_bytes,
+                      archivo: anotar(m.adjunto_ruta, 'soporte', base, m.adjunto_nombre),
+                  }
+                : null,
             fecha: fecha(m.creado_en),
         });
         mensajesPorTicket.set(m.ticket_id, lista);
@@ -334,6 +386,7 @@ async function datosComunes(db, usuario) {
             autor: m.autor_id === usuario.id ? 'vos' : m.autor_rol,
             texto: m.texto,
             tieneFoto: Boolean(m.foto_ruta),
+            foto: anotar(m.foto_ruta, 'chats', m.codigo),
             fecha: fecha(m.creado_en),
         })),
         ingresos: accesos.map((a) => ({
@@ -346,34 +399,72 @@ async function datosComunes(db, usuario) {
     };
 }
 
-export async function exportarCuenta(db, usuarioId, ahora = new Date()) {
+/**
+ * Los datos de la cuenta y la lista de archivos que van en la copia
+ * ({ ruta en Storage, nombre adentro del .zip }), o null si la cuenta no existe.
+ */
+export async function reunirExportacion(db, usuarioId, ahora = new Date()) {
     const usuario = (await filas(db, 'SELECT * FROM usuarios WHERE id = $1 AND eliminado_en IS NULL', [usuarioId]))[0];
     if (!usuario) return null;
 
+    // Cada carpeta la llena una sola de las tres funciones, así que los nombres
+    // repetidos se numeran siempre igual aunque las consultas vayan en paralelo.
+    const { archivos, anotar } = anotador();
     const [cliente, chofer, comunes] = await Promise.all([
-        datosDeCliente(db, usuario.id),
-        datosDeChofer(db, usuario.id),
-        datosComunes(db, usuario),
+        datosDeCliente(db, usuario.id, anotar),
+        datosDeChofer(db, usuario.id, anotar),
+        datosComunes(db, usuario, anotar),
     ]);
 
-    return {
+    const datos = {
         formato: 'logitrak.exportacion',
         version: VERSION_EXPORTACION,
         generadoEn: ahora.toISOString(),
-        aclaracion:
-            'Copia de los datos personales que Logitrak guarda de tu cuenta (Ley 25.326, art. 14). ' +
-            'No incluye tu contraseña ni las claves de tus sesiones, que se guardan cifradas. ' +
-            'Las fotos (verificación de identidad, entregas y adjuntos de soporte) figuran como existentes, pero no se adjuntan.',
+        aclaracion: ACLARACION_SIN_ARCHIVOS,
         cuenta: cuenta(usuario),
         chofer,
         ...cliente,
         ...comunes,
         ingresosIncluidos: `Los últimos ${MAX_ACCESOS} intentos de ingreso.`,
     };
+    return { datos, archivos };
 }
 
-export function nombreDelArchivo(usuario, ahora = new Date()) {
+/** Solo los datos, sin los archivos (formato .json). */
+export async function exportarCuenta(db, usuarioId, ahora = new Date()) {
+    return (await reunirExportacion(db, usuarioId, ahora))?.datos ?? null;
+}
+
+/**
+ * La copia completa: un .zip con datos.json y los archivos. Los que no se
+ * pueden bajar de Storage o no entran en el tope de tamaño quedan listados en
+ * datos.archivos.noIncluidos con el motivo.
+ */
+export async function zipDeExportacion(
+    { datos, archivos },
+    { descargar = descargarArchivo, maxBytes = MAX_BYTES_ARCHIVOS, ahora = new Date() } = {}
+) {
+    const entradas = [];
+    const noIncluidos = [];
+    let total = 0;
+    for (const a of archivos) {
+        const contenido = await descargar(a.ruta).catch(() => null);
+        if (!contenido) {
+            noIncluidos.push({ archivo: a.nombre, motivo: 'No se pudo recuperar del almacenamiento.' });
+        } else if (total + contenido.length > maxBytes) {
+            noIncluidos.push({ archivo: a.nombre, motivo: 'No entra en el tamaño máximo de la copia. Pedíselo a soporte.' });
+        } else {
+            total += contenido.length;
+            entradas.push({ nombre: a.nombre, datos: contenido });
+        }
+    }
+    const completo = { ...datos, aclaracion: ACLARACION_ZIP, archivos: { incluidos: entradas.length, noIncluidos } };
+    const json = Buffer.from(`${JSON.stringify(completo, null, 2)}\n`, 'utf8');
+    return { zip: crearZip([{ nombre: 'datos.json', datos: json }, ...entradas], ahora), datos: completo };
+}
+
+export function nombreDelArchivo(usuario, ahora = new Date(), extension = 'json') {
     const dia = ahora.toISOString().slice(0, 10);
     const limpio = String(usuario).replace(/[^a-z0-9._-]/gi, '_');
-    return `logitrak-datos-${limpio}-${dia}.json`;
+    return `logitrak-datos-${limpio}-${dia}.${extension}`;
 }

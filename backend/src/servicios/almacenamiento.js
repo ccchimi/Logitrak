@@ -69,6 +69,18 @@ export async function urlFirmada(ruta, expiraEnSegundos = SEGUNDOS_URL_DOCUMENTO
     return data.signedUrl;
 }
 
+/**
+ * Contenido de un archivo de Storage, o null si no hay Storage, si es una ruta
+ * vieja del disco del servidor (uploads/) o si no se pudo bajar.
+ */
+export async function descargarArchivo(ruta) {
+    const supa = obtenerCliente();
+    if (!supa || !ruta || ruta.startsWith('uploads/')) return null;
+    const { data, error } = await supa.storage.from(BUCKET).download(ruta);
+    if (error || !data) return null;
+    return Buffer.from(await data.arrayBuffer());
+}
+
 export async function borrarArchivos(rutas) {
     const enStorage = rutas.filter((r) => r && !r.startsWith('uploads/'));
     const supa = obtenerCliente();

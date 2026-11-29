@@ -79,3 +79,8 @@ export function guardarArchivo(nombre: string, contenido: string, tipo = "applic
 export function guardarPdf(nombre: string, base64: string) {
   return guardar(nombre, { datos: base64, base64: true, tipo: "application/pdf" });
 }
+
+/** Guarda un .zip que llega en base64 (la copia de los datos con las fotos). */
+export function guardarZip(nombre: string, base64: string) {
+  return guardar(nombre, { datos: base64, base64: true, tipo: "application/zip" });
+}

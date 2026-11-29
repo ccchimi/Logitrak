@@ -7,6 +7,8 @@ export interface ExportacionCuenta {
   pagos: unknown[];
   cupones: unknown[];
   soporte: unknown[];
+  /** Solo en la copia completa (.zip): cuántos archivos van y cuáles no se pudieron incluir. */
+  archivos?: { incluidos: number; noIncluidos: { archivo: string; motivo: string }[] };
   [clave: string]: unknown;
 }
 
@@ -27,7 +29,15 @@ export function resumenExportacion(d: ExportacionCuenta): string {
       plural(d.chofer.calificacionesRecibidas.length, "calificación", "calificaciones"),
     );
   }
+  if (d.archivos) partes.push(plural(d.archivos.incluidos, "foto o adjunto", "fotos y adjuntos"));
   return partes.join(" · ");
+}
+
+/** Aviso si algún archivo no entró en la copia; el detalle está en datos.json. */
+export function avisoArchivosNoIncluidos(d: ExportacionCuenta): string | null {
+  const n = d.archivos?.noIncluidos.length ?? 0;
+  if (!n) return null;
+  return `${plural(n, "archivo no se pudo incluir", "archivos no se pudieron incluir")}: el motivo está en datos.json, en "archivos".`;
 }
 
 /** JSON con sangría: el archivo lo va a leer una persona, no solo un programa. */

@@ -7,7 +7,7 @@ import { permisosDe } from '../middleware/permisos.js';
 import { limiteExportacion, limiteLogin } from '../middleware/limites.js';
 import { validarRequest } from '../middleware/validar.js';
 import { actualizarDatos, eliminarCuenta, exportarDatos } from '../esquemas/perfil.js';
-import { exportarCuenta, nombreDelArchivo } from '../servicios/exportacionCuenta.js';
+import { nombreDelArchivo, reunirExportacion, zipDeExportacion } from '../servicios/exportacionCuenta.js';
 import { anonimizarCuenta, impedimentoParaEliminar } from '../servicios/eliminacionCuenta.js';
 import { anotarParaBorrar, borrarAhora } from '../servicios/archivosPorBorrar.js';
 import { log, registrarError } from '../observabilidad/logger.js';
@@ -310,14 +310,30 @@ rutasPerfil.post('/exportar', limiteExportacion, autenticar, validarRequest({ bo
     }
 
     const ahora = new Date();
-    const datos = await exportarCuenta(pool, req.usuario.id, ahora);
-    if (!datos) {
+    const reunido = await reunirExportacion(pool, req.usuario.id, ahora);
+    if (!reunido) {
         return res.status(404).json({ exito: false, error: 'La cuenta ya no existe.' });
     }
-    log().info('Copia de los datos de la cuenta descargada por su titular');
-
     res.set('Cache-Control', 'no-store');
-    return res.json({ exito: true, archivo: nombreDelArchivo(usuario.usuario, ahora), datos });
+
+    if (!req.body.conArchivos) {
+        log().info('Copia de los datos de la cuenta descargada por su titular');
+        return res.json({ exito: true, archivo: nombreDelArchivo(usuario.usuario, ahora), datos: reunido.datos });
+    }
+
+    // El .zip viaja en base64, como el comprobante en PDF, para que la app lo
+    // guarde igual en la web, en Android y en iOS.
+    const { zip, datos } = await zipDeExportacion(reunido, { ahora });
+    log().info(
+        { archivos: datos.archivos.incluidos, noIncluidos: datos.archivos.noIncluidos.length, bytes: zip.length },
+        'Copia completa de los datos de la cuenta descargada por su titular'
+    );
+    return res.json({
+        exito: true,
+        archivo: nombreDelArchivo(usuario.usuario, ahora, 'zip'),
+        zipBase64: zip.toString('base64'),
+        datos,
+    });
 });
 
 rutasPerfil.post('/eliminar-cuenta', limiteLogin, autenticar, validarRequest({ body: eliminarCuenta }), async (req, res) => {

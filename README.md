@@ -240,7 +240,7 @@ En Mi Perfil:
 - El cambio de contraseña comprueba la contraseña actual en el backend.
 - El frontend puede comprobar credenciales usando login con el encabezado de verificación, sin abrir una sesión nueva. Esa comprobación no emite una autorización reutilizable para editar otros campos.
 - El nombre, el email y el teléfono se cambian desde Mi Perfil y el servidor vuelve a pedir la contraseña en cada cambio. El email no se repite entre cuentas. El nombre de usuario no se cambia, y el domicilio y el vehículo de un chofer los cambia el equipo. Un email nuevo todavía no se confirma con un código.
-- "Descargar mis datos" entrega, con la contraseña, un archivo JSON con todo lo que Logitrak guarda de la cuenta (derecho de acceso de la Ley 25.326): datos personales, cotizaciones, envíos, pagos, cupones, soporte, notificaciones, sesiones e ingresos; a los choferes les suma verificación, viajes y calificaciones. No incluye contraseñas, tokens ni las fotos.
+- "Descargar mis datos" entrega, con la contraseña, un .zip con todo lo que Logitrak guarda de la cuenta (derecho de acceso de la Ley 25.326): datos personales, cotizaciones, envíos, pagos, cupones, soporte, notificaciones, sesiones e ingresos; a los choferes les suma verificación, viajes y calificaciones. Adentro van `datos.json` y las fotos y adjuntos (verificación, entregas, chat y soporte). No incluye contraseñas ni tokens.
 - Admin y soporte pueden activar la verificación en dos pasos: escanean un QR con una app autenticadora, confirman el primer código y reciben 10 códigos de respaldo de un solo uso. Desde ahí, el login pide el código después de la contraseña. Desactivarla o generar códigos nuevos pide contraseña y código, y un admin puede restablecérsela a quien perdió el teléfono.
 - La eliminación de cuenta solicita contraseña y está sujeta a restricciones por rol y operaciones activas. El backend anonimiza datos y conserva los comprobantes previstos por su implementación.
 - El tema claro/oscuro y el modo silencioso se guardan en el dispositivo, no en el servidor. El modo silencioso ya se respeta en el código, pero hoy la app no reproduce sonidos propios, y no cambia el sonido de las notificaciones push, que decide el sistema operativo.
@@ -260,7 +260,7 @@ npm run build:web
 npm run verify:backend
 ```
 
-Jest corre dos grupos: **lógica** (servicios, helpers y el cotizador, `*.test.ts`) y **pantallas** (componentes renderizados con `jest-expo` y Testing Library, `*.test.tsx`: el botón, la tarjeta de cotización, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago). Hoy son 318 pruebas de lógica y 34 de pantallas. La cobertura se informa por separado: `test:coverage` exige el umbral sobre el cotizador (tarifas, cargas, direcciones y NLP, hoy 98,7 % de líneas) y `test:cobertura:app` mide toda la app (hoy 24 % de líneas), que la CI publica en el resumen de cada ejecución sin frenar. `verify:backend` solo consulta la salud de la API configurada.
+Jest corre dos grupos: **lógica** (servicios, helpers y el cotizador, `*.test.ts`) y **pantallas** (componentes renderizados con `jest-expo` y Testing Library, `*.test.tsx`: el botón, la tarjeta de cotización, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago). Hoy son 319 pruebas de lógica y 36 de pantallas. La cobertura se informa por separado: `test:coverage` exige el umbral sobre el cotizador (tarifas, cargas, direcciones y NLP, hoy 98,7 % de líneas) y `test:cobertura:app` mide toda la app (hoy 24 % de líneas), que la CI publica en el resumen de cada ejecución sin frenar. `verify:backend` solo consulta la salud de la API configurada.
 
 Desde `backend/`, con dependencias instaladas:
 
@@ -269,7 +269,7 @@ npm test
 npm run test:cobertura
 ```
 
-El backend suma 401 pruebas (cobertura de alrededor del 94 % de líneas), entre ellas una del **circuito completo** de un envío (`src/integracion/circuito-completo.test.js`): cotización calculada en el servidor, pago, oferta solo al chofer con el vehículo adecuado, retiro, entrega con PIN y foto, avisos, calificación, comprobante e historial.
+El backend suma 407 pruebas (cobertura de alrededor del 94 % de líneas), entre ellas una del **circuito completo** de un envío (`src/integracion/circuito-completo.test.js`): cotización calculada en el servidor, pago, oferta solo al chofer con el vehículo adecuado, retiro, entrega con PIN y foto, avisos, calificación, comprobante e historial.
 
 Las pruebas que necesitan PostgreSQL deben usar `TEST_DATABASE_URL` con una base descartable. Sin esa configuración, parte de las pruebas de integración se omite. No se debe reutilizar la base operativa para ejecutar pruebas.
 
