@@ -32,14 +32,16 @@ import SeccionTestimonios from "../components/inicio/SeccionTestimonios";
 import SeccionTracking from "../components/inicio/SeccionTracking";
 import type { RefScrollView, RefView } from "../types/refs";
 import { avisarPortadaLista } from "../hooks/useFuentesApp";
+import type { PaginaPublica } from "../helpers/paginasPublicas";
 
 type SectionKey = "services" | "solutions" | "how" | "coverage" | "plans";
 
 type InicioProps = {
   onGoLogin: () => void;
+  onAbrirPagina?: (pagina: PaginaPublica) => void;
 };
 
-export default function Inicio({ onGoLogin }: InicioProps) {
+export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
   const tema = useTema();
   const reducido = useMovimientoReducido();
   const { width, height } = useWindowDimensions();
@@ -480,7 +482,7 @@ export default function Inicio({ onGoLogin }: InicioProps) {
           </TouchableOpacity>
         </View>
 
-        <PieInicio isMobile={isMobile} />
+        <PieInicio isMobile={isMobile} onAbrirPagina={onAbrirPagina} />
       </ScrollView>
     </View>
   );

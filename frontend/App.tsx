@@ -19,6 +19,7 @@ import { useFuentesApp } from "./src/hooks/useFuentesApp";
 import { useMovimientoReducido } from "./src/hooks/useMovimientoReducido";
 import Inicio from "./src/screens/Inicio";
 import { codigoDeEscaneo } from "./src/helpers/traspasoIdentidad";
+import { PARAMETRO_PAGINA, paginaDeUrl, type PaginaPublica } from "./src/helpers/paginasPublicas";
 import { RootFlowProvider } from "./src/navigation/RootFlowContext";
 import { restaurarSesion } from "./src/services/authService";
 
@@ -31,6 +32,21 @@ const AppNavigator = lazy(() => cargarNavegacion().then((m) => ({ default: m.App
 const EscaneoEnTelefonoScreen = lazy(() =>
   cargarNavegacion().then((m) => ({ default: m.EscaneoEnTelefonoScreen })),
 );
+const DocumentoLegal = lazy(() => cargarNavegacion().then((m) => ({ default: m.DocumentoLegal })));
+const Arrepentimiento = lazy(() => cargarNavegacion().then((m) => ({ default: m.Arrepentimiento })));
+
+// Términos, privacidad y botón de arrepentimiento: se abren sin sesión desde
+// el pie de la portada o con un link directo (?pagina=privacidad).
+const PAGINA_INICIAL =
+  typeof window !== "undefined" && window.location ? paginaDeUrl(window.location.search) : null;
+
+function marcarPaginaEnUrl(pagina: PaginaPublica | null) {
+  if (Platform.OS !== "web" || typeof window === "undefined" || !window.history) return;
+  const url = new URL(window.location.href);
+  if (pagina) url.searchParams.set(PARAMETRO_PAGINA, pagina);
+  else url.searchParams.delete(PARAMETRO_PAGINA);
+  window.history.replaceState(null, "", url.toString());
+}
 
 // Si la Web App se abrió desde el QR de la postulación (pendiente #3), el
 // teléfono solo hace el escaneo del DNI: no hace falta iniciar sesión.
@@ -45,7 +61,12 @@ export default function App() {
   const [mostrarApp, setMostrarApp] = useState(false);
   const [rutaInicial, setRutaInicial] = useState<string | null>(null);
   const [sesionVerificada, setSesionVerificada] = useState(false);
-  const fuentesListas = useFuentesApp(mostrarApp || !!CODIGO_ESCANEO);
+  const [pagina, setPagina] = useState<PaginaPublica | null>(PAGINA_INICIAL);
+  const abrirPagina = (p: PaginaPublica | null) => {
+    marcarPaginaEnUrl(p);
+    setPagina(p);
+  };
+  const fuentesListas = useFuentesApp(mostrarApp || !!CODIGO_ESCANEO || pagina !== null);
 
   useEffect(() => {
     let activo = true;
@@ -144,21 +165,34 @@ export default function App() {
   const esperaFuentes = !fuentesListas && (mostrarApp || Platform.OS !== "web");
   if (esperaFuentes || !sesionVerificada) return cargando;
 
+  let paginaPublica: React.ReactNode = null;
+  if (pagina && !mostrarApp) {
+    paginaPublica = (
+      <Suspense fallback={cargando}>
+        {pagina === "arrepentimiento" ? (
+          <Arrepentimiento alVolver={() => abrirPagina(null)} />
+        ) : (
+          <DocumentoLegal documento={pagina} alVolver={() => abrirPagina(null)} />
+        )}
+      </Suspense>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <View testID="logitrak-root" style={tema.estilo(styles.root)}>
         <StatusBar style={tema.claro ? "dark" : "light"} />
         <MejorasWeb />
 
-        {!mostrarApp ? (
-          <Inicio onGoLogin={irAlLoginReal} />
+        {paginaPublica ?? (!mostrarApp ? (
+          <Inicio onGoLogin={irAlLoginReal} onAbrirPagina={abrirPagina} />
         ) : (
           <RootFlowProvider value={{ volverAlInicio, puedeVolver: true }}>
             <Suspense fallback={cargando}>
               <AppNavigator rutaInicial={rutaInicial} />
             </Suspense>
           </RootFlowProvider>
-        )}
+        ))}
 
         <Animated.View
           pointerEvents="none"

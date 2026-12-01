@@ -5,3 +5,5 @@
 export { default as AppNavigator } from "./AppNavigator";
 export { default as EscaneoEnTelefonoScreen } from "../screens/EscaneoEnTelefonoScreen";
 export { olvidarCredencialRealtime } from "../services/realtimeSoporte";
+export { DocumentoLegal } from "../screens/DocumentoLegalScreen";
+export { Arrepentimiento } from "../screens/ArrepentimientoScreen";

@@ -4,6 +4,9 @@ import request from 'supertest';
 export const URL_PRUEBA = process.env.TEST_DATABASE_URL;
 export const SALTEAR = !URL_PRUEBA && 'definí TEST_DATABASE_URL para correrlas';
 
+// Lo que manda la app al registrarse: aceptó los términos de esa versión.
+export const ACEPTA_TERMINOS = { aceptaTerminos: true, versionTerminos: '2026-12-15' };
+
 export async function levantarApi() {
     process.env.DATABASE_URL = URL_PRUEBA;
     process.env.PGSSL ??= 'false';
@@ -45,7 +48,7 @@ export async function levantarApi() {
         const usuario = `${sufijo}.${randomBytes(3).toString('hex')}`.slice(0, 20);
         await api('/api/auth/registro', {
             metodo: 'POST',
-            cuerpo: { nombreCompleto: 'Cuenta de Prueba', usuario, contrasena: clave, confirmacion: clave },
+            cuerpo: { nombreCompleto: 'Cuenta de Prueba', usuario, contrasena: clave, confirmacion: clave, ...ACEPTA_TERMINOS },
         });
         const r = await api('/api/auth/login', { metodo: 'POST', cuerpo: { usuario, contrasena: clave }, appNueva });
         if (r.status !== 200) throw new Error(`login falló: ${JSON.stringify(r.body)}`);

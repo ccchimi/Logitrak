@@ -297,6 +297,7 @@ Además de las restricciones de Mi Perfil y pagos ya descritas:
 - La compatibilidad y configuración de identidad, mapas y push deben validarse por plataforma. El despliegue iOS necesita sus credenciales específicas.
 - Las notificaciones por correo no están implementadas como canal general; no hay proveedor de correo, el registro no pide email y el que se carga en Mi Perfil no se confirma. Por eso el comprobante del envío se descarga desde la app y no se manda por mail.
 - La recuperación de contraseña depende de que soporte verifique bien la identidad por el contacto del pedido. Con un proveedor de correo podría pasar a un link de un solo uso. Las cuentas admin creadas antes del cambio de seguridad deben cambiar su contraseña desde Mi Perfil: al arrancar, el log avisa si alguna todavía es igual al usuario.
+- Los términos y la política de privacidad tienen los datos del responsable sin completar y falta que los revise un asesor legal antes del lanzamiento ([legal.md](docs/legal.md)).
 - La inteligencia logística predictiva descrita en el roadmap es una evolución propuesta, no una capacidad ya implementada de Boxy.
 
 El detalle de cada punto abierto, con su prioridad y qué hace falta para cerrarlo, está en los [pendientes técnicos](docs/pendientes-logitrak.md); la evolución a mediano plazo, en el [roadmap](docs/ROADMAP.md).

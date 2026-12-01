@@ -528,7 +528,10 @@ reglas de acceso del recurso.
 | POST | `/api/auth/login/segundo-factor` | Segundo paso del ingreso: `desafio` y el código de la app o uno de respaldo; devuelve la sesión. 401 con `codigo` `desafio_vencido` o `codigo_incorrecto`. |
 | POST | `/api/auth/refresh` | Rota el refresh token y emite acceso; requiere refresh válido. |
 | POST | `/api/auth/logout` | Revoca el refresh token indicado; no requiere JWT de acceso. |
-| POST | `/api/auth/registro` | Crea cliente mediante registro público. |
+| POST | `/api/auth/registro` | Crea cliente mediante registro público. Exige `aceptaTerminos: true` y guarda la versión aceptada (`versionTerminos`). |
+| POST | `/api/arrepentimientos` | Botón de arrepentimiento, sin sesión: devuelve un código `ARR-…` y, si trae un envío conocido, abre una consulta para su cliente. |
+| GET | `/api/arrepentimientos` | Pedidos pendientes y atendidos en los últimos 30 días; permiso `soporte.atender`. |
+| POST | `/api/arrepentimientos/:codigo/atendido` | Marca el pedido como atendido; permiso `soporte.atender`. |
 | GET | `/api/auth/existe/:usuario` | Consulta pública de disponibilidad de nombre de usuario. |
 | POST | `/api/auth/recuperar` | Pedido de recuperación: `usuario`, `contacto` (email o teléfono) y `detalle` opcional. No cambia la contraseña: deja una consulta escalada a soporte con el contacto (si ya hay una de las últimas 24 horas, suma el mensaje ahí). Responde lo mismo exista o no la cuenta; con cuentas del equipo o con verificación en dos pasos no abre nada. |
 | POST | `/api/auth/login/cambiar-contrasena` | Primer ingreso con una contraseña temporal: `desafio` (10 minutos), `nueva` y `confirmacion`. Exige una distinta de la temporal, la borra, revoca las sesiones y devuelve la sesión. 401 con `codigo` `desafio_vencido`. |

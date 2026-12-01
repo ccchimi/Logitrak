@@ -84,6 +84,9 @@ export interface DatosRegistro {
     usuario: string;
     contrasena: string;
     confirmacion: string;
+    /** Aceptó los términos y la política de privacidad de esa versión. */
+    aceptaTerminos: boolean;
+    versionTerminos: string;
 }
 
 export async function registrarUsuario(datos: DatosRegistro): Promise<ResultadoOperacion> {

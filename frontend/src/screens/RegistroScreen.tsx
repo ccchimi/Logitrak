@@ -14,6 +14,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { COLORS, styles, tamanosAuth } from "../styles/LoginStyles";
 import AuthFrame from "../components/AuthFrame";
 import { registrarUsuario } from "../services/authService";
+import CasillaAceptacion from "../components/legal/CasillaAceptacion";
+import { VERSION_LEGAL } from "../constants/legal";
 
 export default function RegistroScreen({ navigation }: any) {
   const tema = useTema();
@@ -28,9 +30,16 @@ export default function RegistroScreen({ navigation }: any) {
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [acepta, setAcepta] = useState(false);
+  const [faltaAceptar, setFaltaAceptar] = useState(false);
 
   const manejarRegistro = async () => {
     if (cargando || exito) return;
+    if (!acepta) {
+      setFaltaAceptar(true);
+      setError("Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.");
+      return;
+    }
     setCargando(true);
 
     const resultado = await registrarUsuario({
@@ -38,6 +47,8 @@ export default function RegistroScreen({ navigation }: any) {
       usuario: usuarioRef.current,
       contrasena: contrasenaRef.current,
       confirmacion: confirmacionRef.current,
+      aceptaTerminos: true,
+      versionTerminos: VERSION_LEGAL,
     });
     setCargando(false);
 
@@ -179,6 +190,19 @@ export default function RegistroScreen({ navigation }: any) {
                 true,
                 () => void manejarRegistro(),
               )}
+
+              <CasillaAceptacion
+                aceptado={acepta}
+                error={faltaAceptar && !acepta}
+                alCambiar={(valor) => {
+                  setAcepta(valor);
+                  if (valor) {
+                    setFaltaAceptar(false);
+                    setError("");
+                  }
+                }}
+                alAbrir={(documento) => navigation.navigate("Legal", { documento })}
+              />
 
               <TouchableOpacity
                 activeOpacity={0.85}

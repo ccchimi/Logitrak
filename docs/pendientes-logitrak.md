@@ -17,6 +17,8 @@ Otros documentos con pendientes de un tema puntual:
 - Sección de limitaciones de cada README ([raíz](../README.md),
   [backend](../backend/README.md), [frontend](../frontend/README.md)).
 - [Roadmap](ROADMAP.md): ideas a futuro, no pendientes.
+- [Términos, privacidad y botón de arrepentimiento](legal.md#qué-falta-antes-de-lanzar):
+  datos del responsable, revisión legal, inscripción de la base y facturación.
 
 1. Reembolsos reales de Mercado Pago sin verificar. El pago de punta a punta ya
    funciona (probado desde mobile con el usuario comprador). El reembolso no se
@@ -137,4 +139,12 @@ Otros documentos con pendientes de un tema puntual:
     confirmado (punto 2) puede pasar a un link de un solo uso.
 26. La app de Android instalada usa el formato viejo del pedido de
     recuperación: al pedirla muestra "Dejanos un email o un teléfono…" y no
-    puede completarla. Se resuelve con el build nuevo del punto 13.
+    puede completarla. Se resuelve con el build nuevo del punto 13. Esa app
+    tampoco puede registrar cuentas: desde el 01/12/2026 el registro exige
+    aceptar los términos (punto 27).
+27. Antes del lanzamiento, completar los datos del responsable (razón social,
+    CUIT, domicilio y email) en `frontend/src/constants/legal.ts`, que hoy dicen
+    "[… a completar]" en los términos y la privacidad, y hacer revisar ambos
+    textos por un asesor legal. También inscribir la base de datos en la
+    Agencia de Acceso a la Información Pública y definir la facturación. El
+    detalle está en [legal.md](legal.md).

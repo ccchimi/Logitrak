@@ -238,15 +238,15 @@ rutasAuth.post('/logout', validarRequest({ body: esquemas.salir }), async (req, 
 });
 
 rutasAuth.post('/registro', limiteRegistro, validarRequest({ body: esquemas.registro }), async (req, res) => {
-    const { nombreCompleto: nombre, usuario, contrasena } = req.body;
+    const { nombreCompleto: nombre, usuario, contrasena, versionTerminos } = req.body;
 
     const hash = await bcrypt.hash(contrasena, 10);
     const insercion = await consultar(
-        `INSERT INTO usuarios (usuario, contrasena_hash, rol, nombre_completo)
-         VALUES ($1, $2, 'cliente', $3)
+        `INSERT INTO usuarios (usuario, contrasena_hash, rol, nombre_completo, terminos_version, terminos_aceptados_en)
+         VALUES ($1, $2, 'cliente', $3, $4, now())
          ON CONFLICT (usuario) DO NOTHING
          RETURNING id`,
-        [usuario, hash, nombre]
+        [usuario, hash, nombre, versionTerminos]
     );
 
     if (insercion.rowCount === 0) {

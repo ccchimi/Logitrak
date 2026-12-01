@@ -1,6 +1,6 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { levantarApi, SALTEAR } from './entorno.js';
+import { ACEPTA_TERMINOS, levantarApi, SALTEAR } from './entorno.js';
 import { depurarDetallePago } from '../servicios/eliminacionCuenta.js';
 
 const TARJETA_OK = { numero: '4509953566233704', titular: 'APRO', vencimiento: '11/30', cvv: '123', cuotas: 1 };
@@ -168,7 +168,7 @@ describe('eliminar cuenta (integración)', { skip: SALTEAR }, () => {
 
         const otra = await api('/api/auth/registro', {
             metodo: 'POST',
-            cuerpo: { nombreCompleto: 'Otra Persona', usuario: s.usuario, contrasena: clave, confirmacion: clave },
+            cuerpo: { nombreCompleto: 'Otra Persona', usuario: s.usuario, contrasena: clave, confirmacion: clave, ...ACEPTA_TERMINOS },
         });
         assert.equal(otra.status, 201);
     });

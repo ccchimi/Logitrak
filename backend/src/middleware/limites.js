@@ -27,6 +27,10 @@ export const crearLimiteRenovacion = () =>
 export const crearLimiteRegistro = () =>
     limite({ minutos: 60, maximo: 5, mensaje: `Se crearon demasiadas cuentas desde esta red. ${ESPERA}` });
 
+// Botón de arrepentimiento: público, sin sesión.
+export const crearLimiteArrepentimiento = () =>
+    limite({ minutos: 60, maximo: 5, mensaje: `Ya enviaste varios pedidos desde esta red. ${ESPERA}` });
+
 export const crearLimiteCotizaciones = () =>
     limite({ minutos: 10, maximo: 30, mensaje: `Demasiadas cotizaciones seguidas. ${ESPERA}` });
 
@@ -56,6 +60,7 @@ export const crearLimiteTraspasos = () =>
 export const limiteGeneral = crearLimiteGeneral();
 export const limiteLogin = crearLimiteLogin();
 export const limiteRegistro = crearLimiteRegistro();
+export const limiteArrepentimiento = crearLimiteArrepentimiento();
 export const limiteRenovacion = crearLimiteRenovacion();
 export const limiteCotizaciones = crearLimiteCotizaciones();
 export const limitePagos = crearLimitePagos();

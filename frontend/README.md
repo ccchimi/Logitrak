@@ -84,7 +84,8 @@ La predicción logística del [roadmap](../docs/MODULO-IA-PREDICTIVA.md) es una 
 
 | Ruta | Pantalla y alcance |
 |---|---|
-| `Login`, `Registro`, `Recuperar` | Inicio de sesión (con el paso del código si la cuenta tiene verificación en dos pasos, y el de elegir una contraseña nueva si entró con una temporal), alta de clientes y pedido de recuperación a soporte. |
+| `Login`, `Registro`, `Recuperar` | Inicio de sesión (con el paso del código si la cuenta tiene verificación en dos pasos, y el de elegir una contraseña nueva si entró con una temporal), alta de clientes y pedido de recuperación a soporte. El registro exige aceptar los términos y la política de privacidad. |
+| `Legal`, `Arrepentimiento` | Términos y condiciones, política de privacidad y botón de arrepentimiento. También se abren sin sesión desde el pie de la portada y con `?pagina=terminos`, `?pagina=privacidad` o `?pagina=arrepentimiento` ([legal.md](../docs/legal.md)). |
 | `Home` | Inicio de cliente o panel operativo para cuentas con permiso de consultar todos los envíos. |
 | `SolicitudEnvio` | Conversación con Boxy y confirmación de cotización. |
 | `Pago` | Checkout de Mercado Pago y formulario de tarjeta simulada. |

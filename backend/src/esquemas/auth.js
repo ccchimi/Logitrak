@@ -11,6 +11,8 @@ const contrasenaNueva = z.string({ error: CONTRASENA_CORTA }).min(8, CONTRASENA_
 
 const coincidir = (campo) => (d) => d[campo] === d.confirmacion;
 
+const SIN_ACEPTAR = 'Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.';
+
 export const login = z.object({
     usuario: textoRequerido(50, COMPLETAR).toLowerCase(),
     contrasena: textoRequerido(128, COMPLETAR, { mensajeLargo: CONTRASENA_LARGA }),
@@ -25,6 +27,9 @@ export const registro = z
         usuario: z.string({ error: USUARIO_INVALIDO }).trim().toLowerCase().regex(/^[a-z0-9._-]{3,20}$/, USUARIO_INVALIDO),
         contrasena: contrasenaNueva,
         confirmacion: z.string({ error: NO_COINCIDEN }),
+        // Qué versión de los documentos legales se mostró (fecha, AAAA-MM-DD).
+        aceptaTerminos: z.literal(true, { error: SIN_ACEPTAR }),
+        versionTerminos: z.string({ error: SIN_ACEPTAR }).regex(/^\d{4}-\d{2}-\d{2}$/, SIN_ACEPTAR),
     })
     .refine(coincidir('contrasena'), { error: NO_COINCIDEN, path: ['confirmacion'] });
 

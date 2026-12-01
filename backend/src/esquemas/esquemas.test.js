@@ -29,7 +29,7 @@ describe('auth', () => {
     });
 
     test('registro conserva los mensajes de antes', () => {
-        const datos = { nombreCompleto: 'Ana Pérez', usuario: 'ana.p', contrasena: '12345678', confirmacion: '12345678' };
+        const datos = { nombreCompleto: 'Ana Pérez', usuario: 'ana.p', contrasena: '12345678', confirmacion: '12345678', aceptaTerminos: true, versionTerminos: '2026-12-15' };
         assert.equal(ok(auth.registro, { ...datos, usuario: ' ANA.P ' }).usuario, 'ana.p');
         assert.deepEqual(falla(auth.registro, { ...datos, nombreCompleto: 'An' }), ['Ingresá tu nombre completo.']);
         assert.deepEqual(falla(auth.registro, { ...datos, usuario: 'a b' }), [

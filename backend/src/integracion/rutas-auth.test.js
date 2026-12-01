@@ -1,7 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { levantarApi, SALTEAR } from './entorno.js';
+import { ACEPTA_TERMINOS, levantarApi, SALTEAR } from './entorno.js';
 
 describe('/api/auth (integración)', { skip: SALTEAR }, () => {
     let e;
@@ -18,6 +18,7 @@ describe('/api/auth (integración)', { skip: SALTEAR }, () => {
             usuario,
             contrasena: e.clave,
             confirmacion: e.clave,
+            ...ACEPTA_TERMINOS,
             ...extra,
         });
 
@@ -31,6 +32,28 @@ describe('/api/auth (integración)', { skip: SALTEAR }, () => {
             assert.equal(fila.rol, 'cliente');
             assert.notEqual(fila.contrasena_hash, e.clave, 'la contraseña se guarda hasheada');
             assert.match(fila.contrasena_hash, /^\$2[aby]\$/);
+        });
+
+        test('guarda qué versión de los términos aceptó y cuándo', async () => {
+            const usuario = nuevoUsuario('reg.term');
+            assert.equal((await registrar(usuario)).status, 201);
+            const fila = (await e.pool.query(
+                'SELECT terminos_version, terminos_aceptados_en FROM usuarios WHERE usuario = $1',
+                [usuario]
+            )).rows[0];
+            assert.equal(fila.terminos_version, ACEPTA_TERMINOS.versionTerminos);
+            assert.ok(fila.terminos_aceptados_en instanceof Date);
+        });
+
+        test('sin aceptar los términos no crea la cuenta', async () => {
+            for (const extra of [{ aceptaTerminos: false }, { aceptaTerminos: undefined }, { versionTerminos: 'cualquiera' }]) {
+                const usuario = nuevoUsuario('reg.noac');
+                const r = await registrar(usuario, extra);
+                assert.equal(r.status, 400, JSON.stringify(extra));
+                assert.match(JSON.stringify(r.body), /aceptar los términos/);
+                const { rowCount } = await e.pool.query('SELECT 1 FROM usuarios WHERE usuario = $1', [usuario]);
+                assert.equal(rowCount, 0);
+            }
         });
 
         test('usuario repetido: 409', async () => {

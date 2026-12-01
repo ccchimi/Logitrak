@@ -17,6 +17,8 @@ const navegacion = createNavigationContainerRef<any>();
 let pushEscuchado = false;
 import RegistroScreen from "../screens/RegistroScreen";
 import RecuperarScreen from "../screens/RecuperarScreen";
+import DocumentoLegalScreen from "../screens/DocumentoLegalScreen";
+import ArrepentimientoScreen from "../screens/ArrepentimientoScreen";
 import HomeScreen from "../screens/HomeScreen";
 import AdminDashboardScreen from "../screens/AdminDashboardScreen";
 import TodosPedidosScreen from "../screens/TodosPedidosScreen";
@@ -89,6 +91,8 @@ const RUTAS_NO_RESTAURABLES = [
   "Login",
   "Registro",
   "Recuperar",
+  "Legal",
+  "Arrepentimiento",
   "Pago",
   "SolicitudEnvio",
 ];
@@ -181,6 +185,9 @@ export default function AppNavigator({
           component={RegistroScreen}
           options={{ headerShown: false }}
         />
+
+        <Stack.Screen name="Legal" component={DocumentoLegalScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Arrepentimiento" component={ArrepentimientoScreen} options={{ headerShown: false }} />
 
         <Stack.Screen
           name="Recuperar"

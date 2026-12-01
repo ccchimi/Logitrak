@@ -1,12 +1,29 @@
 import { useTema } from "../../hooks/useTema";
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from '../../styles/InicioStyles';
+import { URL_RECLAMOS_CONSUMO } from '../../constants/legal';
+import type { PaginaPublica } from '../../helpers/paginasPublicas';
 
-export default function PieInicio({ isMobile }: { isMobile: boolean }) {
+export default function PieInicio({
+  isMobile,
+  onAbrirPagina,
+}: {
+  isMobile: boolean;
+  onAbrirPagina?: (pagina: PaginaPublica) => void;
+}) {
   const tema = useTema();
   const insets = useSafeAreaInsets();
+  const enlace = (texto: string, pagina: PaginaPublica) => (
+    <Text
+      accessibilityRole="link"
+      onPress={() => onAbrirPagina?.(pagina)}
+      style={tema.estilo([styles.footerColLink, { textDecorationLine: 'underline' }])}
+    >
+      {texto}
+    </Text>
+  );
 
   return (
     <>
@@ -39,9 +56,9 @@ export default function PieInicio({ isMobile }: { isMobile: boolean }) {
 
           <View style={tema.estilo(styles.footerCol)}>
             <Text style={tema.estilo(styles.footerColTitle)}>Legal</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Términos</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Privacidad</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Cookies</Text>
+            {enlace('Términos y condiciones', 'terminos')}
+            {enlace('Política de privacidad', 'privacidad')}
+            {enlace('Cookies', 'privacidad')}
           </View>
         </View>
       </View>
@@ -53,6 +70,35 @@ export default function PieInicio({ isMobile }: { isMobile: boolean }) {
           { paddingBottom: 26 + insets.bottom },
         ])}
       >
+        {/* Botón de arrepentimiento (Res. 424/2020) y enlace a la Ventanilla
+            Única Federal de reclamos: tienen que estar a la vista en la
+            página de inicio. */}
+        <View
+          style={tema.estilo([
+            styles.footerBottomInner,
+            isMobile && styles.column,
+            { marginBottom: 16 },
+            isMobile && { alignItems: 'flex-start' },
+          ])}
+        >
+          <Text
+            accessibilityRole="link"
+            onPress={() => onAbrirPagina?.('arrepentimiento')}
+            style={tema.estilo([
+              styles.footerText,
+              { color: '#FFD700', opacity: 1, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
+            ])}
+          >
+            Botón de arrepentimiento
+          </Text>
+          <Text
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(URL_RECLAMOS_CONSUMO)}
+            style={tema.estilo([styles.footerText, { opacity: 0.8, fontSize: 13, textDecorationLine: 'underline' }])}
+          >
+            Defensa de las y los consumidores. Para reclamos ingrese aquí
+          </Text>
+        </View>
         <View style={tema.estilo([styles.footerBottomInner, isMobile && styles.column])}>
           <Text style={tema.estilo(styles.footerText)}>
             © 2026 logitrak Systems. Todos los derechos reservados.
