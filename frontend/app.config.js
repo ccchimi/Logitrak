@@ -46,6 +46,9 @@ export default ({ config }) => ({
       {
         cameraPermission:
           'Permitir a logitrak usar la cámara para escanear tu DNI y tomar la selfie de verificación de identidad.',
+        // La app no graba audio: sin esto Play Store pide justificar el micrófono.
+        microphonePermission: false,
+        recordAudioAndroid: false,
       },
     ],
   ],
