@@ -191,6 +191,7 @@ Ejecutá los comandos desde `frontend/`:
 | Comando | Qué hace |
 |---|---|
 | `npm start` | Inicia Metro; permite elegir la plataforma web. |
+| `npm run start:go` | Inicia Metro en modo Expo Go: el QR se abre con la app Expo Go (sirve en iPhone, donde no hay development build). También se puede entrar a mano con `exp://<IP de la PC>:8081`. |
 | `npm run web` | Inicia la aplicación web local. |
 | `npm run typecheck` | Comprueba tipos sin generar archivos de compilación. |
 | `npm test -- --runInBand` | Ejecuta las pruebas Jest. |
