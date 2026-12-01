@@ -36,9 +36,10 @@ Otros documentos con pendientes de un tema puntual:
 4. Push en iOS. Realtime y push en Android ya funcionan en producción
    (Storage, Realtime y FCM configurados; push probado en un teléfono real con
    el build de desarrollo). Para iOS falta una cuenta de Apple Developer y las
-   credenciales de APNs en EAS. Para publicar en Play Store, generar el build
-   `production` y, si se quiere el mapa en el build, cargar
-   `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` como variable de EAS.
+   credenciales de APNs en EAS. Para Play Store, el build `production` ya se
+   genera con `eas build --platform android --profile production` (las
+   variables, incluida la clave de Maps para Android, están en EAS). Los
+   pasos de la Play Console están en [mobile/play-store.md](mobile/play-store.md).
 
 <!-- El 5 se resolvió el 29/11/2026: Storage se prueba de punta a punta con un Storage falso (storage.test.js). -->
 
