@@ -196,6 +196,10 @@ npm test
 | CP-RF14-01 | RF14 Comprobante | PDF del envío | Se descarga desde la app (el envío por mail está pendiente) | Integración | `comprobante.test.js`; [pendiente #17](../pendientes-logitrak.md) |
 | CP-RF15-01 | RF15 Notificaciones | Pago aprobado, envío tomado | Avisos en la bandeja y push a los choferes y al cliente | Integración | `push.test.js` (integración y servicio), `outbox.test.js` |
 | CP-RF16-01 | RF16 Valoraciones | Calificar un envío entregado | Una sola vez, solo quien lo pidió; el chofer ve su promedio | Integración | `valoraciones.test.js` (5 casos) |
+| CP-LEG-01 | Términos y privacidad | Registrarse sin aceptarlos | La app y la API rechazan el alta; al aceptar se guarda la versión y la fecha | Integración + pantalla | `rutas-auth.test.js` › *sin aceptar los términos…*; `RegistroScreen.test.tsx` (3 casos) |
+| CP-LEG-02 | Términos y privacidad | Cuenta que no aceptó la versión vigente | La app pide aceptarla (o cerrar sesión) y la API la registra | Integración + pantalla | `rutas-auth.test.js` › *POST /terminos* (3 casos); `AvisoTerminos.test.tsx` (4 casos) |
+| CP-LEG-03 | Botón de arrepentimiento | Pedido sin iniciar sesión | Devuelve un código en el momento; con un envío conocido abre una consulta para su cliente; el equipo lo ve y lo marca atendido | Integración + pantalla | `arrepentimiento.test.js` (5 casos); `ArrepentimientoScreen.test.tsx` |
+| CP-LEG-04 | Retención | Pedidos de arrepentimiento viejos | Los atendidos se anonimizan a los 3 años; los pendientes no se tocan | Integración | `retencion.test.js` › *los pedidos de arrepentimiento…* |
 | CP-RF17-01 | RF17 Administración | Reembolsar, archivar, devoluciones manuales | Solo el admin; soporte no mueve plata | Integración | `rutas-envios.test.js`, `devolucion-manual.test.js`, `roles.test.js` |
 
 ## Requerimientos no funcionales
@@ -213,13 +217,14 @@ npm test
 | CP-RNF04-03 | Pantallas en el teléfono | Cliente, chofer, admin y soporte en 375 × 812 y 375 × 667 | Nada queda tapado por la barra de abajo ni se sale del ancho; en el chat y en Soporte se puede escribir y enviar; las pestañas no apilan copias | Pantalla + manual (hecho) | `AppShell.test.tsx` (4 casos); recorrido de todas las pantallas en la Web App local el 29/11/2026 |
 | CP-RNF05-01 | RNF05 Roles | Cada ruta con cada rol | Cada rol accede solo a lo suyo | Integración | `roles.test.js`, `permisos.test.js` |
 | CP-RNF06-01 | RNF06 Concurrencia | Dos choferes, pagos repetidos | Bloqueos e idempotencia evitan duplicados | Integración | `rutas-choferes.test.js` › *dos choferes a la vez…*; `intentos.test.js` |
-| CP-RNF06-02 | RNF06 Concurrencia | Muchos usuarios a la vez | Sin superar el tiempo de RNF02 | Manual (pendiente) | Pruebas de carga: [conclusiones de QA](../qa/conclusiones-qa.md) |
+| CP-RNF06-02 | RNF06 Concurrencia | 50 y 200 usuarios a la vez: inicio, ingreso y cotización | p95 por debajo de 3 s en los tres (el ingreso con 200 bajó de 11,2 s a 2,8 s) | Manual (hecho, API local) | `backend/scripts/prueba-carga.mjs`; [pruebas de carga](../qa/pruebas-de-carga.md). Falta repetirla en el plan de Render de producción |
+| CP-RNF06-03 | RNF06 Concurrencia | Contraseñas en hilos aparte | Mismo resultado que bcryptjs y por orden de llegada | Unitaria | `contrasenas.test.js` (2 casos) |
 
 ## Resumen
 
 | | Cantidad |
 |---|---|
-| Casos de prueba definidos | 106 |
-| Cubiertos por pruebas automáticas (algunos, además, revisados a mano) | 97 |
-| Verificados solo a mano | 5 |
-| Pendientes de verificar (dependen de un build nuevo, credenciales productivas o pruebas de carga) | 4 |
+| Casos de prueba definidos | 111 |
+| Cubiertos por pruebas automáticas (algunos, además, revisados a mano) | 102 |
+| Verificados solo a mano | 6 |
+| Pendientes de verificar (dependen de un build nuevo o de credenciales productivas) | 3 |

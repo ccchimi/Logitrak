@@ -62,6 +62,11 @@ const refreshToken = z
     .min(20, 'El token de sesión no es válido.')
     .max(200, 'El token de sesión no es válido.');
 
+export const aceptarTerminos = z.object({
+    aceptaTerminos: z.literal(true, { error: SIN_ACEPTAR }),
+    versionTerminos: z.string({ error: SIN_ACEPTAR }).regex(/^\d{4}-\d{2}-\d{2}$/, SIN_ACEPTAR),
+});
+
 export const renovar = z.object({ refreshToken });
 export const salir = z.object({ refreshToken });
 

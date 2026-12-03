@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import bcrypt from '../servicios/contrasenas.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';

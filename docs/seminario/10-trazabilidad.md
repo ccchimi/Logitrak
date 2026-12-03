@@ -49,7 +49,7 @@ El Parcial 1 definió estos casos de uso en el alcance (cliente, chofer, sistema
 | RNF03 | Datos almacenados de forma segura | bcrypt, refresh tokens solo como hash, bucket privado con links firmados, 2FA del equipo, plazos de conservación ([política de datos](../politica-de-datos.md)) | CP-RNF03-01, CP-RNF03-02 | Cumplido |
 | RNF04 | Interfaz responsive | Un solo código para web, Android e iOS; tablas en pantallas anchas y tarjetas en el teléfono; contraste de 4,5:1 y texto ampliable al 200 % en Boxy y el pago | CP-RNF04-01 a 03 | Cumplido |
 | RNF05 | Acceso según el rol | Permisos por capacidad (`middleware/permisos.js`), verificados en cada pedido; RLS en Supabase | CP-RNF05-01, CP-CU15-02 | Cumplido |
-| RNF06 | Usuarios simultáneos | Bloqueos de fila (`FOR UPDATE`), índice único de un viaje por chofer, claves de idempotencia en pagos | CP-RNF06-01, CP-RNF06-02 | Parcial: faltan pruebas de carga |
+| RNF06 | Usuarios simultáneos | Bloqueos de fila (`FOR UPDATE`), índice único de un viaje por chofer, claves de idempotencia en pagos, contraseñas verificadas en hilos aparte | CP-RNF06-01, CP-RNF06-02 | Parcial: cumple en la prueba local con 200 usuarios; falta medir en el plan de Render de producción |
 
 ## Del código al requerimiento
 

@@ -39,6 +39,8 @@ import { guardarJson, leerJson } from "../services/almacenamiento";
 import Transicion from "../components/Transicion";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import AppShell from "../components/AppShell";
+import AvisoTerminos from "../components/legal/AvisoTerminos";
+import { cerrarSesion } from "../services/authService";
 import CuponeraScreen from "../screens/CuponeraScreen";
 import MetodosScreen from "../screens/MetodosScreen";
 import EstadisticasScreen from "../screens/EstadisticasScreen";
@@ -111,6 +113,7 @@ export default function AppNavigator({
   const reducido = useMovimientoReducido();
   const sesionRestaurada = rutaInicial !== null;
   const [listo, setListo] = useState(false);
+  const [rutaVisible, setRutaVisible] = useState<string | null>(null);
   const [estadoInicial, setEstadoInicial] = useState<
     NavigationState | undefined
   >(undefined);
@@ -156,6 +159,7 @@ export default function AppNavigator({
       initialState={estadoInicial}
       onStateChange={(estado) => {
         const nombre = rutaActual(estado);
+        setRutaVisible(nombre);
         if (!nombre || RUTAS_NO_RESTAURABLES.includes(nombre)) return;
         void guardarJson(CLAVE_NAVEGACION, estado);
       }}
@@ -288,6 +292,16 @@ export default function AppNavigator({
           options={{ headerShown: false }}
         />
       </Stack.Navigator>
+      <AvisoTerminos
+        leyendo={rutaVisible === "Legal"}
+        alCerrarSesion={() => {
+          cerrarSesion();
+          if (navegacion.isReady()) navegacion.reset({ index: 0, routes: [{ name: "Login" }] });
+        }}
+        alAbrir={(documento) => {
+          if (navegacion.isReady()) navegacion.navigate("Legal", { documento });
+        }}
+      />
     </NavigationContainer>
   );
 }

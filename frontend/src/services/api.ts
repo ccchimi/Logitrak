@@ -11,6 +11,8 @@ export interface UsuarioSesion {
     permisos?: string[];
     /** Si la cuenta tiene activada la verificación en dos pasos. */
     dobleFactor?: boolean;
+    /** Versión de los términos que aceptó (null si ninguna). */
+    terminosVersion?: string | null;
 }
 
 const PUERTO_API = 4000;
@@ -48,9 +50,30 @@ const ENCABEZADO_SESION = { 'X-Logitrak-Sesion': 'refresh' };
 const MS_ESPERA_VALIDACION = 6000;
 const MS_ESPERA_API = 60000;
 
+// Avisos cuando cambia el usuario de la sesión (ingreso, datos frescos,
+// cierre). Lo usa, por ejemplo, el aviso de términos nuevos.
+const alCambiarUsuario = new Set<(usuario: UsuarioSesion | null) => void>();
+
+export function escucharUsuarioSesion(accion: (usuario: UsuarioSesion | null) => void): () => void {
+    alCambiarUsuario.add(accion);
+    return () => alCambiarUsuario.delete(accion);
+}
+
+function avisarUsuario() {
+    alCambiarUsuario.forEach((f) => f(usuarioActual));
+}
+
+/** Reemplaza los datos del usuario de la sesión sin tocar los tokens. */
+export function actualizarUsuarioSesion(usuario: UsuarioSesion) {
+    usuarioActual = usuario;
+    void guardarJson(CLAVE_USUARIO, usuario);
+    avisarUsuario();
+}
+
 export function guardarSesion(token: string, usuario: UsuarioSesion, refreshToken?: string) {
     tokenActual = token;
     usuarioActual = usuario;
+    avisarUsuario();
     identificarUsuario(usuario);
     void guardarSecreto(CLAVE_TOKEN, token);
     void guardarJson(CLAVE_USUARIO, usuario);
@@ -72,6 +95,7 @@ export function cerrarSesion() {
     tokenActual = null;
     refreshActual = null;
     usuarioActual = null;
+    avisarUsuario();
     identificarUsuario(null);
     void borrarSecreto(CLAVE_TOKEN);
     void borrarSecreto(CLAVE_REFRESH);
@@ -180,10 +204,7 @@ export async function restaurarSesion(): Promise<UsuarioSesion | null> {
     }
 
     const frescos = (r as any).usuario as UsuarioSesion | undefined;
-    if (frescos) {
-        usuarioActual = frescos;
-        void guardarJson(CLAVE_USUARIO, frescos);
-    }
+    if (frescos) actualizarUsuarioSesion(frescos);
     return usuarioActual;
 }
 

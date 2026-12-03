@@ -25,7 +25,7 @@ Respuesta a la observación del Parcial 2: *"profundizar las políticas de trata
 | **Nombre, email y teléfono** | Contactar al usuario y mostrar el envío | El usuario y el equipo | Mientras exista la cuenta; al eliminarla se anonimizan. |
 | **Direcciones de retiro y entrega** | Cotizar y hacer el envío | El cliente, el chofer asignado y el equipo | Se conservan con el envío como registro de la operación; al eliminar la cuenta se reemplazan por un texto genérico. |
 | **Pagos** | Cobrar y devolver | El cliente y el admin | Se conservan como registro contable; al eliminar la cuenta se quitan los últimos dígitos de la tarjeta y el detalle del proveedor. La app nunca guarda el número completo de la tarjeta. |
-| **Pedidos del botón de arrepentimiento** (nombre, contacto y código del envío) | Revocar la contratación sin iniciar sesión (Res. 424/2020) | El equipo con permiso `soporte.atender` | Se conservan como registro del pedido; hoy no tienen un plazo de borrado automático (ver Pendiente). |
+| **Pedidos del botón de arrepentimiento** (nombre, contacto y código del envío) | Revocar la contratación sin iniciar sesión (Res. 424/2020) | El equipo con permiso `soporte.atender` | Mientras está pendiente. Ya atendido, a los **3 años** (`RETENCION_ARREPENTIMIENTOS_DIAS`, lo que tardan en prescribir los reclamos de consumo) se borran el nombre, el contacto y el comentario; quedan el código, el envío y las fechas. |
 | **Sesiones** (con IP y navegador) y **teléfonos para avisos** | Mantener la sesión y mandar notificaciones | Nadie del equipo los usa directamente | Las sesiones vencen a los 30 días y las vencidas se borran cuando el usuario vuelve a ingresar; todas se borran al eliminar la cuenta. Los tokens de avisos se borran al cerrar sesión, cuando el servicio los rechaza o al eliminar la cuenta. |
 
 ## Cómo se borra un archivo
@@ -36,4 +36,3 @@ Al vencer un plazo o al eliminar una cuenta, el archivo se anota en `archivos_po
 
 - Definir con el equipo si el DNI y la selfie deben borrarse también cuando un chofer deja de serlo sin eliminar su cuenta (hoy se conservan hasta eliminarla).
 - Revisar esta política con un asesor legal antes de operar con usuarios reales. La versión para los usuarios está en la app ("Política de privacidad", [legal.md](legal.md)).
-- Definir cuánto se conservan los pedidos del botón de arrepentimiento y sumarlos a la retención automática.

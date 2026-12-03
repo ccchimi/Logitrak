@@ -15,7 +15,7 @@ Las cuentas de **organización** no tienen este requisito, pero piden un número
 | Perfil | `production` en `frontend/eas.json`: App Bundle (`.aab`), variables del entorno `production` de EAS (API de Render, clave de Maps para Android y `google-services.json` para las notificaciones). |
 | Número de versión | Lo sube EAS solo en cada build (`autoIncrement`). La versión visible es `version` en `app.json` (1.0.0). |
 | Firma | La clave guardada en EAS (la misma de los builds de desarrollo). En Play Console activar **Firma de apps de Google Play** y usar esta como clave de subida. |
-| Comando | `eas build --platform android --profile production` |
+| Comando | `eas build --platform android --profile production`. Para probar en un teléfono sin pasar por Play: `eas build --platform android --profile preview` genera un APK que se instala directo. |
 | Subirlo | Descargar el `.aab` desde el link del build y subirlo a la prueba cerrada **(vos)**. También se puede con `eas submit`, que necesita una cuenta de servicio de Google Cloud con acceso a la Play Console. |
 
 Permisos que declara la app (revisados el 01/12/2026): ubicación precisa y aproximada, **ubicación en segundo plano**, **servicio en primer plano de tipo ubicación**, cámara, notificaciones, internet, vibración y arranque del teléfono (para las notificaciones). El micrófono, la ventana superpuesta y el almacenamiento están bloqueados en `app.json` porque la app no los usa.
@@ -36,7 +36,8 @@ Permisos que declara la app (revisados el 01/12/2026): ubicación precisa y apro
   >
   > ¿Tenés vehículo? Postulate como chofer desde la app: verificamos tu identidad con el DNI y una selfie.
 
-- **Gráficos:** ícono de 512 × 512 (sale de `frontend/assets/icon.png`), gráfico de funciones de 1024 × 500 y al menos 2 capturas del teléfono (portada, Boxy, seguimiento, chat).
+- **Gráficos:** listos en `frontend/assets/tienda/`: `icono-512.png`, `grafico-funciones.png` (1024 × 500) y dos capturas de la portada en `capturas/`. Conviene sumar capturas de la app instalada (Boxy, seguimiento, chat), sacadas del teléfono con el APK de prueba.
+- ⚠️ **Antes de publicar, revisar el contenido de la portada** (`frontend/src/constants/contenidoInicio.ts`): tiene estadísticas, logos de clientes, testimonios y planes con precio que son de demostración. Publicados así son publicidad engañosa (Ley 24.240, art. 9).
 - **Categoría:** Mapas y navegación, o Empresa. **Email de contacto:** el mismo que se cargue en `RESPONSABLE` (`frontend/src/constants/legal.ts`).
 
 ## 3. Contenido de la app (vos)
@@ -48,7 +49,7 @@ Permisos que declara la app (revisados el 01/12/2026): ubicación precisa y apro
 | **Anuncios** | No tiene anuncios. |
 | **Clasificación del contenido** | Cuestionario: sin violencia, sin contenido sexual; tiene chat entre usuarios y comparte la ubicación. |
 | **Público objetivo** | Mayores de 18 años. |
-| **Eliminación de la cuenta** | Desde la app (Mi perfil → Eliminar cuenta). Google pide además un link web: la Web App (`https://ccchimi.github.io/Logitrak/`), entrando con la cuenta a Mi perfil. |
+| **Eliminación de la cuenta** | Desde la app (Mi perfil → Eliminar cuenta). Link web que pide Google: `https://ccchimi.github.io/Logitrak/?pagina=eliminar-cuenta`. |
 | **Funciones financieras / gobierno / salud** | No. Los pagos los procesa Mercado Pago. |
 
 ### Seguridad de los datos

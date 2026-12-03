@@ -1,4 +1,4 @@
-import { llamarApi } from './api';
+import { actualizarUsuarioSesion, llamarApi, type UsuarioSesion } from './api';
 
 export type ResultadoArrepentimiento = { exito: true; codigo: string; mensaje: string } | { exito: false; error: string };
 
@@ -42,4 +42,16 @@ export async function marcarArrepentimientoAtendido(codigo: string): Promise<boo
         conAuth: true,
     });
     return r.exito;
+}
+
+/** Acepta la versión vigente de los términos (cuentas previas o términos nuevos). */
+export async function aceptarTerminosVigentes(versionTerminos: string): Promise<{ exito: true } | { exito: false; error: string }> {
+    const r = await llamarApi<{ exito: true; usuario: UsuarioSesion }>('/api/auth/terminos', {
+        metodo: 'POST',
+        conAuth: true,
+        cuerpo: { aceptaTerminos: true, versionTerminos },
+    });
+    if (!r.exito) return { exito: false, error: r.error || 'No pudimos guardar la aceptación. Probá de nuevo.' };
+    actualizarUsuarioSesion(r.usuario);
+    return { exito: true };
 }

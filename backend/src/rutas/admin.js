@@ -9,7 +9,7 @@ import { exigirPermiso } from '../middleware/permisos.js';
 import { registrarEvento } from '../outbox/index.js';
 import { aplicarCambios, CAMPOS_CHOFER, cambiosPedidos, perfilParaAdmin } from '../servicios/perfilesAdmin.js';
 import { desactivarDobleFactor } from '../servicios/dobleFactor.js';
-import bcrypt from 'bcryptjs';
+import bcrypt from '../servicios/contrasenas.js';
 import { revocarSesionesDeUsuario } from '../servicios/sesiones.js';
 import { generarContrasenaTemporal, HORAS_CONTRASENA_TEMPORAL, sePuedeRecuperar } from '../servicios/recuperacion.js';
 

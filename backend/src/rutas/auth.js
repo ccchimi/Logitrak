@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import bcrypt from 'bcryptjs';
+import bcrypt from '../servicios/contrasenas.js';
 import { consultar, pool } from '../db/pool.js';
 import { autenticar, firmarToken } from '../middleware/auth.js';
 import { limiteLogin, limiteRegistro, limiteRenovacion } from '../middleware/limites.js';
@@ -36,6 +36,9 @@ function publicar(fila, chofer) {
         nombreCompleto: fila.nombre_completo,
         chofer: chofer ? { codigo: chofer.codigo } : null,
         dobleFactor: Boolean(fila.totp_activado_en),
+        // Qué versión de los términos aceptó (null: ninguna, cuentas previas
+        // al 01/12/2026). La app pide aceptar la vigente si no coincide.
+        terminosVersion: fila.terminos_version ?? null,
     };
 }
 
@@ -303,4 +306,18 @@ rutasAuth.get('/perfil', autenticar, async (req, res) => {
     }
 
     return res.json({ exito: true, usuario: publicar(fila, chofer) });
+});
+
+// Aceptar la versión vigente de los términos y la política de privacidad
+// (cuentas creadas antes de que existieran, o cuando cambian).
+rutasAuth.post('/terminos', autenticar, validarRequest({ body: esquemas.aceptarTerminos }), async (req, res) => {
+    const { rows } = await consultar(
+        `UPDATE usuarios SET terminos_version = $2, terminos_aceptados_en = now()
+         WHERE id = $1 AND eliminado_en IS NULL
+         RETURNING *`,
+        [req.usuario.id, req.body.versionTerminos]
+    );
+    const fila = rows[0];
+    if (!fila) return res.status(404).json({ exito: false, error: 'La cuenta ya no existe.' });
+    return res.json({ exito: true, usuario: publicar(fila, await choferDeFila(fila)) });
 });

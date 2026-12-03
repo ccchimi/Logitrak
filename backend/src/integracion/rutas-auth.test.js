@@ -130,6 +130,41 @@ describe('/api/auth (integración)', { skip: SALTEAR }, () => {
         });
     });
 
+    describe('POST /terminos', () => {
+        test('una cuenta sin versión aceptada acepta la vigente y el perfil la informa', async () => {
+            const s = await e.cuenta('term.vieja');
+            await e.pool.query('UPDATE usuarios SET terminos_version = NULL, terminos_aceptados_en = NULL WHERE usuario = $1', [s.usuario]);
+            const antes = await e.api('/api/auth/perfil', { token: s.token });
+            assert.equal(antes.body.usuario.terminosVersion, null);
+
+            const r = await e.api('/api/auth/terminos', {
+                metodo: 'POST',
+                token: s.token,
+                cuerpo: { aceptaTerminos: true, versionTerminos: '2027-01-10' },
+            });
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.equal(r.body.usuario.terminosVersion, '2027-01-10');
+            const fila = (await e.pool.query('SELECT terminos_aceptados_en FROM usuarios WHERE usuario = $1', [s.usuario])).rows[0];
+            assert.ok(fila.terminos_aceptados_en instanceof Date);
+        });
+
+        test('sin sesión o sin aceptar no cambia nada', async () => {
+            const s = await e.cuenta('term.no');
+            assert.equal((await e.api('/api/auth/terminos', { metodo: 'POST', cuerpo: ACEPTA_TERMINOS })).status, 401);
+            const r = await e.api('/api/auth/terminos', {
+                metodo: 'POST',
+                token: s.token,
+                cuerpo: { aceptaTerminos: false, versionTerminos: '2027-01-10' },
+            });
+            assert.equal(r.status, 400);
+        });
+
+        test('el login devuelve la versión aceptada al registrarse', async () => {
+            const s = await e.cuenta('term.login');
+            assert.equal(s.perfil.terminosVersion, ACEPTA_TERMINOS.versionTerminos);
+        });
+    });
+
     describe('GET /perfil', () => {
         test('con sesión devuelve los datos; sin sesión, 401', async () => {
             const s = await e.cuenta('per.ok');

@@ -49,8 +49,11 @@ Otros documentos con pendientes de un tema puntual:
    llegan por el `notification_url` de las preferencias traen `x-signature`. Si
    no la trajeran, se rechazan con 401 y el pago se confirma igual por consulta.
 7. Backend en Render plan Free: el spin-down por inactividad afecta los webhooks
-   de pago. Para producción, plan pago o keep-alive. Mitigado en parte por el
-   fallback de polling por `external_reference`.
+   de pago. Desde el 03/12/2026 una tarea de GitHub Actions
+   (`.github/workflows/mantener-api.yml`) consulta la API cada 10 minutos para
+   que no se duerma, y avisa por mail si no responde. Igual conviene un plan
+   pago: Free tiene 0,1 CPU y la [prueba de carga](qa/pruebas-de-carga.md)
+   muestra que unos pocos ingresos simultáneos ya pueden tardar segundos.
 8. Aplicar las restricciones de las claves de Google en la Cloud Console (no
     se puede hacer desde el código). Desde el Hito 0.6 la ruta del móvil la
     calcula el backend, así que la clave de Directions ya no viaja en la app.
@@ -149,3 +152,11 @@ Otros documentos con pendientes de un tema puntual:
     textos por un asesor legal. También inscribir la base de datos en la
     Agencia de Acceso a la Información Pública y definir la facturación. El
     detalle está en [legal.md](legal.md).
+28. Antes del lanzamiento, revisar el contenido de la portada
+    (`frontend/src/constants/contenidoInicio.ts`): las estadísticas (98 % a
+    tiempo, más de 50.000 paquetes por mes, 40 centros de distribución), los
+    logos de clientes, los testimonios con nombre, los planes con precio
+    (USD 49 por mes, API de integración) y servicios como cadena de frío o
+    comercio exterior son de demostración. Publicados así son publicidad
+    engañosa (Ley 24.240, art. 9). Hay que reemplazarlos por datos reales o
+    sacarlos.

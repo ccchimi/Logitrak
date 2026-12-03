@@ -7,7 +7,11 @@
 //  - la IP y el navegador de los intentos de ingreso, que se anonimizan a los
 //    RETENCION_AUDITORIA_DIAS (por defecto 365); el registro del intento queda;
 //  - el resultado de los escaneos de DNI desde el teléfono que nadie retiró
-//    (fotos incluidas), al vencer el código, y el código un día después.
+//    (fotos incluidas), al vencer el código, y el código un día después;
+//  - el nombre, el contacto y el comentario de los pedidos del botón de
+//    arrepentimiento ya atendidos, RETENCION_ARREPENTIMIENTOS_DIAS después de
+//    pedirlos (por defecto 1095, los 3 años en que prescriben los reclamos de
+//    consumo, art. 50 de la Ley 24.240). Queda el código, el envío y las fechas.
 // La ubicación del chofer ya se borra al terminar el viaje, y el DNI y la selfie
 // se conservan mientras exista la cuenta de chofer (se borran al eliminarla).
 // Los archivos se anotan en archivos_por_borrar: si Storage no responde, el
@@ -28,6 +32,7 @@ export function plazosDeRetencion(env = process.env) {
         fotosEntregaDias: dias('RETENCION_FOTOS_ENTREGA_DIAS', 180),
         fotosChatDias: dias('RETENCION_FOTOS_CHAT_DIAS', 90),
         auditoriaDias: dias('RETENCION_AUDITORIA_DIAS', 365),
+        arrepentimientosDias: dias('RETENCION_ARREPENTIMIENTOS_DIAS', 1095),
     };
 }
 
@@ -85,13 +90,24 @@ export async function aplicarRetencion(db, { env = process.env, ...opciones } = 
 
     const traspasos = await limpiarTraspasos(db);
 
+    // Pedidos de arrepentimiento atendidos y vencidos: se quitan los datos de
+    // la persona. Los pendientes no se tocan aunque sean viejos.
+    const arrepentimientos = await db.query(
+        `UPDATE arrepentimientos SET nombre = 'Anonimizado', contacto = 'Anonimizado', detalle = NULL
+         WHERE atendido_en IS NOT NULL
+           AND creado_en < now() - make_interval(days => $1::int)
+           AND nombre <> 'Anonimizado'`,
+        [plazos.arrepentimientosDias]
+    );
+
     const resultado = {
         fotosEntrega: fotosEntrega.length,
         fotosChat: fotosChat.length,
         ingresosAnonimizados: auditoria.rowCount,
         traspasosBorrados: traspasos,
+        arrepentimientosAnonimizados: arrepentimientos.rowCount,
     };
-    if (resultado.fotosEntrega || resultado.fotosChat || resultado.ingresosAnonimizados || resultado.traspasosBorrados) {
+    if (Object.values(resultado).some(Boolean)) {
         log().info(resultado, 'Retención: datos vencidos eliminados');
     }
     return resultado;

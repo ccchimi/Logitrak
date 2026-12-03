@@ -29,7 +29,7 @@ Tareas que no necesitan programar, o muy poco, y que cierran riesgos o pedidos d
 | #18, #19 | Confirmar Realtime en producción: ubicación del chofer y chat | Alta | S | QA | #13 | El cliente ve moverse al chofer y los mensajes sin recargar |
 | #9 | Probar la prueba de vida y la comparación facial en el build nativo | Media | M | Frontend + QA | #13 | Los casos CP-CU04-03 pasan en el teléfono |
 | #18 | GPS en segundo plano: probarlo y declararlo para Play Store | Media | M | Frontend | #13 | El chofer comparte la ubicación con la app minimizada |
-| QA | Pruebas de carga y concurrencia (RNF06) | Media | M | QA + Backend | — | Se conoce cuántos usuarios simultáneos soporta la API sin pasar los 3 s de RNF02 |
+| QA | Pruebas de carga y concurrencia (RNF06). **Local, hecho el 03/12/2026** ([pruebas de carga](../qa/pruebas-de-carga.md)); falta repetirla en el plan de Render de producción | Media | M | QA + Backend | — | Se conoce cuántos usuarios simultáneos soporta la API sin pasar los 3 s de RNF02 |
 
 ## Etapa 3 · Cobros reales (semanas 4 a 8)
 
@@ -58,7 +58,7 @@ Lo necesario para cobrar y pagar dinero real. Necesita decisiones del equipo (pr
 |---|---|---|---|---|---|---|
 | US-01 a 04 | Repetir T1 y T3 con usuarios de los grupos B y C para cerrar los tickets de usabilidad, ya implementados | Media | S | UX | — | Se cumplen los criterios de aceptación del [backlog](../qa/pruebas-de-usabilidad.md#4-backlog) |
 | QA | Bajar el tiempo de carga de la Web App en el celular (LCP de 10 s → menos de 3 s) con carga diferida de pantallas. **Hecho el 29/11/2026:** 2,4 a 2,7 s ([medición de calidad](../qa/medicion-de-calidad.md), sección 8) | Alta | M | Frontend | — | Lighthouse mobile con LCP menor a 3 s (RNF02) |
-| QA | ESLint bloqueante en la CI, Dependabot y CodeQL | Media | M | QA | Protección de `main` | La CI frena un cambio con errores de análisis estático |
+| QA | ESLint bloqueante en la CI (**hecho el 03/12/2026, con tope que solo baja**), Dependabot y CodeQL | Media | M | QA | Protección de `main` | La CI frena un cambio con errores de análisis estático |
 | QA | Refactorizar `cotizarSync` (complejidad cognitiva 34) | Baja | M | Frontend | — | Complejidad menor a 15 sin cambiar las pruebas del cotizador |
 | QA | Subir la cobertura de las pantallas de la app (hoy 34 % de líneas) | Baja | L | QA | — | Las pantallas principales tienen pruebas renderizadas |
 

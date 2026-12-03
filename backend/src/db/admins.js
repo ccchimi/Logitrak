@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import bcrypt from '../servicios/contrasenas.js';
 import { log } from '../observabilidad/logger.js';
 
 export const LARGO_MINIMO_CONTRASENA_ADMIN = 12;

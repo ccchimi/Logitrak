@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import bcrypt from '../servicios/contrasenas.js';
 import { Router } from 'express';
 import { consultar, pool } from '../db/pool.js';
 import { autenticar } from '../middleware/auth.js';

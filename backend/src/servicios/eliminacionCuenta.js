@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import bcrypt from 'bcryptjs';
+import bcrypt from './contrasenas.js';
 import { esPersonal } from '../middleware/permisos.js';
 
 const ESTADOS_EN_CURSO = ['pendiente', 'asignado', 'en_viaje'];

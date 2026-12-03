@@ -11,11 +11,15 @@ Qué tiene la app para operar con usuarios reales en Argentina y qué falta comp
 | **Aceptación al registrarse** | `RegistroScreen` + `POST /api/auth/registro` | La casilla es obligatoria y la API rechaza el alta sin `aceptaTerminos: true`. Se guarda qué versión aceptó cada persona y cuándo (`usuarios.terminos_version`, `terminos_aceptados_en`). |
 | **Botón de arrepentimiento** (Resolución 424/2020 de la Secretaría de Comercio Interior) | Pie de la portada, pantalla `ArrepentimientoScreen`, `POST /api/arrepentimientos` | Se pide sin iniciar sesión y da un código (`ARR-2026-000001`) en el momento. Si trae el código de un envío, también abre una consulta de soporte escalada para el cliente de ese envío. |
 | **Pedidos de arrepentimiento en el panel** | `components/admin/ArrepentimientosPendientes.tsx`, `GET /api/arrepentimientos` | El equipo con permiso `soporte.atender` los ve en el panel y los marca como atendidos después de devolver el importe. |
+| **Eliminar la cuenta desde la web** (lo pide Google Play) | Pie de la portada, `?pagina=eliminar-cuenta` | Explica cómo borrarla desde Mi perfil, qué hacer si no se puede entrar y qué datos se borran y cuáles se conservan anonimizados. Link para Play Store: `https://ccchimi.github.io/Logitrak/?pagina=eliminar-cuenta`. |
+| **Conservación de los pedidos de arrepentimiento** | `servicios/retencion.js` | Atendidos, se anonimizan a los 3 años. |
 | **Enlace a la Ventanilla Única Federal de reclamos** | Pie de la portada y final de los términos | "Defensa de las y los consumidores. Para reclamos ingrese aquí", al formulario oficial. |
 
-La versión de los documentos es `VERSION_LEGAL` (hoy `2026-12-15`). Si se cambia el texto, hay que subirla. Las cuentas que ya existen no aceptaron ninguna versión (`terminos_version` vacío): hoy son cuentas del equipo y de prueba.
+La versión de los documentos es `VERSION_LEGAL` (hoy `2026-12-15`). Si se cambia el texto, hay que subirla: a los clientes y choferes que aceptaron otra versión, o ninguna (las cuentas creadas antes del 01/12/2026), la app les muestra un aviso para aceptar la vigente o cerrar sesión (`components/legal/AvisoTerminos.tsx`, `POST /api/auth/terminos`). El equipo (admin y soporte) no ve el aviso.
 
 ## Qué falta antes de lanzar
+
+0. **El contenido de la portada** tiene estadísticas, clientes, testimonios y planes de demostración (pendiente #28). Es lo primero que ve un usuario y lo que revisa Google.
 
 1. **Completar los datos del responsable** en `RESPONSABLE` (`frontend/src/constants/legal.ts`): razón social, CUIT, domicilio legal y email de contacto. Hoy dicen "[… a completar]" y así se ven en la app.
 2. **Revisión de un asesor legal** de los dos textos. En particular, son decisiones del negocio que el texto toma como propuesta:
