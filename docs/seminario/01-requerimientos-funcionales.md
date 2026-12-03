@@ -40,3 +40,33 @@ Surgieron al implementar, a partir de pruebas, hallazgos de seguridad o la Ley 2
 | Plazos de conservación de fotos y datos de ingreso | Observación del Parcial 2 sobre datos personales ([política de datos](../politica-de-datos.md)) |
 | Devolución automática de cobros duplicados | Un segundo cobro del mismo envío antes solo se avisaba |
 | Vencimiento de los pedidos sin pagar a los 5 minutos | Evitar pedidos pendientes para siempre |
+
+## 1.3 Requerimientos por plataforma: Web App y APK
+
+Logitrak tiene un solo código (Expo / React Native) que se publica como **Web App** (navegador, en computadora o celular) y como **APK de Android**. Casi todo funciona igual en las dos; la tabla marca dónde cambia algo. Las diferencias salen del código (`Platform.OS`, archivos `.web.tsx` y `.native.ts`).
+
+| Código | Requerimiento | Web App | APK (Android) |
+|---|---|---|---|
+| RF01 | Inicio de sesión | ✅ La sesión se guarda en el navegador | ✅ La sesión se guarda en el llavero seguro del teléfono (`expo-secure-store`) |
+| RF02 | Perfil | ✅ | ✅ |
+| RF03 | Solicitar envíos | ✅ | ✅ |
+| RF04 | Boxy | ✅ | ✅ |
+| RF05 | Cotización automática | ✅ | ✅ |
+| RF06 | Pagos | ✅ Mercado Pago se abre en otra pestaña | ✅ Mercado Pago se abre en el navegador del teléfono y vuelve a la app |
+| RF07 | Código de seguimiento | ✅ | ✅ |
+| RF08 | Consultar envíos | ✅ | ✅ |
+| RF09 | Cancelar envíos | ✅ | ✅ |
+| RF10 | Asignación de viajes al chofer | ✅ El chofer comparte su ubicación con la pestaña abierta | ✅ Además puede seguir compartiéndola **con la app minimizada** (servicio en primer plano) |
+| RF11 | Seguimiento en tiempo real | ✅ Mapa de Google Maps JavaScript (`MapaSeguimiento.web.tsx`) | ✅ Mapa nativo (`react-native-maps`) |
+| RF12 | Historial | ✅ | ✅ |
+| RF13 | Chat cliente–chofer | ✅ Fotos desde los archivos de la computadora | ✅ Fotos desde la cámara o la galería |
+| RF14 | Comprobante | ✅ El PDF se descarga | ✅ El PDF se guarda en el teléfono |
+| RF15 | Notificaciones | ✅ Avisos en pantalla y bandeja | ✅ Además, **notificaciones push** aunque la app esté cerrada |
+| RF16 | Valoraciones | ✅ | ✅ |
+| RF17 | Panel de administración | ✅ Pensado para pantallas anchas | ✅ Funciona, con tarjetas en lugar de tablas |
+| — | Postulación de choferes | ✅ El DNI y la selfie se escanean **con el teléfono** a través de un QR | ✅ Escaneo del DNI, selfie y **prueba de vida** con la cámara |
+| — | Entrega con PIN y foto | ✅ Foto desde los archivos | ✅ Foto con la cámara |
+| — | Cobros del chofer | ✅ | ✅ |
+| — | Términos, privacidad y botón de arrepentimiento | ✅ También con links directos (`?pagina=…`) | ✅ |
+
+**Solo en la APK:** notificaciones push, ubicación del chofer con la app minimizada, prueba de vida y sesión en el llavero seguro. **Solo en la Web App:** escanear el DNI con el teléfono desde la computadora mediante un QR.

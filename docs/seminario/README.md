@@ -1,6 +1,6 @@
 # Entregables del Seminario Final
 
-Documentos de análisis, diseño y gestión de Logitrak pedidos en la planilla de seguimiento del Seminario Final. Los 16 entregables están en esta carpeta; el 11 (arquitectura) remite al informe técnico. Los entregables 1 a 8 parten de lo definido en el Parcial 1 e indican cómo quedó cada punto en el sistema.
+Documentos de análisis, diseño y gestión de Logitrak pedidos en la planilla de seguimiento del Seminario Final. Los entregables están en esta carpeta; el 11 (arquitectura) remite al informe técnico. Los entregables 1 a 8 parten de lo definido en el Parcial 1 e indican cómo quedó cada punto en el sistema.
 
 | # | Entregable | Dónde está |
 |---|---|---|
@@ -20,5 +20,7 @@ Documentos de análisis, diseño y gestión de Logitrak pedidos en la planilla d
 | 14 | Diseño de las interfaces entre sistemas | [14-interfaces-entre-sistemas.md](14-interfaces-entre-sistemas.md) |
 | 15 | Manual de instalación del software | [15-manual-de-instalacion.md](15-manual-de-instalacion.md) |
 | 16 | Plan de tareas post cursada | [16-plan-post-cursada.md](16-plan-post-cursada.md) |
+| 17 | Diagrama de Gantt | [17-gantt.md](17-gantt.md) |
+| 18 | Manual de usuario | [18-manual-de-usuario.md](18-manual-de-usuario.md) |
 
 Todos los documentos describen el sistema tal como está en el repositorio al 27/11/2026 y remiten al código, a las pruebas y a la [lista de pendientes](../pendientes-logitrak.md). Los diagramas están escritos en Mermaid: GitHub los muestra como imágenes al abrir cada archivo.
