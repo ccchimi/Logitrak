@@ -61,8 +61,13 @@ Otros documentos con pendientes de un tema puntual:
     Maps SDK for Android; la web a `https://ccchimi.github.io/*` y solo Maps
     JavaScript y Directions; la del servidor (`GOOGLE_DIRECTIONS_KEY` en Render)
     solo a Directions. Después, rotar la clave de Directions vieja, que estuvo
-    expuesta en versiones anteriores de la app, y borrar el secret
-    `EXPO_PUBLIC_GOOGLE_DIRECTIONS_KEY` del repo.
+    expuesta en versiones anteriores de la app. (El 03/12/2026 se borró
+    `EXPO_PUBLIC_GOOGLE_DIRECTIONS_KEY` de los tres entornos de EAS; en GitHub
+    ya no estaba. Queda en el `.env` local del frontend, que no se sube.)
+    **Falta además la clave del mapa en la Web App:** el workflow lee
+    `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` de los secretos del repositorio, que no
+    existe, así que el mapa del seguimiento no carga en la web. Se carga con
+    `gh secret set EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` (pide el valor).
 9. Verificación de identidad tiers 2 y 3 (prueba de vida y comparación facial).
     La prueba de vida con ML Kit funciona solo en un build nativo, no en Expo Go
     ni en la web, y se exige con `LIVENESS_REQUERIDO=true`. La comparación facial
@@ -108,13 +113,15 @@ Otros documentos con pendientes de un tema puntual:
     push y el comprobante en PDF descargable ya están.
 18. GPS del chofer en segundo plano: el código está, pero hay que probarlo en
     el build nuevo de Android (no funciona en Expo Go) y declarar el uso de
-    la ubicación en segundo plano para Play Store. También falta confirmar en
-    producción que la política de Realtime de
-    `ubicaciones_chofer` entrega las posiciones al cliente (localmente se
-    probó con la consulta de respaldo).
-19. Chat del envío: confirmar en producción que la política de Realtime de
-    `envio_mensajes` entrega los mensajes (localmente se probó con la consulta
-    de respaldo) y probar en el teléfono la cámara para mandar fotos.
+    la ubicación en segundo plano para Play Store. En producción, el
+    03/12/2026 se verificó la configuración: `ubicaciones_chofer` está en la
+    publicación de Realtime y su política solo deja leer la posición de un
+    envío asignado o en viaje a quien puede ver ese envío. Falta verlo
+    funcionar con un viaje real.
+19. Chat del envío: en producción, `envio_mensajes` está en la publicación de
+    Realtime y su política solo deja leer los mensajes de envíos que la
+    persona puede ver (verificado el 03/12/2026). Falta verlo funcionar con un
+    viaje real y probar en el teléfono la cámara para mandar fotos.
 20. Cargar `GOOGLE_DIRECTIONS_KEY` en Render. Sin esa clave, `/api/salud`
     muestra `googleDirections: no_configurado`, el mapa del seguimiento en el
     teléfono muestra solo los puntos de retiro y entrega, y la cotización usa
@@ -133,11 +140,7 @@ Otros documentos con pendientes de un tema puntual:
 23. Validación de identidad con RENAPER: no está implementada (`llamarApiReal`
     lanza un error). Hoy se compara el PDF417 del DNI con el nombre ingresado y
     la selfie; hace falta un convenio o proveedor para la validación oficial.
-24. Revisar si alguien usó la recuperación de contraseña vieja. Hasta el
-    26/11/2026, `POST /api/auth/recuperar` cambiaba la contraseña de cualquier
-    cliente o chofer con solo su usuario. Se puede ver en `auditoria_accesos`
-    de producción: los ingresos de una cuenta desde una IP nueva después de un
-    cambio así. Necesita acceso a la base de producción.
+<!-- El 24 se resolvió el 03/12/2026: en producción no hay rastros de que se haya usado la recuperación vieja (ninguna sesión cerrada por cambio de contraseña, casi sin intentos fallidos; son 4 cuentas del equipo). -->
 25. Recuperación de contraseña por mail: hoy la resuelve soporte con una
     contraseña temporal. Con un proveedor de correo (punto 17) y el email
     confirmado (punto 2) puede pasar a un link de un solo uso.

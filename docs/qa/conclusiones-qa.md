@@ -16,7 +16,8 @@
 ## 2. Planificado vs. obtenido
 
 - **Alcanzado:** cobertura del cotizador (hoy 98,28 % / 93,14 % con 139 pruebas), 100 % de casos aprobados, 12 RF trazados, cotización en menos de 5 ms y que los tres grupos completen las tareas del TP5.
-- **No alcanzado:** quality gate de SonarCloud, protección de la rama `main`, ESLint bloqueante en la CI y refactorización de `cotizarSync` (≈ 245 líneas, complejidad cognitiva 34), Dependabot y CodeQL. RNF02 en la Web App (LCP de 10,0 s en mobile) no se alcanzó en la cursada; después, con carga diferida, bajó a 2,4–2,7 s ([medición de calidad](medicion-de-calidad.md), sección 8).
+- **No alcanzado:** quality gate de SonarCloud y refactorización de `cotizarSync` (≈ 245 líneas, complejidad cognitiva 34), Dependabot y CodeQL. RNF02 en la Web App (LCP de 10,0 s en mobile) no se alcanzó en la cursada; después, con carga diferida, bajó a 2,4–2,7 s ([medición de calidad](medicion-de-calidad.md), sección 8).
+- **Alcanzado después de la cursada (03/12/2026):** protección de la rama `main` y ESLint en la CI con un tope que solo baja.
 - **Parcial:** Expo actualizado de SDK 54 a 58 sin vulnerabilidades críticas, pero `npm audit` sigue informativo en la CI.
 - **Sin medir:** carga y concurrencia en el plan de Render de producción (la prueba local del 03/12/2026 cumple con 200 usuarios, ver [pruebas de carga](pruebas-de-carga.md)), disponibilidad en producción (RNF01), rendimiento en el teléfono y pagos con credenciales productivas.
 - **Métricas engañosas:** la cobertura del 98 % no cubría la frontera con el servidor (DEF-02); Lighthouse dio 100 en accesibilidad y U5 igual tuvo dificultades para leer.

@@ -12,13 +12,13 @@ Tareas que no necesitan programar, o muy poco, y que cierran riesgos o pedidos d
 
 | # | Tarea | Prioridad | Esfuerzo | Área sugerida | Depende de | Hecho cuando |
 |---|---|---|---|---|---|---|
-| #24 | Revisar en `auditoria_accesos` si alguien usó la recuperación de contraseña vieja | Alta | S | Backend | Acceso a la base de producción | Se revisaron los cambios previos al 26/11/2026 y, si hubo abuso, se avisó a las cuentas afectadas |
+| #24 | Revisar en `auditoria_accesos` si alguien usó la recuperación de contraseña vieja **Hecho el 03/12/2026:** sin rastros de abuso | Alta | S | Backend | Acceso a la base de producción | Se revisaron los cambios previos al 26/11/2026 y, si hubo abuso, se avisó a las cuentas afectadas |
 | #20 | Cargar `GOOGLE_DIRECTIONS_KEY` en Render | Alta | S | Backend | Cuenta de Google Cloud | `/api/salud` muestra `googleDirections: ok`, una cotización de CABA a Rosario sale con los km por calle y el mapa del teléfono dibuja la ruta |
 | #8 | Restringir las claves de Google y rotar la de Directions expuesta | Alta | S | Backend | #20 | Cada clave solo funciona desde su app, dominio o servidor |
 | #14 | Cambiar la contraseña de los admins creados antes del cambio de seguridad | Alta | S | Gestión | — | El log de arranque no avisa de contraseñas iguales al usuario |
 | #16 | Configurar el health check de Render en `/api/salud/vivo` | Media | S | Backend | — | Render reinicia la API si deja de responder |
 | #15 | Activar Sentry en la API y en la app | Media | S | Backend + Frontend | Cuenta de Sentry | `/api/salud` muestra `sentry: ok` y llegan los errores de prueba |
-| QA | Proteger la rama `main` (revisión obligatoria y CI en verde para fusionar) | Media | S | QA | — | No se puede subir a `main` sin pasar la CI |
+| QA | Proteger la rama `main` (revisión obligatoria y CI en verde para fusionar) **Hecho el 03/12/2026** | Media | S | QA | — | No se puede subir a `main` sin pasar la CI |
 
 ## Etapa 2 · Verificación en dispositivos y producción (semanas 2 a 4)
 
