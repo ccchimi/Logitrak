@@ -13,7 +13,8 @@
     "migrar": "node scripts/migrar.js",
     "migrar:crear": "node-pg-migrate create --migrations-dir migrations --migration-file-language js",
     "test:cobertura": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-exclude=src/**/*.test.js --test-coverage-exclude=src/servicios/cotizador/cotizador.generado.js --test-coverage-lines=85 --test-coverage-branches=75 --test-coverage-functions=80",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "lint:tope": "node ../scripts/lint-con-tope.mjs"
   },
   "dependencies": {
     "@sentry/node": "^10.78.0",

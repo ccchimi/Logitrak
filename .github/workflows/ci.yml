@@ -31,6 +31,11 @@ jobs:
 
       - run: npm ci
 
+      # Análisis estático: falla si hay más problemas que el tope de
+      # lint-tope.json (solo puede bajar). Ver scripts/lint-con-tope.mjs.
+      - name: ESLint con tope
+        run: npm run lint:tope
+
       # Falla si algún test falla o si la cobertura baja del coverageThreshold
       # de jest.config.js (80 % sentencias/funciones/líneas, 70 % ramas).
       # Ese umbral mide solo el cotizador, el módulo crítico.
@@ -89,6 +94,9 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - run: npm ci
+
+      - name: ESLint con tope
+        run: npm run lint:tope
 
       # El backend usa una copia empaquetada del cotizador de la app (DEF-02).
       # Si alguien cambió el cotizador y no la regeneró, la CI falla acá.
