@@ -196,6 +196,7 @@ Los ejemplos completos están en [`backend/.env.example`](backend/.env.example) 
 | `GOOGLE_DIRECTIONS_KEY` | Clave de servidor de Google Directions: distancia por calle de la cotización y recorrido del mapa en el teléfono. Sin ella, la cotización usa la distancia estimada entre localidades. |
 | `EXPO_ACCESS_TOKEN` | Opcional, según la seguridad configurada para Expo Push. |
 | `LOG_LEVEL`, `SENTRY_DSN` | Nivel de logs y reporte opcional de errores. |
+| `PAGOS_CHOFERES_PROVEEDOR`, `PAGO_CHOFER_ESPERA_HORAS` | Pago a los choferes: proveedor de transferencias (por defecto `manual`, que no transfiere y deja las liquidaciones en el panel; `simulado` solo fuera de producción) y horas desde la entrega hasta pagar (por defecto 72). |
 | `RETENCION_FOTOS_ENTREGA_DIAS`, `RETENCION_FOTOS_CHAT_DIAS`, `RETENCION_AUDITORIA_DIAS`, `RETENCION_ARREPENTIMIENTOS_DIAS` | Plazos de conservación (por defecto 180, 90, 365 y 1095 días): el trabajo diario `aplicar-retencion` borra las fotos de entrega y del chat vencidas, anonimiza la IP de los ingresos y quita los datos personales de los pedidos de arrepentimiento ya atendidos. Ver la [política de datos](docs/politica-de-datos.md). |
 | `CORS_ORIGENES`, `CORS_RED_LOCAL`, `TRUST_PROXY` | Orígenes web permitidos y configuración de proxy. |
 

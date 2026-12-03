@@ -8,6 +8,7 @@ import { avisarCuponesPorVencer, vencerCupones } from '../servicios/pagos/cupone
 import { devolverPagoDeMas, pagosParaDevolver } from '../servicios/pagos/devolucionDuplicados.js';
 import { reintentarBorrados } from '../servicios/archivosPorBorrar.js';
 import { aplicarRetencion } from '../servicios/retencion.js';
+import { generarLiquidaciones, liquidacionesParaPagar, pagarLiquidacion } from '../servicios/pagos/liquidaciones.js';
 
 export const COLAS = {
     barrerOfertas: 'barrer-ofertas-vencidas',
@@ -23,6 +24,8 @@ export const COLAS = {
     devolverPagoDeMas: 'devolver-pago-de-mas',
     borrarArchivos: 'borrar-archivos',
     aplicarRetencion: 'aplicar-retencion',
+    barrerLiquidaciones: 'barrer-liquidaciones',
+    pagarChofer: 'pagar-chofer',
 };
 
 let ultimaPurga = 0;
@@ -65,6 +68,12 @@ export function conRegistro(cola, limite, fn) {
 export async function procesarDevolucion(pagoId) {
     const r = await devolverPagoDeMas(pagoId);
     if (r === 'reintentar') throw new Error(`Devolución del pago ${pagoId} pospuesta por la pasarela`);
+    return r;
+}
+
+export async function procesarPagoAChofer(liquidacionId) {
+    const r = await pagarLiquidacion(poolDeTrabajos, liquidacionId);
+    if (r === 'fallida') throw new Error(`Transferencia de la liquidación ${liquidacionId} fallida`);
     return r;
 }
 
@@ -121,6 +130,8 @@ async function iniciarColas(boss) {
     await boss.createQueue(COLAS.devolverPagoDeMas, { policy: 'exclusive', ...REINTENTOS });
     await boss.createQueue(COLAS.borrarArchivos, { policy: 'exclusive', retryLimit: 2 });
     await boss.createQueue(COLAS.aplicarRetencion, { policy: 'exclusive', retryLimit: 2 });
+    await boss.createQueue(COLAS.barrerLiquidaciones, { policy: 'exclusive', retryLimit: 2 });
+    await boss.createQueue(COLAS.pagarChofer, { policy: 'exclusive', ...REINTENTOS });
 
     await boss.schedule(COLAS.barrerOfertas, '* * * * *');
     await boss.schedule(COLAS.barrerSla, '* * * * *');
@@ -132,6 +143,9 @@ async function iniciarColas(boss) {
     await boss.schedule(COLAS.borrarArchivos, '23 * * * *');
     // Plazos de conservación de fotos e IP: una vez por día, de madrugada (UTC).
     await boss.schedule(COLAS.aplicarRetencion, '15 7 * * *');
+    // Liquidaciones a choferes: registra las de los envíos entregados y paga
+    // las que ya cumplieron la espera. Cada 10 minutos.
+    await boss.schedule(COLAS.barrerLiquidaciones, '*/10 * * * *');
 
     const sondeo = { pollingIntervalSeconds: 5 };
     await boss.work(COLAS.barrerOfertas, sondeo, conRegistro(COLAS.barrerOfertas, 2, () =>
@@ -153,6 +167,16 @@ async function iniciarColas(boss) {
     ));
     await boss.work(COLAS.borrarArchivos, sondeo, conRegistro(COLAS.borrarArchivos, 2, () => reintentarBorrados(poolDeTrabajos)));
     await boss.work(COLAS.aplicarRetencion, sondeo, conRegistro(COLAS.aplicarRetencion, 2, () => aplicarRetencion(poolDeTrabajos)));
+    await boss.work(COLAS.barrerLiquidaciones, sondeo, conRegistro(COLAS.barrerLiquidaciones, 2, async () => {
+        await generarLiquidaciones(poolDeTrabajos);
+        return encolarPendientes(boss, {
+            buscar: () => liquidacionesParaPagar(poolDeTrabajos),
+            cola: COLAS.pagarChofer,
+            prefijo: 'liquidacion',
+            campo: 'liquidacionId',
+        });
+    }));
+    await boss.work(COLAS.pagarChofer, sondeo, conRegistro(COLAS.pagarChofer, REINTENTOS.retryLimit, (t) => procesarPagoAChofer(t.data.liquidacionId)));
     await boss.work(COLAS.devolverPagoDeMas, sondeo, conRegistro(COLAS.devolverPagoDeMas, REINTENTOS.retryLimit, (t) => procesarDevolucion(t.data.pagoId)));
     await boss.work(COLAS.despacharOutbox, { pollingIntervalSeconds: 2 }, conRegistro(COLAS.despacharOutbox, 2, () => despacharOutbox()));
 
@@ -168,4 +192,5 @@ async function iniciarColas(boss) {
     await boss.send(COLAS.avisarCupones);
     await boss.send(COLAS.barrerPagosDeMas);
     await boss.send(COLAS.borrarArchivos);
+    await boss.send(COLAS.barrerLiquidaciones);
 }

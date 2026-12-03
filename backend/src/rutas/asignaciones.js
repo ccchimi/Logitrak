@@ -10,6 +10,7 @@ import { publicarUbicacion } from '../servicios/envios/ubicacion.js';
 import { REPUTACION_VACIA, reputacionDelChofer } from '../servicios/envios/valoraciones.js';
 import { guardarFotoEntrega, leerFoto, MAX_INTENTOS_PIN, pinCorrecto } from '../servicios/envios/entrega.js';
 import { ERROR_VIAJE_EN_CURSO, puedeLlevar, tieneViajeEnCurso } from '../servicios/envios/compatibilidad.js';
+import { generarLiquidaciones } from '../servicios/pagos/liquidaciones.js';
 
 export const rutasAsignaciones = Router();
 
@@ -360,6 +361,9 @@ rutasAsignaciones.post('/:codigo/completar', limiteEntregas, autenticar, exigirR
             datos: { clienteId: actual.cliente_id, envioCodigo: actual.codigo },
         });
         await tx.query('COMMIT');
+        // Lo que le corresponde al chofer por este viaje. Si falla acá, lo
+        // registra el barrido de liquidaciones a los pocos minutos.
+        await generarLiquidaciones(pool).catch((e) => registrarError(e, 'No se pudo registrar la liquidación del viaje'));
         return res.json({ exito: true, asignacion: publicar(rows[0]) });
     } catch (e) {
         await tx.query('ROLLBACK').catch(() => {});

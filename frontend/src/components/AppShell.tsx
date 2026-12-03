@@ -52,7 +52,7 @@ const TITULOS: Record<string, string> = {
   ChatEnvio: "Chat del envío",
   Pago: "Método de pago",
   MetodosPago: "Método de pago",
-  MetodoCobro: "Método de cobro",
+  MetodoCobro: "Cobros",
   Notificaciones: "Notificaciones",
 };
 
@@ -81,7 +81,7 @@ export default function AppShell({ children, navigation, route }: any) {
   // Pantallas de conversación: tienen su propio campo para escribir abajo, así
   // que en el teléfono no llevan la barra de navegación (lo taparía).
   const chat = ["SolicitudEnvio", "Soporte", "ChatEnvio"].includes(route.name);
-  const metodo = ["MetodosPago", "MetodoCobro"].includes(route.name);
+  const metodo = route.name === "MetodosPago";
   const tracking = route.name === "Seguimiento";
   const conBarra = !desktop && !teclado && !chat && !tracking;
   const cabeceraSimple =

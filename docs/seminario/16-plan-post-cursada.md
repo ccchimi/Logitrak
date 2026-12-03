@@ -39,7 +39,7 @@ Lo necesario para cobrar y pagar dinero real. Necesita decisiones del equipo (pr
 |---|---|---|---|---|---|---|
 | #1, #6 | Pasar Mercado Pago a credenciales productivas y verificar reembolsos y avisos firmados reales | Alta | M | Backend | Cuenta productiva de Mercado Pago | Un reembolso real y un webhook firmado se procesan bien (CP-CU08-09) |
 | #7 | Pasar Render a un plan pago o agregar un *keep-alive* | Alta | S | Gestión | Presupuesto | La API no se duerme y los avisos de pago llegan a tiempo |
-| #22 | Definir cómo cobra el chofer y guardar su cuenta de cobro; tarjetas guardadas con un proveedor que tokenice | Alta | L | Backend + Frontend | Proveedor de pagos y condiciones con los choferes | El chofer recibe su pago y `MetodosScreen` guarda datos |
+| #22 | Definir cómo cobra el chofer y guardar su cuenta de cobro; tarjetas guardadas con un proveedor que tokenice **Parcial (03/12/2026):** cuenta de cobro, liquidaciones y pago manual hechos; falta el proveedor de transferencias | Alta | L | Backend + Frontend | Proveedor de pagos y condiciones con los choferes | El chofer recibe su pago y `MetodosScreen` guarda datos |
 | #21 | Activar MODO | Baja | S | Backend | Credenciales de MODO | `/api/salud` muestra `modo: ok` y la app lo ofrece |
 
 ## Etapa 4 · Correo e identidad (semanas 6 a 10)

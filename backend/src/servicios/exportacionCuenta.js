@@ -77,7 +77,7 @@ async function datosDeChofer(db, usuarioId, anotar) {
     )[0];
     if (!c) return null;
 
-    const [viajes, valoraciones] = await Promise.all([
+    const [viajes, valoraciones, cuentasCobro, liquidaciones] = await Promise.all([
         filas(
             db,
             `SELECT a.codigo, e.codigo AS envio_codigo, a.origen, a.destino, a.distancia_km, a.pago_chofer,
@@ -92,6 +92,15 @@ async function datosDeChofer(db, usuarioId, anotar) {
             `SELECT e.codigo AS envio_codigo, v.puntaje, v.comentario, v.creado_en
              FROM valoraciones v JOIN envios e ON e.id = v.envio_id
              WHERE v.chofer_id = $1 ORDER BY v.creado_en DESC`,
+            [c.id]
+        ),
+        filas(db, 'SELECT titular, cuit, cbu_cvu, actualizado_en FROM cuentas_cobro_chofer WHERE chofer_id = $1', [c.id]),
+        filas(
+            db,
+            `SELECT l.codigo, e.codigo AS envio_codigo, l.tarifa, l.monto, l.comision, l.estado, l.referencia,
+                    l.creado_en, l.pagado_en
+             FROM liquidaciones_chofer l LEFT JOIN envios e ON e.id = l.envio_id
+             WHERE l.chofer_id = $1 ORDER BY l.creado_en DESC`,
             [c.id]
         ),
     ]);
@@ -128,6 +137,25 @@ async function datosDeChofer(db, usuarioId, anotar) {
             estado: a.estado,
             ofrecidoEn: fecha(a.generada_en),
             aceptadoEn: fecha(a.respondida_en),
+        })),
+        cuentaDeCobro: cuentasCobro[0]
+            ? {
+                  titular: cuentasCobro[0].titular,
+                  cuit: cuentasCobro[0].cuit,
+                  cbuCvu: cuentasCobro[0].cbu_cvu,
+                  actualizadaEn: fecha(cuentasCobro[0].actualizado_en),
+              }
+            : null,
+        liquidaciones: liquidaciones.map((l) => ({
+            codigo: l.codigo,
+            envio: l.envio_codigo,
+            tarifa: numero(l.tarifa),
+            monto: numero(l.monto),
+            comision: numero(l.comision),
+            estado: l.estado,
+            referencia: l.referencia,
+            registradaEn: fecha(l.creado_en),
+            pagadaEn: fecha(l.pagado_en),
         })),
         calificacionesRecibidas: valoraciones.map((v) => ({
             envio: v.envio_codigo,

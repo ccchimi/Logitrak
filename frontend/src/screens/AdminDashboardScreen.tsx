@@ -23,6 +23,7 @@ import CargaLista from "../components/CargaLista";
 import { puede } from "../services/permisos";
 import DevolucionesPendientes from "../components/admin/DevolucionesPendientes";
 import ArrepentimientosPendientes from "../components/admin/ArrepentimientosPendientes";
+import LiquidacionesPorPagar from "../components/admin/LiquidacionesPorPagar";
 
 export default function AdminDashboardScreen(props: any) {
   return puede("envios.ver_todos") ? (
@@ -95,6 +96,9 @@ function Dashboard({ navigation }: any) {
       </TextoAdmin>
       {puede("pagos.gestionar") && (
         <DevolucionesPendientes navigation={navigation} version={panel ? Date.parse(panel.generadoEn) : 0} />
+      )}
+      {puede("pagos.gestionar") && (
+        <LiquidacionesPorPagar navigation={navigation} version={panel ? Date.parse(panel.generadoEn) : 0} />
       )}
       {puede("soporte.atender") && (
         <ArrepentimientosPendientes navigation={navigation} version={panel ? Date.parse(panel.generadoEn) : 0} />

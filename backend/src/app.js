@@ -26,6 +26,7 @@ import { rutasVehiculos } from './rutas/vehiculos.js';
 import { rutasAdmin } from './rutas/admin.js';
 import { rutasSoporte } from './rutas/soporte.js';
 import { rutasArrepentimiento } from './rutas/arrepentimiento.js';
+import { rutasCobros } from './rutas/cobros.js';
 import { rutasRecorridos } from './rutas/recorridos.js';
 import { rutasNotificaciones } from './rutas/notificaciones.js';
 
@@ -76,6 +77,7 @@ app.use('/api/vehiculos', rutasVehiculos);
 app.use('/api/admin', rutasAdmin);
 app.use('/api/soporte', rutasSoporte);
 app.use('/api/arrepentimientos', rutasArrepentimiento);
+app.use('/api/cobros', rutasCobros);
 app.use('/api/recorridos', rutasRecorridos);
 app.use('/api/notificaciones', rutasNotificaciones);
 

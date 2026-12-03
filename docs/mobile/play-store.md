@@ -63,6 +63,7 @@ Sale de la [política de datos](../politica-de-datos.md). Datos que se recopilan
 | Fotos (DNI, selfie, foto de entrega, fotos del chat) | Verificar identidad, probar la entrega, coordinar | DNI y selfie, solo choferes |
 | Mensajes en la app (chat y soporte) | Coordinar el envío y atender reclamos | Sí |
 | Historial de compras (pagos de envíos) | Cobrar y devolver | No |
+| Información financiera: cuenta bancaria (CBU/CVU y CUIT) | Pagarle al chofer lo que le corresponde por cada viaje (solo choferes) | Solo para choferes |
 | Identificadores del dispositivo (token de notificaciones) | Avisos push | Sí |
 | Registros de fallas | Solo si se activa Sentry (pendiente #15) | — |
 

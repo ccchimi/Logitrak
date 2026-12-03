@@ -200,6 +200,7 @@ npm test
 | CP-LEG-02 | Términos y privacidad | Cuenta que no aceptó la versión vigente | La app pide aceptarla (o cerrar sesión) y la API la registra | Integración + pantalla | `rutas-auth.test.js` › *POST /terminos* (3 casos); `AvisoTerminos.test.tsx` (4 casos) |
 | CP-LEG-03 | Botón de arrepentimiento | Pedido sin iniciar sesión | Devuelve un código en el momento; con un envío conocido abre una consulta para su cliente; el equipo lo ve y lo marca atendido | Integración + pantalla | `arrepentimiento.test.js` (5 casos); `ArrepentimientoScreen.test.tsx` |
 | CP-LEG-04 | Retención | Pedidos de arrepentimiento viejos | Los atendidos se anonimizan a los 3 años; los pendientes no se tocan | Integración | `retencion.test.js` › *los pedidos de arrepentimiento…* |
+| CP-COB-01 | Pago a los choferes | Viaje entregado | Se registra la liquidación (tarifa menos comisión), disponible a las 72 h; con proveedor se transfiere a la cuenta del chofer, sin proveedor el admin la registra a mano; con un reclamo abierto espera; si falla se reintenta; con cobros pendientes no se puede eliminar la cuenta | Integración + unitaria + pantalla | `cobros-choferes.test.js` (7 casos); `datosBancarios.test.js` (backend y app); `CuentaCobroScreen.test.tsx` (3 casos) |
 | CP-RF17-01 | RF17 Administración | Reembolsar, archivar, devoluciones manuales | Solo el admin; soporte no mueve plata | Integración | `rutas-envios.test.js`, `devolucion-manual.test.js`, `roles.test.js` |
 
 ## Requerimientos no funcionales
@@ -224,7 +225,7 @@ npm test
 
 | | Cantidad |
 |---|---|
-| Casos de prueba definidos | 111 |
-| Cubiertos por pruebas automáticas (algunos, además, revisados a mano) | 102 |
+| Casos de prueba definidos | 112 |
+| Cubiertos por pruebas automáticas (algunos, además, revisados a mano) | 103 |
 | Verificados solo a mano | 6 |
 | Pendientes de verificar (dependen de un build nuevo o de credenciales productivas) | 3 |

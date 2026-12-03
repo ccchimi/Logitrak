@@ -92,7 +92,8 @@ const TERMINOS: DocumentoLegal = {
       titulo: "10. Choferes",
       parrafos: [
         "Para trabajar como chofer hay que postularse desde la app y pasar la verificación de identidad (DNI y selfie). Los datos del vehículo tienen que ser verdaderos, y la licencia de conducir y el seguro del vehículo, estar vigentes.",
-        "El chofer se compromete a retirar y entregar en los horarios acordados, cuidar la carga, usar el PIN de entrega y no contactar al cliente por fuera de la app para otros fines. La forma y los plazos del pago al chofer se informan al aprobarse la postulación.",
+        "El chofer se compromete a retirar y entregar en los horarios acordados, cuidar la carga, usar el PIN de entrega y no contactar al cliente por fuera de la app para otros fines.",
+        "Por cada viaje entregado, al chofer le corresponde la tarifa del envío menos la comisión de Logitrak. Logitrak se lo transfiere a la cuenta bancaria o virtual (CBU o CVU) que cargue en la sección Cobros, a su nombre, 72 horas después de la entrega, que es el plazo que tiene el cliente para reclamar. Si hay un reclamo abierto por ese envío, el pago puede demorarse hasta resolverlo.",
       ],
     },
     {
@@ -133,7 +134,7 @@ const PRIVACIDAD: DocumentoLegal = {
         "Cuenta: nombre, usuario, contraseña (guardada cifrada, nadie la puede leer), email y teléfono si los cargás. Sirven para identificarte y avisarte del estado de tus envíos.",
         "Envíos: direcciones de retiro y entrega, datos de la carga, mensajes y fotos del chat, foto de comprobante de entrega y PIN de entrega. Sirven para hacer el envío y resolver reclamos.",
         "Pagos: monto, medio de pago y estado. El número de tarjeta lo procesa el proveedor de pagos; Logitrak nunca lo guarda completo.",
-        "Choferes: foto del DNI, selfie y datos del documento para verificar la identidad; datos del vehículo; y la ubicación GPS mientras lleva un envío, para que el cliente lo vea en el mapa.",
+        "Choferes: foto del DNI, selfie y datos del documento para verificar la identidad; datos del vehículo; la ubicación GPS mientras lleva un envío, para que el cliente lo vea en el mapa; y el CBU o CVU, el titular y el CUIT o CUIL de la cuenta donde cobra, para transferirle lo que le corresponde por cada viaje.",
         "Seguridad: IP y navegador de cada ingreso, para detectar accesos sospechosos.",
       ],
     },
@@ -148,7 +149,7 @@ const PRIVACIDAD: DocumentoLegal = {
       titulo: "4. Cuánto tiempo los guardamos",
       parrafos: [
         "Los datos de la cuenta, mientras la cuenta exista. La ubicación del chofer: solo la última posición del viaje en curso, y se borra al terminar. Las fotos del chat: 90 días desde que termina el envío. La foto de entrega: 180 días. La IP de los ingresos se anonimiza al año.",
-        "Las direcciones y los pagos se conservan como registro de la operación y por obligaciones contables; al eliminar tu cuenta se anonimizan. Si una postulación de chofer se rechaza, sus fotos no se guardan.",
+        "Las direcciones, los pagos y los cobros de los choferes se conservan como registro de la operación y por obligaciones contables; al eliminar tu cuenta se anonimizan y se borra la cuenta bancaria cargada. Si una postulación de chofer se rechaza, sus fotos no se guardan.",
       ],
     },
     {

@@ -102,7 +102,8 @@ La predicción logística del [roadmap](../docs/MODULO-IA-PREDICTIVA.md) es una 
 | `UsuariosAdmin` | Usuarios con filtros, paginación, edición de datos y cambio de roles según permisos. |
 | `Soporte` | Asistente, tickets, conversación y atención del equipo. |
 | `Notificaciones` | Bandeja y lectura de avisos. |
-| `MetodosPago`, `MetodoCobro` | Maquetas de los métodos de pago del cliente y de cobro del chofer: avisan que todavía no guardan nada (pendiente #22). |
+| `MetodosPago` | Maqueta de los métodos de pago del cliente: avisa que todavía no guarda tarjetas (pendiente #22). |
+| `MetodoCobro` | Cobros del chofer (`CuentaCobroScreen`): carga su CBU/CVU, titular y CUIT/CUIL (validados con sus dígitos verificadores) y ve cuánto tiene por cobrar y cobrado por cada viaje. |
 
 Las ofertas, su toma y el aviso a los choferes usan las mismas reglas con las que el cotizador eligió el vehículo: peso facturable (el mayor entre el real y el volumétrico), bultos, volumen y capacidad especial (cadena de frío, carga voluminosa o mercancía peligrosa). El backend las aplica (`servicios/envios/compatibilidad.js`). Un chofer con un envío asignado o en viaje no recibe ofertas ni puede tomar otro; la consola ya ocultaba las ofertas durante el viaje.
 

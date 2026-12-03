@@ -532,6 +532,10 @@ reglas de acceso del recurso.
 | POST | `/api/arrepentimientos` | Botón de arrepentimiento, sin sesión: devuelve un código `ARR-…` y, si trae un envío conocido, abre una consulta para su cliente. |
 | GET | `/api/arrepentimientos` | Pedidos pendientes y atendidos en los últimos 30 días; permiso `soporte.atender`. |
 | POST | `/api/arrepentimientos/:codigo/atendido` | Marca el pedido como atendido; permiso `soporte.atender`. |
+| GET, PUT | `/api/cobros/cuenta` | Cuenta de cobro del chofer (titular, CUIT/CUIL y CBU/CVU, validados); solo choferes. |
+| GET | `/api/cobros/liquidaciones` | Lo que se le liquidó al chofer por cada viaje entregado, con totales por cobrar y cobrado. |
+| GET | `/api/cobros/admin/liquidaciones` | Liquidaciones por pagar (o pagadas) con la cuenta completa del chofer; permiso `pagos.gestionar`. |
+| POST | `/api/cobros/admin/liquidaciones/:codigo/pagada` | Registra una transferencia hecha a mano, con el número de operación; permiso `pagos.gestionar`. |
 | GET | `/api/auth/existe/:usuario` | Consulta pública de disponibilidad de nombre de usuario. |
 | POST | `/api/auth/recuperar` | Pedido de recuperación: `usuario`, `contacto` (email o teléfono) y `detalle` opcional. No cambia la contraseña: deja una consulta escalada a soporte con el contacto (si ya hay una de las últimas 24 horas, suma el mensaje ahí). Responde lo mismo exista o no la cuenta; con cuentas del equipo o con verificación en dos pasos no abre nada. |
 | POST | `/api/auth/login/cambiar-contrasena` | Primer ingreso con una contraseña temporal: `desafio` (10 minutos), `nueva` y `confirmacion`. Exige una distinta de la temporal, la borra, revoca las sesiones y devuelve la sesión. 401 con `codigo` `desafio_vencido`. |

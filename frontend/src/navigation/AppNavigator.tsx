@@ -43,6 +43,7 @@ import AvisoTerminos from "../components/legal/AvisoTerminos";
 import { cerrarSesion } from "../services/authService";
 import CuponeraScreen from "../screens/CuponeraScreen";
 import MetodosScreen from "../screens/MetodosScreen";
+import CuentaCobroScreen from "../screens/CuentaCobroScreen";
 import EstadisticasScreen from "../screens/EstadisticasScreen";
 import NotificacionesScreen from "../screens/NotificacionesScreen";
 import { puede } from "../services/permisos";
@@ -71,7 +72,7 @@ const PANTALLAS = {
   TodosPedidos: conMarco(TodosPedidosScreen),
   UsuariosAdmin: conMarco(UsuariosAdminScreen),
   MetodosPago: conMarco(MetodosScreen),
-  MetodoCobro: conMarco(MetodosScreen),
+  MetodoCobro: conMarco(CuentaCobroScreen),
   SolicitudEnvio: conMarco(SolicitudEnvioScreen),
   Pago: conMarco(PagoScreen),
   Seguimiento: conMarco(SeguimientoScreen),

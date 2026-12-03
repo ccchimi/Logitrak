@@ -133,10 +133,16 @@ Otros documentos con pendientes de un tema puntual:
 21. Activar MODO: pedir las credenciales (`MODO_CLIENT_ID`,
     `MODO_CLIENT_SECRET`, `MODO_STORE_ID`) y cargarlas en Render. Sin ellas
     `/api/salud` muestra `modo: no_configurado` y la app no ofrece MODO.
-22. Tarjetas guardadas y cuenta de cobro del chofer: las pantallas
-    (`MetodosScreen`) existen pero avisan que no guardan datos. El pago al
-    chofer se calcula en cada oferta, pero la app no se lo transfiere; hace
-    falta definir cómo cobra (proveedor y cuenta) antes de operar en serio.
+22. Pago a los choferes y tarjetas guardadas. **Desde el 03/12/2026 el
+    chofer carga su CBU/CVU en Cobros** y cada entrega genera una liquidación
+    (tarifa menos comisión) que se paga 72 h después, si no hay un reclamo
+    abierto. Falta elegir y contratar un **proveedor de transferencias a
+    CBU/CVU** (un banco o una fintech con API): se suma en
+    `backend/src/servicios/pagos/liquidaciones.js` y se activa con
+    `PAGOS_CHOFERES_PROVEEDOR`. Mientras tanto el admin transfiere desde el
+    banco y lo registra en el panel. Las tarjetas guardadas del cliente
+    (`MetodosScreen`) siguen sin guardar datos: necesitan un proveedor que
+    tokenice la tarjeta.
 23. Validación de identidad con RENAPER: no está implementada (`llamarApiReal`
     lanza un error). Hoy se compara el PDF417 del DNI con el nombre ingresado y
     la selfie; hace falta un convenio o proveedor para la validación oficial.

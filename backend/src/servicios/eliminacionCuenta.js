@@ -47,6 +47,20 @@ export async function impedimentoParaEliminar(db, usuario) {
         };
     }
 
+    // Sin la cuenta, no habría a dónde transferirle lo que todavía se le debe.
+    const porCobrar = await db.query(
+        `SELECT COALESCE(SUM(l.monto), 0)::numeric AS total
+         FROM liquidaciones_chofer l JOIN choferes c ON c.id = l.chofer_id
+         WHERE c.usuario_id = $1 AND l.estado IN ('pendiente', 'en_proceso', 'fallida') AND l.monto > 0`,
+        [usuario.id]
+    );
+    if (Number(porCobrar.rows[0].total) > 0) {
+        return {
+            estado: 409,
+            error: 'Todavía tenés cobros pendientes por viajes entregados. Podés eliminar la cuenta cuando se te transfieran.',
+        };
+    }
+
     return null;
 }
 
@@ -76,6 +90,15 @@ export async function anonimizarCuenta(db, usuario) {
                  selfie_path = NULL, dni_frente_path = NULL, face_match_score = NULL
              WHERE id = $1`,
             [chofer.id, `${alias}@logitrak.invalid`, `E${chofer.id}`]
+        );
+        // La cuenta bancaria se borra; las liquidaciones quedan como registro
+        // contable, con la cuenta reducida a los últimos dígitos.
+        await db.query('DELETE FROM cuentas_cobro_chofer WHERE chofer_id = $1', [chofer.id]);
+        await db.query(
+            `UPDATE liquidaciones_chofer SET cbu_cvu = NULL,
+                 referencia = CASE WHEN referencia IS NULL THEN NULL ELSE 'Anonimizada' END
+             WHERE chofer_id = $1`,
+            [chofer.id]
         );
     }
 
