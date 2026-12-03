@@ -70,6 +70,14 @@ describe('Documentos legales', () => {
         expect(iniciar).toHaveBeenCalled();
     });
 
+    test('ningún texto legal queda con datos sin completar', () => {
+        const todo = Object.values(DOCUMENTOS_LEGALES)
+            .flatMap((d) => d.secciones.flatMap((s) => s.parrafos))
+            .join(' ');
+        expect(todo.toLowerCase()).not.toContain('a completar]');
+        expect(todo).toMatch(/sin sociedad constituida/);
+    });
+
     test('los términos explican el derecho de arrepentimiento', () => {
         const textos = DOCUMENTOS_LEGALES.terminos.secciones.flatMap((s) => s.parrafos).join(' ');
         expect(textos).toMatch(/10 días corridos/);

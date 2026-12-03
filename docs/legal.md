@@ -17,11 +17,13 @@ Qué tiene la app para operar con usuarios reales en Argentina y qué falta comp
 
 La versión de los documentos es `VERSION_LEGAL` (hoy `2026-12-15`). Si se cambia el texto, hay que subirla: a los clientes y choferes que aceptaron otra versión, o ninguna (las cuentas creadas antes del 01/12/2026), la app les muestra un aviso para aceptar la vigente o cerrar sesión (`components/legal/AvisoTerminos.tsx`, `POST /api/auth/terminos`). El equipo (admin y soporte) no ve el aviso.
 
-## Qué falta antes de lanzar
+## Qué falta antes de un lanzamiento comercial (plan a futuro)
+
+Para el final de la tesis (22/12/2026) no hace falta: no hay un lanzamiento al mercado previsto para esa fecha.
 
 0. **El contenido de la portada** tiene estadísticas, clientes, testimonios y planes de demostración. Se mantiene así para la tesis (pendiente #28); antes de una operación comercial real conviene reemplazarlo.
 
-1. **Completar los datos del responsable** en `RESPONSABLE` (`frontend/src/constants/legal.ts`): razón social, CUIT, domicilio legal y email de contacto. Hoy dicen "[… a completar]" y así se ven en la app.
+1. **Responsable:** Logitrak todavía no está constituido como sociedad. Desde el 03/12/2026 los textos dicen que es un proyecto en etapa de prueba, desarrollado por su equipo, y que el contacto es Soporte dentro de la app (`RESPONSABLE` en `frontend/src/constants/legal.ts`). Alcanza para la tesis y una demo. Para operar comercialmente (cobrar con Mercado Pago real, pagar a choferes, facturar) hace falta que alguien figure como responsable, aunque sea una persona inscripta en el monotributo, y cargar sus datos ahí.
 2. **Revisión de un asesor legal** de los dos textos. En particular, son decisiones del negocio que el texto toma como propuesta:
    - el plazo de 72 horas para reclamar por daños o pérdidas;
    - qué se devuelve si el arrepentimiento llega con el envío ya retirado o entregado;

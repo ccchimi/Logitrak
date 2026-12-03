@@ -1,19 +1,21 @@
 // Términos y condiciones, política de privacidad y derecho de arrepentimiento.
 //
 // Los textos describen lo que hace el sistema hoy (ver docs/politica-de-datos.md).
-// ANTES DE PUBLICAR: completar los datos del responsable y que un asesor legal
-// revise ambos documentos (docs/legal.md). Si cambia el contenido, subir
-// VERSION_LEGAL: el registro guarda qué versión aceptó cada persona.
+// Logitrak todavía no está constituido como sociedad: el responsable es el
+// equipo del proyecto y el contacto, Soporte dentro de la app. Antes de operar
+// comercialmente hay que completar RESPONSABLE con los datos de quien preste el
+// servicio y hacer revisar los textos por un asesor legal (docs/legal.md). Si
+// cambia el contenido, subir VERSION_LEGAL: el registro guarda qué versión
+// aceptó cada persona.
 
 export const VERSION_LEGAL = "2026-12-15";
 
-// Datos de quien presta el servicio y es responsable de la base de datos.
+// Quién presta el servicio y es responsable de la base de datos. Sin sociedad
+// constituida, no hay razón social ni CUIT que mostrar (ver arriba).
 export const RESPONSABLE = {
   marca: "Logitrak",
-  razonSocial: "[Razón social a completar]",
-  cuit: "[CUIT a completar]",
-  domicilio: "[Domicilio legal a completar]",
-  email: "[Email de contacto a completar]",
+  descripcion: "un proyecto en etapa de prueba, desarrollado por su equipo y todavía sin sociedad constituida",
+  contacto: "Soporte, dentro de la app",
 };
 
 // Reclamos de consumo (Ventanilla Única Federal) y órgano de control de datos.
@@ -24,7 +26,7 @@ export type SeccionLegal = { titulo: string; parrafos: string[] };
 export type DocumentoLegal = { titulo: string; resumen: string; secciones: SeccionLegal[] };
 export type ClaveDocumento = "terminos" | "privacidad" | "eliminar-cuenta";
 
-const quienes = `${RESPONSABLE.marca} es un servicio de ${RESPONSABLE.razonSocial}, CUIT ${RESPONSABLE.cuit}, con domicilio en ${RESPONSABLE.domicilio}. Para cualquier consulta podés escribir a ${RESPONSABLE.email} o usar Soporte dentro de la app.`;
+const quienes = `${RESPONSABLE.marca} es ${RESPONSABLE.descripcion}. Para cualquier consulta escribinos a ${RESPONSABLE.contacto}.`;
 
 const TERMINOS: DocumentoLegal = {
   titulo: "Términos y condiciones",
@@ -125,7 +127,7 @@ const PRIVACIDAD: DocumentoLegal = {
     {
       titulo: "1. Responsable",
       parrafos: [
-        `${quienes} Es responsable de la base de datos de usuarios de ${RESPONSABLE.marca}.`,
+        `${quienes} El equipo del proyecto es responsable de la base de datos de usuarios de ${RESPONSABLE.marca}.`,
       ],
     },
     {
@@ -155,8 +157,8 @@ const PRIVACIDAD: DocumentoLegal = {
     {
       titulo: "5. Tus derechos",
       parrafos: [
-        "Podés acceder a tus datos, corregirlos y pedir que se borren. Desde Mi perfil descargás una copia completa en un .zip y eliminás tu cuenta; para corregir algo que no puedas cambiar vos, escribinos a Soporte o a " +
-          RESPONSABLE.email +
+        "Podés acceder a tus datos, corregirlos y pedir que se borren. Desde Mi perfil descargás una copia completa en un .zip y eliminás tu cuenta; para corregir algo que no puedas cambiar vos, escribinos a " +
+          RESPONSABLE.contacto +
           ". Respondemos el pedido de acceso dentro de los 10 días corridos y el de corrección o supresión dentro de los 5 días hábiles.",
         "La Agencia de Acceso a la Información Pública, en su carácter de órgano de control de la Ley 25.326, tiene la atribución de atender las denuncias y reclamos que se presenten por incumplimiento de las normas sobre protección de datos personales.",
       ],
@@ -203,7 +205,7 @@ const ELIMINAR_CUENTA: DocumentoLegal = {
     {
       titulo: "2. Si no podés entrar",
       parrafos: [
-        `Escribinos a ${RESPONSABLE.email} desde el email o el teléfono de la cuenta, con tu usuario, y la eliminamos dentro de los 5 días hábiles después de confirmar que la cuenta es tuya.`,
+        "En la pantalla de ingreso tocá \"¿Te olvidaste la contraseña?\", dejá tu usuario y un email o teléfono, y aclará en el comentario que querés eliminar la cuenta. Soporte confirma que la cuenta es tuya y la elimina dentro de los 5 días hábiles.",
       ],
     },
     {

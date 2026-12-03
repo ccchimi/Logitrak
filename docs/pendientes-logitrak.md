@@ -3,6 +3,11 @@
 Lista de tareas pendientes y limitaciones conocidas. Lo que ya está implementado
 y verificado se saca de acá; el historial queda en los commits.
 
+**Alcance (03/12/2026).** La meta inmediata es el final de la tesis, el
+22/12/2026; no hay un lanzamiento al mercado previsto para esa fecha. Los
+puntos marcados como **plan a futuro** quedan para antes de un lanzamiento
+comercial: no hacen falta para mostrar el sistema funcionando.
+
 Otros documentos con pendientes de un tema puntual:
 
 - [Integraciones](integraciones.md): qué es real, qué está simulado y qué
@@ -106,11 +111,18 @@ Otros documentos con pendientes de un tema puntual:
 16. Configurar en Render el health check del servicio en `/api/salud/vivo`
     (Settings > Health Check Path) y, si se arma staging, crear un segundo
     servicio con `ENTORNO=staging` y su propia base y credenciales.
-17. Mails: para mandar las notificaciones y el comprobante del envío también
-    por mail hace falta un proveedor de correo (por ejemplo, Resend) y que el
+17. **Plan a futuro.** Mails: para mandar las notificaciones y el comprobante
+    del envío también por mail hace falta un proveedor de correo y que el
     email del cliente esté confirmado (punto 2): el registro no lo pide y el
     que se carga en Mi Perfil se guarda sin confirmar. La bandeja en la app, el
-    push y el comprobante en PDF descargable ya están.
+    push y el comprobante en PDF descargable ya están. El proveedor elegido es
+    **Resend** (plan gratis: 100 mails por día y 3.000 por mes). Pasos: crear
+    la cuenta en resend.com, comprar un dominio propio (un `.com.ar` en NIC
+    Argentina pide el CUIT/CUIL de quien lo registra; un `.com` o `.app` cuesta
+    unos USD 10 a 15 por año), verificarlo con los registros DNS que indica
+    Resend, crear una API key y cargarla en Render como `RESEND_API_KEY`.
+    Después se programan el envío del comprobante, la confirmación del email
+    (punto 2) y la recuperación por link (punto 25).
 18. GPS del chofer en segundo plano: el código está, pero hay que probarlo en
     el build nuevo de Android (no funciona en Expo Go) y declarar el uso de
     la ubicación en segundo plano para Play Store. En producción, el
@@ -155,10 +167,12 @@ Otros documentos con pendientes de un tema puntual:
     puede completarla. Se resuelve con el build nuevo del punto 13. Esa app
     tampoco puede registrar cuentas: desde el 01/12/2026 el registro exige
     aceptar los términos (punto 27).
-27. Antes del lanzamiento, completar los datos del responsable (razón social,
-    CUIT, domicilio y email) en `frontend/src/constants/legal.ts`, que hoy dicen
-    "[… a completar]" en los términos y la privacidad, y hacer revisar ambos
-    textos por un asesor legal. También inscribir la base de datos en la
+27. **Plan a futuro.** Logitrak no tiene sociedad constituida: los términos y la privacidad
+    dicen que es un proyecto en etapa de prueba y que el contacto es Soporte
+    (03/12/2026). Antes de operar comercialmente, alguien tiene que figurar
+    como responsable (aunque sea una persona monotributista): cargar sus datos
+    en `frontend/src/constants/legal.ts` y hacer revisar ambos textos por un
+    asesor legal. También inscribir la base de datos en la
     Agencia de Acceso a la Información Pública y definir la facturación. El
     detalle está en [legal.md](legal.md).
 28. Contenido de la portada (`frontend/src/constants/contenidoInicio.ts`):

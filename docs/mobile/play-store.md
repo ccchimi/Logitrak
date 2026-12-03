@@ -38,7 +38,7 @@ Permisos que declara la app (revisados el 01/12/2026): ubicación precisa y apro
 
 - **Gráficos:** listos en `frontend/assets/tienda/`: `icono-512.png`, `grafico-funciones.png` (1024 × 500) y dos capturas de la portada en `capturas/`. Conviene sumar capturas de la app instalada (Boxy, seguimiento, chat), sacadas del teléfono con el APK de prueba.
 - **Contenido de la portada:** las estadísticas, los logos de clientes, los testimonios y los planes son de demostración y se mantienen para la tesis (pendiente #28). En la revisión de Google puede salir observado.
-- **Categoría:** Mapas y navegación, o Empresa. **Email de contacto:** el mismo que se cargue en `RESPONSABLE` (`frontend/src/constants/legal.ts`).
+- **Categoría:** Mapas y navegación, o Empresa. **Email de contacto:** Google lo pide y lo muestra en la ficha; puede ser una casilla creada para el proyecto, no hace falta una personal.
 
 ## 3. Contenido de la app (vos)
 
