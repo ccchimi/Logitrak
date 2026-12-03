@@ -1,8 +1,8 @@
 // Páginas que se ven sin iniciar sesión, desde la portada o con un link
 // directo (?pagina=privacidad), por ejemplo para la ficha de Play Store.
-export type PaginaPublica = "terminos" | "privacidad" | "arrepentimiento";
+export type PaginaPublica = "terminos" | "privacidad" | "eliminar-cuenta" | "arrepentimiento";
 
-const PAGINAS: readonly PaginaPublica[] = ["terminos", "privacidad", "arrepentimiento"];
+const PAGINAS: readonly PaginaPublica[] = ["terminos", "privacidad", "eliminar-cuenta", "arrepentimiento"];
 export const PARAMETRO_PAGINA = "pagina";
 
 export function paginaDeUrl(busqueda: string): PaginaPublica | null {

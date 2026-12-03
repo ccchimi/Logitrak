@@ -59,6 +59,7 @@ export default function PieInicio({
             {enlace('Términos y condiciones', 'terminos')}
             {enlace('Política de privacidad', 'privacidad')}
             {enlace('Cookies', 'privacidad')}
+            {enlace('Eliminar mi cuenta', 'eliminar-cuenta')}
           </View>
         </View>
       </View>

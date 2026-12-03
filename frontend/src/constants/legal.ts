@@ -22,7 +22,7 @@ export const URL_AAIP = "https://www.argentina.gob.ar/aaip/datospersonales";
 
 export type SeccionLegal = { titulo: string; parrafos: string[] };
 export type DocumentoLegal = { titulo: string; resumen: string; secciones: SeccionLegal[] };
-export type ClaveDocumento = "terminos" | "privacidad";
+export type ClaveDocumento = "terminos" | "privacidad" | "eliminar-cuenta";
 
 const quienes = `${RESPONSABLE.marca} es un servicio de ${RESPONSABLE.razonSocial}, CUIT ${RESPONSABLE.cuit}, con domicilio en ${RESPONSABLE.domicilio}. Para cualquier consulta podés escribir a ${RESPONSABLE.email} o usar Soporte dentro de la app.`;
 
@@ -185,9 +185,40 @@ const PRIVACIDAD: DocumentoLegal = {
   ],
 };
 
+// Google Play pide una página web para pedir que se borre la cuenta, que se
+// pueda abrir sin instalar la app (?pagina=eliminar-cuenta).
+const ELIMINAR_CUENTA: DocumentoLegal = {
+  titulo: "Eliminar tu cuenta",
+  resumen: "Cómo borrar tu cuenta de Logitrak y qué pasa con tus datos.",
+  secciones: [
+    {
+      titulo: "1. Desde la app o la web",
+      parrafos: [
+        "Iniciá sesión en la app o en esta página, entrá a Mi perfil y tocá \"Eliminar cuenta\". Te pedimos tu contraseña para confirmar. La cuenta se borra en el momento y se cierran todas tus sesiones.",
+        "Si tenés un envío en curso, como cliente o como chofer, primero tiene que terminar o cancelarse.",
+        "Antes de eliminarla podés descargar una copia de tus datos desde Mi perfil → Descargar mis datos.",
+      ],
+    },
+    {
+      titulo: "2. Si no podés entrar",
+      parrafos: [
+        `Escribinos a ${RESPONSABLE.email} desde el email o el teléfono de la cuenta, con tu usuario, y la eliminamos dentro de los 5 días hábiles después de confirmar que la cuenta es tuya.`,
+      ],
+    },
+    {
+      titulo: "3. Qué se borra y qué se conserva",
+      parrafos: [
+        "Se borran: tu nombre, email y teléfono, tu contraseña, tus sesiones y teléfonos para avisos, las fotos del chat y de entrega, y, si sos chofer, la foto del DNI, la selfie y los datos del documento.",
+        "Se conservan sin datos que te identifiquen: los envíos y los pagos, como registro de la operación y por obligaciones contables. Las direcciones se reemplazan por un texto genérico y de los pagos se quitan los últimos dígitos de la tarjeta.",
+      ],
+    },
+  ],
+};
+
 export const DOCUMENTOS_LEGALES: Record<ClaveDocumento, DocumentoLegal> = {
   terminos: TERMINOS,
   privacidad: PRIVACIDAD,
+  "eliminar-cuenta": ELIMINAR_CUENTA,
 };
 
 // Fecha de VERSION_LEGAL para mostrar ("15/12/2026").

@@ -19,8 +19,11 @@ Todas se cargan con `hooks/useFuentesApp.ts`. En el teléfono, al arrancar y ant
 | `icon.png` | Ícono general de la app |
 | `android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png` | Ícono adaptativo de Android (capas y versión monocromática) |
 | `favicon.png` | Ícono de la pestaña en la Web App |
+| `tienda/icono-512.png`, `tienda/grafico-funciones.png` | Ícono y gráfico de funciones (1024 × 500) de la ficha de Google Play |
 
-`logo.png` y `splash-icon.png` no están referenciados en el código ni en la configuración: quedaron de la plantilla inicial de Expo y se pueden borrar o usar para la pantalla de carga.
+Todos salen de `scripts/generar-iconos.py` (`python scripts/generar-iconos.py` desde `frontend/`), que dibuja a Boxy en vectorial sobre el fondo de la app (#1D2321). Hasta el 03/12/2026 eran los íconos de la plantilla de Expo.
+
+`logo.png` y `splash-icon.png` no están referenciados en el código ni en la configuración: quedaron de la plantilla inicial de Expo y se pueden borrar.
 
 ## Imágenes e ilustraciones
 

@@ -1,0 +1,43 @@
+# Mantiene despierta la API en el plan gratuito de Render (pendiente #7).
+#
+# Render Free apaga el servicio tras 15 minutos sin pedidos y tarda cerca de un
+# minuto en volver: los avisos de pago de Mercado Pago llegaban tarde y el
+# primer usuario de la mañana esperaba. Esta tarea consulta /api/salud/vivo
+# cada 10 minutos. Si la API no responde después de varios intentos, la
+# corrida falla y GitHub avisa por mail: sirve también de alerta de caída.
+#
+# Un servicio Free tiene 750 horas por mes, y un mes entero son 744: alcanza
+# para uno solo. Con un plan pago de Render, esta tarea se puede borrar.
+name: Mantener la API despierta
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mantener-api
+  cancel-in-progress: false
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar /api/salud/vivo
+        env:
+          API: ${{ vars.EXPO_PUBLIC_API_URL || 'https://logitrak.onrender.com' }}
+        run: |
+          for intento in 1 2 3 4 5 6; do
+            if curl --silent --show-error --fail --max-time 60 "$API/api/salud/vivo"; then
+              echo
+              echo "La API respondió (intento $intento)."
+              exit 0
+            fi
+            echo "Sin respuesta (intento $intento); reintento en 20 s."
+            sleep 20
+          done
+          echo "::error::La API no respondió en $API/api/salud/vivo"
+          exit 1

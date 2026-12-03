@@ -1,6 +1,7 @@
 import React from "react";
 import { Linking, Text } from "react-native";
 import PaginaLegal, { Parrafo, TituloSeccion } from "../components/legal/PaginaLegal";
+import Boton from "../components/Boton";
 import { useTema } from "../hooks/useTema";
 import { DISENO as D } from "../theme/diseno";
 import {
@@ -11,8 +12,16 @@ import {
   type ClaveDocumento,
 } from "../constants/legal";
 
-/** Términos y condiciones o política de privacidad. */
-export function DocumentoLegal({ documento, alVolver }: { documento: ClaveDocumento; alVolver: () => void }) {
+/** Términos y condiciones, política de privacidad o cómo eliminar la cuenta. */
+export function DocumentoLegal({
+  documento,
+  alVolver,
+  alIniciarSesion,
+}: {
+  documento: ClaveDocumento;
+  alVolver: () => void;
+  alIniciarSesion?: () => void;
+}) {
   const tema = useTema();
   const doc = DOCUMENTOS_LEGALES[documento];
   const enlace = (texto: string, url: string) => (
@@ -34,11 +43,15 @@ export function DocumentoLegal({ documento, alVolver }: { documento: ClaveDocume
           ))}
         </React.Fragment>
       ))}
-      <Parrafo>
-        {documento === "privacidad"
-          ? enlace("Sitio de la Agencia de Acceso a la Información Pública", URL_AAIP)
-          : enlace("Defensa de las y los consumidores. Para reclamos ingrese aquí", URL_RECLAMOS_CONSUMO)}
-      </Parrafo>
+      {documento === "eliminar-cuenta" ? (
+        alIniciarSesion && <Boton texto="Iniciar sesión para eliminarla" onPress={alIniciarSesion} />
+      ) : (
+        <Parrafo>
+          {documento === "privacidad"
+            ? enlace("Sitio de la Agencia de Acceso a la Información Pública", URL_AAIP)
+            : enlace("Defensa de las y los consumidores. Para reclamos ingrese aquí", URL_RECLAMOS_CONSUMO)}
+        </Parrafo>
+      )}
     </PaginaLegal>
   );
 }
@@ -52,7 +65,8 @@ export default function DocumentoLegalScreen({
   navigation: Navegacion;
   route?: { params?: { documento?: string } };
 }) {
-  const documento: ClaveDocumento = route?.params?.documento === "privacidad" ? "privacidad" : "terminos";
+  const pedido = route?.params?.documento;
+  const documento: ClaveDocumento = pedido === "privacidad" || pedido === "eliminar-cuenta" ? pedido : "terminos";
   const volver = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Login"));
   return <DocumentoLegal documento={documento} alVolver={volver} />;
 }

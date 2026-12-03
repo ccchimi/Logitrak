@@ -10,6 +10,7 @@ describe('páginas públicas', () => {
         expect(paginaDeUrl('?pagina=privacidad')).toBe('privacidad');
         expect(paginaDeUrl('?x=1&pagina=Terminos')).toBe('terminos');
         expect(paginaDeUrl('?pagina=arrepentimiento')).toBe('arrepentimiento');
+        expect(paginaDeUrl('?pagina=eliminar-cuenta')).toBe('eliminar-cuenta');
         expect(paginaDeUrl('?pagina=admin')).toBeNull();
         expect(paginaDeUrl('')).toBeNull();
     });

@@ -172,7 +172,14 @@ export default function App() {
         {pagina === "arrepentimiento" ? (
           <Arrepentimiento alVolver={() => abrirPagina(null)} />
         ) : (
-          <DocumentoLegal documento={pagina} alVolver={() => abrirPagina(null)} />
+          <DocumentoLegal
+            documento={pagina}
+            alVolver={() => abrirPagina(null)}
+            alIniciarSesion={() => {
+              abrirPagina(null);
+              irAlLoginReal();
+            }}
+          />
         )}
       </Suspense>
     );

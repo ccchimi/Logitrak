@@ -55,12 +55,19 @@ describe('Botón de arrepentimiento', () => {
 });
 
 describe('Documentos legales', () => {
-    test.each(['terminos', 'privacidad'] as const)('%s muestra todas sus secciones', async (clave) => {
+    test.each(['terminos', 'privacidad', 'eliminar-cuenta'] as const)('%s muestra todas sus secciones', async (clave) => {
         const volver = jest.fn();
         await render(<DocumentoLegal documento={clave} alVolver={volver} />);
         for (const s of DOCUMENTOS_LEGALES[clave].secciones) expect(screen.getByText(s.titulo)).toBeOnTheScreen();
         await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
         expect(volver).toHaveBeenCalled();
+    });
+
+    test('la página para eliminar la cuenta lleva a iniciar sesión', async () => {
+        const iniciar = jest.fn();
+        await render(<DocumentoLegal documento="eliminar-cuenta" alVolver={jest.fn()} alIniciarSesion={iniciar} />);
+        await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión para eliminarla' }));
+        expect(iniciar).toHaveBeenCalled();
     });
 
     test('los términos explican el derecho de arrepentimiento', () => {
