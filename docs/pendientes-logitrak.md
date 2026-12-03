@@ -152,11 +152,12 @@ Otros documentos con pendientes de un tema puntual:
     textos por un asesor legal. También inscribir la base de datos en la
     Agencia de Acceso a la Información Pública y definir la facturación. El
     detalle está en [legal.md](legal.md).
-28. Antes del lanzamiento, revisar el contenido de la portada
-    (`frontend/src/constants/contenidoInicio.ts`): las estadísticas (98 % a
-    tiempo, más de 50.000 paquetes por mes, 40 centros de distribución), los
-    logos de clientes, los testimonios con nombre, los planes con precio
-    (USD 49 por mes, API de integración) y servicios como cadena de frío o
-    comercio exterior son de demostración. Publicados así son publicidad
-    engañosa (Ley 24.240, art. 9). Hay que reemplazarlos por datos reales o
-    sacarlos.
+28. Contenido de la portada (`frontend/src/constants/contenidoInicio.ts`):
+    las estadísticas (98 % a tiempo, más de 50.000 paquetes por mes, 40
+    centros de distribución), los logos de clientes, los testimonios, los
+    planes con precio y servicios como cadena de frío son de demostración.
+    **Decisión del 03/12/2026: se mantienen así**, porque muestran la portada
+    completa en la tesis. Antes de una operación comercial real conviene
+    reemplazarlos por datos reales (publicidad engañosa, Ley 24.240, art. 9).
+    Idea pendiente: que los testimonios y las estadísticas pasen solos, como
+    un carrusel con animación automática.

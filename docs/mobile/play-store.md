@@ -37,7 +37,7 @@ Permisos que declara la app (revisados el 01/12/2026): ubicación precisa y apro
   > ¿Tenés vehículo? Postulate como chofer desde la app: verificamos tu identidad con el DNI y una selfie.
 
 - **Gráficos:** listos en `frontend/assets/tienda/`: `icono-512.png`, `grafico-funciones.png` (1024 × 500) y dos capturas de la portada en `capturas/`. Conviene sumar capturas de la app instalada (Boxy, seguimiento, chat), sacadas del teléfono con el APK de prueba.
-- ⚠️ **Antes de publicar, revisar el contenido de la portada** (`frontend/src/constants/contenidoInicio.ts`): tiene estadísticas, logos de clientes, testimonios y planes con precio que son de demostración. Publicados así son publicidad engañosa (Ley 24.240, art. 9).
+- **Contenido de la portada:** las estadísticas, los logos de clientes, los testimonios y los planes son de demostración y se mantienen para la tesis (pendiente #28). En la revisión de Google puede salir observado.
 - **Categoría:** Mapas y navegación, o Empresa. **Email de contacto:** el mismo que se cargue en `RESPONSABLE` (`frontend/src/constants/legal.ts`).
 
 ## 3. Contenido de la app (vos)

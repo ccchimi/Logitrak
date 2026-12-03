@@ -19,7 +19,7 @@ La versión de los documentos es `VERSION_LEGAL` (hoy `2026-12-15`). Si se cambi
 
 ## Qué falta antes de lanzar
 
-0. **El contenido de la portada** tiene estadísticas, clientes, testimonios y planes de demostración (pendiente #28). Es lo primero que ve un usuario y lo que revisa Google.
+0. **El contenido de la portada** tiene estadísticas, clientes, testimonios y planes de demostración. Se mantiene así para la tesis (pendiente #28); antes de una operación comercial real conviene reemplazarlo.
 
 1. **Completar los datos del responsable** en `RESPONSABLE` (`frontend/src/constants/legal.ts`): razón social, CUIT, domicilio legal y email de contacto. Hoy dicen "[… a completar]" y así se ven en la app.
 2. **Revisión de un asesor legal** de los dos textos. En particular, son decisiones del negocio que el texto toma como propuesta:
