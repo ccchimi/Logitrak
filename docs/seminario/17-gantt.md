@@ -1,6 +1,6 @@
 # 17. Diagrama de Gantt
 
-Cronograma real del proyecto, reconstruido a partir del historial de commits de los dos repositorios: [Logitrak-dev](https://github.com/ccchimi/Logitrak-dev) (desde el 08/06/2026) y [Logitrak](https://github.com/ccchimi/Logitrak) (desde el 15/10/2026). Las barras van del primer al último commit de cada etapa; la última sección es lo que queda hasta el final de la tesis.
+Cronograma real del proyecto, reconstruido a partir del historial de commits de los dos repositorios: Logitrak-dev (privado, desde el 08/06/2026) y [Logitrak](https://github.com/ccchimi/Logitrak) (desde el 15/10/2026). Las barras van del primer al último commit de cada etapa; la última sección es lo que queda hasta el final de la tesis.
 
 ```mermaid
 gantt
