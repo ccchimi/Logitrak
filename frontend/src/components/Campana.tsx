@@ -1,7 +1,7 @@
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import Icono from "./Icono";
 import { avisarCambio, suscribirNoLeidas } from "../services/notificacionesService";
 
@@ -20,7 +20,7 @@ export default function Campana({ onPress, ruta }: { onPress: () => void; ruta: 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      style={tema.estilo(s.boton)}
+      style={({ pressed }) => [s.boton, pressed && { opacity: 0.7 }]}
     >
       <Icono nombre="notifications" size={26} color={tema.color(D.texto)} />
       {cantidad > 0 && (
@@ -33,14 +33,14 @@ export default function Campana({ onPress, ruta }: { onPress: () => void; ruta: 
 }
 
 const s = StyleSheet.create({
-  boton: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  boton: { width: 48, height: 48, borderRadius: RADIOS.boton, alignItems: "center", justifyContent: "center" },
   globo: {
     position: "absolute",
     top: 4,
     right: 2,
     minWidth: 20,
-    height: 20,
-    borderRadius: 10,
+    minHeight: 20,
+    borderRadius: RADIOS.flotante,
     paddingHorizontal: 5,
     backgroundColor: D.amarillo,
     alignItems: "center",

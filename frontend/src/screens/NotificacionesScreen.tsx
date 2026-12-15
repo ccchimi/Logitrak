@@ -1,156 +1,158 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Accion, Estado, s } from "../components/actividad/Elementos";
+import Icono, { type NombreIcono } from "../components/Icono";
+import { useConsultaPantalla, type Navegacion } from "../hooks/useConsultaPantalla";
 import { useTema } from "../hooks/useTema";
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { DISENO as D } from "../theme/diseno";
-import Icono from "../components/Icono";
 import { obtenerUsuarioSesion } from "../services/authService";
 import {
-  destinoDeNotificacion,
-  listarNotificaciones,
-  marcarLeidas,
-  type Notificacion,
+  destinoDeNotificacion, listarNotificaciones, marcarLeidas, suscribirNoLeidas, type Notificacion,
 } from "../services/notificacionesService";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 
-function haceCuanto(fecha: string): string {
-  const seg = Math.max(0, (Date.now() - Date.parse(fecha)) / 1000);
-  if (seg < 60) return "recién";
-  const min = Math.floor(seg / 60);
-  if (min < 60) return `hace ${min} min`;
-  const horas = Math.floor(min / 60);
-  if (horas < 24) return `hace ${horas} h`;
-  return new Date(fecha).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+const iconos: Record<string, NombreIcono> = {
+  "envio.mensaje": "mail", "envio.entregado": "check", "envio.asignado": "truck",
+  "envio.eliminado_sin_pago": "delete", envio: "box", pago: "wallet", cupon: "ticket", oferta: "truck",
+};
+const acciones: Record<string, string> = {
+  ChatEnvio: "Abrir chat", DetalleEnvio: "Ver envío", Cuponera: "Ver cupón", Chofer: "Ver ofertas",
+};
+
+function agrupar(lista: Notificacion[]) {
+  const hoy = new Date();
+  const ayer = new Date(hoy);
+  ayer.setDate(hoy.getDate() - 1);
+  const grupos = new Map<string, Notificacion[]>();
+  for (const aviso of lista) {
+    const fecha = new Date(aviso.creadaEn);
+    let dia = "Hoy";
+    if (fecha.toDateString() === ayer.toDateString()) dia = "Ayer";
+    else if (fecha.toDateString() !== hoy.toDateString()) {
+      dia = fecha.toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
+    }
+    if (!grupos.has(dia)) grupos.set(dia, []);
+    grupos.get(dia)?.push(aviso);
+  }
+  return [...grupos];
 }
 
-export default function NotificacionesScreen({ navigation }: any) {
+export default function NotificacionesScreen({ navigation }: { navigation: Navegacion }) {
   const tema = useTema();
-  const { width } = useWindowDimensions();
-  const desktop = width >= 900;
-  const [lista, setLista] = useState<Notificacion[]>([]);
-  const [noLeidas, setNoLeidas] = useState(0);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(false);
-
-  const cargar = useCallback(async () => {
-    const r = await listarNotificaciones();
-    setCargando(false);
-    if (!r) {
-      setError(true);
-      return;
-    }
-    setError(false);
-    setLista(r.notificaciones);
-    setNoLeidas(r.noLeidas);
-  }, []);
+  const { datos, setDatos, cargar, cargando, error } = useConsultaPantalla(listarNotificaciones, navigation);
+  const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const bloqueo = useRef(false);
+  const ocupado = guardando || cargando;
+  const rol = obtenerUsuarioSesion()?.rol;
 
   useEffect(() => {
-    void cargar();
-    return navigation.addListener("focus", cargar);
-  }, [navigation, cargar]);
+    if (!datos || ocupado) return;
+    return suscribirNoLeidas((n) => {
+      if (!bloqueo.current && n !== datos.noLeidas && navigation.isFocused?.() !== false) void cargar();
+    });
+  }, [datos, ocupado, navigation, cargar]);
 
-  const abrir = async (n: Notificacion) => {
-    if (!n.leidaEn) {
-      setLista((l) => l.map((x) => (x.id === n.id ? { ...x, leidaEn: new Date().toISOString() } : x)));
-      setNoLeidas((c) => Math.max(0, c - 1));
-      void marcarLeidas([n.id]);
+  async function leer(id?: number) {
+    if (bloqueo.current || cargando) return;
+    bloqueo.current = true;
+    setGuardando(true);
+    setFallo(false);
+    try {
+      const ok = await marcarLeidas(id === undefined ? undefined : [id]);
+      if (!ok) {
+        setFallo(true);
+        return;
+      }
+      const ahora = new Date().toISOString();
+      setDatos(actual => actual && ({
+        noLeidas: id === undefined ? 0 : Math.max(0, actual.noLeidas - 1),
+        notificaciones: actual.notificaciones.map(n =>
+          !n.leidaEn && (id === undefined || n.id === id) ? { ...n, leidaEn: ahora } : n),
+      }));
+    } catch {
+      setFallo(true);
+    } finally {
+      bloqueo.current = false;
+      setGuardando(false);
     }
-    const destino = destinoDeNotificacion({ tipo: n.tipo, ...(n.datos ?? {}) }, obtenerUsuarioSesion()?.rol);
-    if (destino.ruta !== "Notificaciones") navigation.navigate(destino.ruta, destino.params);
-  };
+  }
 
-  const marcarTodas = async () => {
-    const ahora = new Date().toISOString();
-    setLista((l) => l.map((x) => ({ ...x, leidaEn: x.leidaEn ?? ahora })));
-    setNoLeidas(0);
-    await marcarLeidas();
-  };
-
-  return (
-    <ScrollView
-      style={tema.estilo([s.root, desktop && { backgroundColor: "#080808" }])}
-      contentContainerStyle={[s.content, !desktop && { padding: 22, paddingBottom: 32 }]}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={() => void cargar()} tintColor={tema.color(D.amarillo)} />}
-    >
-      <View style={tema.estilo(s.cabecera)}>
-        <Text style={tema.estilo(s.contador)}>
-          {noLeidas === 0 ? "Estás al día" : noLeidas === 1 ? "1 sin leer" : `${noLeidas} sin leer`}
-        </Text>
-        {noLeidas > 0 && (
-          <Pressable onPress={() => void marcarTodas()} accessibilityRole="button" style={tema.estilo(s.marcar)}>
-            <Text style={tema.estilo(s.marcarTexto)}>Marcar todas como leídas</Text>
-          </Pressable>
-        )}
-      </View>
-
-      {cargando ? (
-        <ActivityIndicator color={tema.color(D.amarillo)} style={{ marginTop: 30 }} />
-      ) : error ? (
-        <Text style={tema.estilo(s.vacio)}>No pudimos cargar tus notificaciones. Deslizá hacia abajo para reintentar.</Text>
-      ) : lista.length === 0 ? (
-        <View style={tema.estilo(s.vacioCaja)}>
-          <Icono nombre="notifications" size={40} color={tema.color(D.secundario)} />
-          <Text style={tema.estilo(s.vacio)}>
-            Acá vas a ver los avisos de tus envíos: pagos aprobados, choferes asignados y cupones.
+  function tarjeta(n: Notificacion) {
+    const destino = destinoDeNotificacion({ ...n.datos, tipo: n.tipo }, rol);
+    const nueva = !n.leidaEn;
+    const accion = acciones[destino.ruta];
+    function abrir() {
+      if (nueva) void leer(n.id);
+      if (accion) navigation.navigate(destino.ruta, destino.params);
+    }
+    return (
+      <View key={n.id} style={[tema.estilo(s.tarjeta), nueva && { borderColor: tema.colores.acento }]}>
+        <View style={s.fila}>
+          <View style={[est.icono, { backgroundColor: nueva ? D.amarillo : tema.colores.fondo }]}>
+            <Icono nombre={iconos[n.tipo] ?? iconos[n.tipo.split(".")[0]] ?? "notifications"}
+              color={nueva ? D.fondo : tema.colores.secundario} size={21} />
+          </View>
+          <Text style={tema.estilo([s.cuerpo, nueva && est.nueva])}>{nueva ? "Sin leer" : "Leída"}</Text>
+          <Text style={tema.estilo([s.cuerpo, { marginLeft: "auto" }])}>
+            {new Date(n.creadaEn).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
           </Text>
         </View>
-      ) : (
-        lista.map((n) => {
-          const nueva = !n.leidaEn;
-          return (
-            <Pressable
-              key={n.id}
-              onPress={() => void abrir(n)}
-              accessibilityRole="button"
-              accessibilityLabel={`${nueva ? "Sin leer. " : ""}${n.titulo}. ${n.cuerpo}`}
-              style={tema.estilo([s.tarjeta, nueva && s.tarjetaNueva])}
-            >
-              <View style={tema.estilo([s.punto, { backgroundColor: nueva ? D.amarillo : "transparent" }])} />
-              <View style={tema.estilo({ flex: 1 })}>
-                <View style={tema.estilo(s.fila)}>
-                  <Text style={tema.estilo([s.titulo, !nueva && { color: D.secundario }])}>{n.titulo}</Text>
-                  <Text style={tema.estilo(s.fecha)}>{haceCuanto(n.creadaEn)}</Text>
-                </View>
-                <Text style={tema.estilo(s.cuerpo)}>{n.cuerpo}</Text>
-              </View>
-            </Pressable>
-          );
-        })
-      )}
+        <Pressable accessible={false} focusable={false} disabled={ocupado || (!nueva && !accion)}
+          onPress={abrir} style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.75 : 1 })}>
+          <Text style={tema.estilo([s.titulo, !nueva && { fontFamily: D.medio }])}>{n.titulo}</Text>
+          <Text style={tema.estilo(s.cuerpo)}>{n.cuerpo}</Text>
+        </Pressable>
+        {(accion || nueva) && (
+          <View style={s.fila}>
+            {accion && <Accion texto={accion} etiqueta={accion + ". " + n.titulo} disabled={ocupado}
+              accion={abrir} />}
+            {n.tipo === "cupon.acreditado" && n.datos?.envioCodigo && (
+              <Accion texto="Ver envío" disabled={ocupado} accion={() => {
+                if (nueva) void leer(n.id);
+                navigation.navigate("DetalleEnvio", { codigo: n.datos?.envioCodigo });
+              }} />
+            )}
+            {nueva && <Accion texto="Marcar como leída" etiqueta={"Marcar como leída. " + n.titulo}
+              accion={() => void leer(n.id)} disabled={ocupado} />}
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: tema.colores.fondo }}
+      contentContainerStyle={[s.contenido, { maxWidth: 820 }]}
+      refreshControl={<RefreshControl refreshing={cargando && !!datos} enabled={!guardando}
+        onRefresh={() => { if (!bloqueo.current) void cargar(); }} tintColor={tema.colores.acento} />}>
+      {error && <Estado titulo="No pudimos cargar los avisos" detalle="Revisá tu conexión y volvé a intentar."
+        accion={{ texto: "Reintentar", accion: cargar }} />}
+      {!error && !datos && <Estado titulo="Cargando notificaciones…" cargando />}
+      {datos && <>
+          <View style={s.fila}>
+            <Text accessibilityLiveRegion="polite" style={tema.estilo([s.titulo, { marginRight: "auto" }])}>
+              {datos.noLeidas ? datos.noLeidas + " sin leer" : "Estás al día"}
+            </Text>
+            {!!datos.noLeidas && <Accion texto="Marcar todas como leídas" accion={() => void leer()} disabled={ocupado} />}
+            <Accion texto="Actualizar" accion={cargar} disabled={ocupado} />
+          </View>
+          {fallo && <Text accessibilityRole="alert" style={[s.cuerpo, { color: tema.colores.error }]}>
+            No se pudo guardar la lectura. Volvé a intentarlo.
+          </Text>}
+          {!datos.notificaciones.length && <Estado icono="notifications" titulo="Todavía no tenés avisos"
+            detalle="Acá vas a encontrar novedades sobre tus envíos, pagos y cupones." />}
+          {agrupar(datos.notificaciones).map(([dia, avisos]) => (
+            <View key={dia} style={{ gap: 12 }}>
+              <Text accessibilityRole="header" style={tema.estilo(s.titulo)}>{dia}</Text>
+              {avisos.map(tarjeta)}
+            </View>
+          ))}
+        </>}
     </ScrollView>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: D.fondo },
-  content: { padding: 20, paddingRight: 48, paddingBottom: 80, maxWidth: 900, width: "100%" },
-  cabecera: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18, gap: 12, flexWrap: "wrap" },
-  contador: { fontFamily: D.titulo, fontSize: 16, color: D.texto },
-  marcar: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  marcarTexto: { fontFamily: D.medio, fontSize: 13, color: D.amarillo },
-  tarjeta: {
-    flexDirection: "row",
-    gap: 12,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: D.borde,
-    backgroundColor: D.superficie,
-    marginBottom: 12,
-  },
-  tarjetaNueva: { borderColor: D.amarillo, backgroundColor: "#2F2E1F" },
-  punto: { width: 10, height: 10, borderRadius: 5, marginTop: 7 },
-  fila: { flexDirection: "row", justifyContent: "space-between", gap: 10, alignItems: "baseline" },
-  titulo: { fontFamily: D.titulo, fontSize: 15, color: D.texto, flexShrink: 1 },
-  fecha: { fontFamily: D.cuerpo, fontSize: 12, color: D.secundario },
-  cuerpo: { fontFamily: D.cuerpo, fontSize: 14, lineHeight: 20, color: "#E6ECE8", marginTop: 4 },
-  vacioCaja: { alignItems: "center", gap: 12, marginTop: 40, paddingHorizontal: 20 },
-  vacio: { fontFamily: D.cuerpo, fontSize: 14, color: D.secundario, textAlign: "center", lineHeight: 20 },
+const est = StyleSheet.create({
+  icono: { width: 36, height: 36, borderRadius: RADIOS.contenedor, alignItems: "center", justifyContent: "center" },
+  nueva: { fontFamily: D.titulo, color: D.amarillo },
 });
