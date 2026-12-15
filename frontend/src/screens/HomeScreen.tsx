@@ -1,5 +1,5 @@
 import { useTema } from "../hooks/useTema";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { obtenerPanelEnvios, Viaje } from "../services/viajesService";
+import { filtros, puedePagar, type Filtro } from "../services/viajesService";
 import { obtenerUsuarioSesion } from "../services/authService";
 import {
   BannerBoxy,
@@ -17,221 +17,30 @@ import {
 } from "../components/PanelCanva";
 import CargaLista from "../components/CargaLista";
 import Icono from "../components/Icono";
-import { DISENO as D } from "../theme/diseno";
-import { formatearARS } from "../helpers/formato";
+import { DISENO as D, RADIOS } from "../theme/diseno";
+import { useViajes } from "../hooks/useViajes";
+import TarjetaViaje from "../components/TarjetaViaje";
+import Boton from "../components/Boton";
 import { puede } from "../services/permisos";
 
-export default function HomeScreen({ navigation }: any) {
+interface Props {
+  navigation: {
+    navigate: (ruta: "Pago" | "Perfil" | "SolicitudEnvio" | "Historial" | "DetalleEnvio" | "Seguimiento",
+      parametros?: Record<string, unknown>) => void;
+  };
+}
+
+export default function HomeScreen({ navigation }: Props) {
   const tema = useTema();
   const usuario = obtenerUsuarioSesion();
   const { width } = useWindowDimensions();
   const desktop = width >= 900;
-  const [viajes, setViajes] = useState<Viaje[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [busqueda, setBusqueda] = useState("");
-  const [filtro, setFiltro] = useState("Todos");
-  const [desc, setDesc] = useState(true);
-  const [esperando, setEsperando] = useState(0);
-  const [error, setError] = useState("");
-  const cargar = useCallback(async () => {
-    try {
-      const d = await obtenerPanelEnvios({
-        verPendientes: puede("envios.ver_todos"),
-      });
-      setViajes(d.viajes);
-      setEsperando(d.buscandoChofer);
-      setError("");
-    } catch {
-      setError("No pudimos cargar los envíos. Volvé a intentar.");
-    } finally {
-      setCargando(false);
-    }
-  }, [usuario?.rol]);
-  useEffect(() => {
-    void cargar();
-    return navigation.addListener("focus", cargar);
-  }, [navigation, cargar]);
-  useEffect(() => {
-    if (!esperando) return;
-    const id = setInterval(cargar, 15000);
-    return () => clearInterval(id);
-  }, [esperando, cargar]);
-  const visibles = useMemo(() => {
-    const q = busqueda.toLocaleLowerCase();
-    let a = viajes.filter(
-      (v) =>
-        (filtro === "Todos" || v.estado === filtro) &&
-        `${v.codigo} ${v.destino} ${v.chofer}`.toLocaleLowerCase().includes(q),
-    );
-    return desc ? a : [...a].reverse();
-  }, [viajes, filtro, busqueda, desc]);
-  const filtros = ["Todos", "En Viaje", "Pendiente", "Entregado"];
-  const lista = (
-    <View style={tema.estilo({ flex: 1, minWidth: 0 })}>
-      <BuscadorCanva
-        value={busqueda}
-        onChange={setBusqueda}
-        filtroLabel="Mostrar todos los envíos"
-        onFilter={() => setFiltro("Todos")}
-      />
-      <View
-        accessibilityRole="tablist"
-        accessibilityLabel="Filtrar envíos por estado"
-        style={tema.estilo(s.filters)}
-      >
-        {filtros.map((f) => (
-          <Pressable
-            key={f}
-            accessibilityRole="tab"
-            aria-selected={filtro === f}
-            accessibilityState={{ selected: filtro === f }}
-            onPress={() => setFiltro(f)}
-            style={tema.estilo([s.chip, filtro === f && s.selectedChip])}
-          >
-            <Text style={tema.estilo([s.chipText, filtro === f && { color: D.amarillo }])}>
-              {f}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={tema.estilo([s.listHeader, width < 1200 && { flexWrap: "wrap" }])}>
-        <Text style={tema.estilo(s.listTitle)}>
-          Envíos{filtro !== "Todos" ? ` · ${filtro}` : ""}
-        </Text>
-        <Pressable
-          accessibilityLabel="Cambiar orden de envíos"
-          onPress={() => setDesc(!desc)}
-        >
-          <Text style={tema.estilo(s.sort)}>
-            Ordenados{" "}
-            <Text style={tema.estilo({ color: "#FFF" })}>
-              {" "}
-              {desc ? "Reciente" : "Antiguo"} ▼
-            </Text>
-          </Text>
-        </Pressable>
-      </View>
-      {cargando ? (
-        <CargaLista />
-      ) : error ? (
-        <Pressable onPress={cargar}>
-          <Text style={tema.estilo(s.empty)}>{error}</Text>
-        </Pressable>
-      ) : visibles.length === 0 ? (
-        <View style={tema.estilo(s.emptyCard)}>
-          <Icono nombre="box" color={tema.color(D.amarillo)} size={32} />
-          <Text style={tema.estilo(s.rowTitle)}>
-            {busqueda || filtro !== "Todos"
-              ? "No encontramos envíos"
-              : "Tus envíos empiezan acá"}
-          </Text>
-          <Text style={tema.estilo(s.empty)}>
-            {busqueda || filtro !== "Todos"
-              ? "Probá con otro destino o cambiá los filtros."
-              : "Cotizá tu primer envío con Boxy y seguí cada etapa desde tu panel."}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            style={tema.estilo(s.history)}
-            onPress={() =>
-              busqueda || filtro !== "Todos"
-                ? (setBusqueda(""), setFiltro("Todos"))
-                : navigation.navigate("SolicitudEnvio")
-            }
-          >
-            <Text style={tema.estilo(s.link)}>
-              {busqueda || filtro !== "Todos"
-                ? "Limpiar búsqueda y filtros"
-                : "Cotizar un envío"}
-            </Text>
-          </Pressable>
-        </View>
-      ) : (
-        visibles.map((v) => (
-          <View key={v.id} style={tema.estilo([s.row, width < 1200 && s.compactRow])}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Ver envío ${v.codigo}`}
-              onPress={() =>
-                navigation.navigate("DetalleEnvio", { codigo: v.codigo })
-              }
-              style={tema.estilo([s.rowMain, { minHeight: 44 }])}
-            >
-              <View style={tema.estilo(s.rowIcon)}>
-                <Icono
-                  nombre={v.vehiculo?.includes("Moto") ? "truck" : "box"}
-                  size={23}
-                />
-              </View>
-              <View style={tema.estilo(s.info)}>
-                <Text numberOfLines={width < 1200 ? 2 : 1} style={tema.estilo(s.rowTitle)}>
-                  {v.destino}
-                </Text>
-                <Text style={tema.estilo(s.date)}>{v.codigo}</Text>
-              </View>
-            </Pressable>
-            <View
-              style={tema.estilo([
-                s.rowMeta,
-                width < 1200 && {
-                  width: "100%",
-                  paddingLeft: 49,
-                  justifyContent: "space-between",
-                },
-              ])}
-            >
-              <Text style={tema.estilo(s.amount)}>{formatearARS(v.precio)}</Text>
-              <Pressable
-                accessibilityRole="button"
-                style={tema.estilo({ minHeight: 44, justifyContent: "center" })}
-                accessibilityLabel={`Ver seguimiento ${v.codigo}`}
-                onPress={() =>
-                  navigation.navigate("Seguimiento", {
-                    envioCodigo: v.codigo,
-                    referencia: v.codigo,
-                  })
-                }
-              >
-                <Text
-                  style={tema.estilo([
-                    s.state,
-
-                    {
-                      color:
-                        v.estado === "Entregado"
-                          ? "#74C83E"
-                          : v.estado === "Pendiente"
-                            ? "#E8D342"
-                            : "#F3D415",
-                    },
-                  ])}
-                >
-                  {v.estado}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        ))
-      )}
-      {esperando > 0 && (
-        <Text style={tema.estilo(s.empty)}>
-          Buscando chofer para {esperando} envío(s). Se actualiza
-          automáticamente.
-        </Text>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => navigation.navigate("Historial")}
-        style={tema.estilo(s.history)}
-      >
-        <Text style={tema.estilo(s.link)}>Ver historial completo</Text>
-      </Pressable>
-    </View>
-  );
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       showsVerticalScrollIndicator={false}
-      style={tema.estilo([s.root, desktop && { backgroundColor: "#080808" }])}
+      style={tema.estilo(s.root)}
       contentContainerStyle={[
         s.content,
         !desktop && s.mobileContent,
@@ -252,14 +61,85 @@ export default function HomeScreen({ navigation }: any) {
         >
           <NoticiasCanva />
         </View>
-        {lista}
+        <ListaEnvios navigation={navigation} />
       </View>
-      {puede("envios.ver_todos") && (
+    </ScrollView>
+  );
+}
+
+function ListaEnvios({ navigation }: Props) {
+  const tema = useTema();
+  const usuario = obtenerUsuarioSesion();
+  const { width } = useWindowDimensions();
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("Todos");
+  const [desc, setDesc] = useState(true);
+  const panel = useViajes(usuario?.id, filtro, busqueda, desc);
+  const { viajes, cargando, error, aviso, verificando, pagar } = panel;
+  const filtrando = !!busqueda.trim() || filtro !== "Todos";
+  const limpiar = () => { setBusqueda(""); setFiltro("Todos"); };
+  return (
+    <View style={tema.estilo({ flex: width >= 1200 ? 1 : undefined, minWidth: 0 })}>
+      <BuscadorCanva
+        value={busqueda}
+        onChange={setBusqueda}
+        filtroLabel="Limpiar búsqueda y filtros"
+        onFilter={limpiar}
+      />
+      <Text style={tema.estilo(s.hint)}>Buscá por código, origen, destino o chofer.</Text>
+      <Filtros filtro={filtro} setFiltro={setFiltro} />
+      <View style={tema.estilo([s.listHeader, { flexWrap: "wrap", alignItems: "center" }])}>
+        <Text style={tema.estilo(s.listTitle)}>
+          Envíos{filtro !== "Todos" ? ` · ${filtro}` : ""}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          style={s.history}
+          onPress={() => setDesc(!desc)}
+        >
+          <Text style={tema.estilo(s.link)}>{desc ? "Más recientes ↓" : "Más antiguos ↑"}</Text>
+        </Pressable>
+      </View>
+      {aviso ? <Text accessibilityRole="alert" style={tema.estilo(s.empty)}>{aviso}</Text> : null}
+      {viajes.map(v => {
+        const { codigo } = v.envio;
+        const seguimiento = ["Buscando chofer", "Chofer asignado", "En viaje", "Entregado"].includes(v.estado);
+        return (
+          <TarjetaViaje key={codigo} viaje={v}
+            onPress={() => navigation.navigate("DetalleEnvio", { codigo })}
+            onVerMapa={seguimiento ? () => navigation.navigate("Seguimiento", {
+              envioCodigo: codigo, referencia: codigo,
+            }) : undefined}
+            verificando={verificando === codigo}
+            bloqueado={!!verificando || cargando}
+            onPagar={puedePagar(v, usuario?.id) ? () => void pagar(codigo, e =>
+              navigation.navigate("Pago", {
+                envioCodigo: codigo, monto: e.precio, moneda: e.moneda,
+                seguimiento: {
+                  envioCodigo: codigo, referencia: codigo, origen: e.origen, destino: e.destino,
+                  producto: e.descripcionCarga, vehiculo: e.vehiculoNombre, precio: e.precio,
+                },
+              })) : undefined}
+          />
+        );
+      })}
+      <PieLista panel={panel} filtrando={filtrando} limpiar={limpiar} navigation={navigation} />
+      {viajes.some(v => v.estado === "Buscando chofer") && !error && (
+        <Text style={tema.estilo(s.hint)}>La búsqueda de chofer se actualiza automáticamente.</Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => navigation.navigate("Historial")}
+        style={tema.estilo(s.history)}
+      >
+        <Text style={tema.estilo(s.link)}>Ver historial completo</Text>
+      </Pressable>
+      {puede("envios.ver_todos") && !cargando && !error && (
         <View style={tema.estilo(s.metrics)}>
-          <Text style={tema.estilo(s.rowTitle)}>Resumen de operaciones</Text>
+          <Text style={tema.estilo(s.rowTitle)}>Resumen de envíos visibles</Text>
           <Text style={tema.estilo(s.empty)}>
             {viajes.length} envíos ·{" "}
-            {viajes.filter((v) => v.estado === "En Viaje").length} en viaje ·{" "}
+            {viajes.filter((v) => v.estado === "En viaje").length} en viaje ·{" "}
             {viajes.filter((v) => v.estado === "Entregado").length} entregados
           </Text>
           <Pressable onPress={() => navigation.navigate("Perfil")}>
@@ -267,42 +147,107 @@ export default function HomeScreen({ navigation }: any) {
           </Pressable>
         </View>
       )}
-    </ScrollView>
+    </View>
   );
 }
+
+function Filtros({ filtro, setFiltro }: { filtro: Filtro; setFiltro: (f: Filtro) => void }) {
+  const tema = useTema();
+  return (
+    <View
+      accessibilityLabel="Filtrar envíos por estado"
+      style={tema.estilo(s.filters)}
+    >
+      {filtros.map((f) => (
+        <Pressable
+          key={f}
+          accessibilityRole="button"
+          aria-pressed={filtro === f}
+          accessibilityState={{ selected: filtro === f }}
+          onPress={() => setFiltro(f)}
+          style={({ pressed }) => [
+            tema.estilo(s.chip),
+            filtro === f && { borderColor: tema.colores.acento, backgroundColor: tema.claro ? "#FFF6CA" : D.seleccion },
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          <Text style={tema.estilo([s.chipText, filtro === f && { color: D.amarillo }])}>
+            {f}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function PieLista({ panel, filtrando, limpiar, navigation }: Props & {
+  panel: ReturnType<typeof useViajes>;
+  filtrando: boolean;
+  limpiar: () => void;
+}) {
+  const tema = useTema();
+  const { cargando, error, reintentar, verificando, mas, cargarMas, viajes, aviso } = panel;
+  if (cargando) return <CargaLista />;
+  if (error) return (
+    <View>
+      <Text accessibilityRole="alert" style={tema.estilo(s.empty)}>{error}</Text>
+      <Boton texto="Reintentar" onPress={reintentar} disabled={!!verificando} />
+    </View>
+  );
+  if (mas) return <Boton texto="Cargar más envíos" secundario onPress={cargarMas} disabled={!!verificando} />;
+  if (viajes.length || aviso) return null;
+  return (
+    <View style={tema.estilo(s.emptyCard)}>
+      <Icono nombre="box" color={tema.color(D.amarillo)} size={32} />
+      <Text style={tema.estilo(s.rowTitle)}>
+        {filtrando
+          ? "No encontramos envíos"
+          : "Tus envíos empiezan acá"}
+      </Text>
+      <Text style={tema.estilo(s.empty)}>
+        {filtrando
+          ? "Probá con otro destino o cambiá los filtros."
+          : "Cotizá tu primer envío con Boxy y seguí cada etapa desde tu panel."}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        style={tema.estilo(s.history)}
+        onPress={() =>
+          filtrando
+            ? limpiar()
+            : navigation.navigate("SolicitudEnvio")
+        }
+      >
+        <Text style={tema.estilo(s.link)}>
+          {filtrando
+            ? "Limpiar búsqueda y filtros"
+            : "Cotizar un envío"}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 },
   chip: {
+    maxWidth: "100%",
     minHeight: 44,
     paddingHorizontal: 12,
     justifyContent: "center",
-    borderRadius: 22,
+    borderRadius: RADIOS.navegacion,
     borderWidth: 1,
     borderColor: "#647166",
   },
-  selectedChip: { backgroundColor: "#373F28", borderColor: D.amarillo },
-  chipText: { fontFamily: D.medio, color: "#C3CFC7", fontSize: 12 },
-  rowMain: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-  },
-  rowMeta: { flexDirection: "row", alignItems: "center", gap: 16 },
-  compactRow: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    paddingVertical: 16,
-    gap: 12,
-  },
+  chipText: { fontFamily: D.medio, color: D.secundario, fontSize: 13, flexShrink: 1 },
+  hint: { fontFamily: D.cuerpo, fontSize: 13, color: D.secundario, marginBottom: 12 },
   emptyCard: {
     padding: 24,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: D.borde,
     gap: 12,
-    backgroundColor: "#252E28",
+    backgroundColor: "#292929",
   },
   root: { flex: 1, backgroundColor: D.fondo },
   content: { padding: 20, paddingRight: 46, paddingBottom: 60 },
@@ -315,28 +260,7 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   listTitle: { color: "#FFF", fontFamily: D.titulo, fontSize: 14 },
-  sort: { fontFamily: D.cuerpo, color: "#888", fontSize: 13 },
-  row: {
-    minHeight: 66,
-    borderBottomWidth: 1,
-    borderColor: "#343837",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-  },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 5,
-    backgroundColor: "#424645",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  info: { flex: 1, minWidth: 0 },
   rowTitle: { color: "#FFF", fontFamily: D.medio, fontSize: 13 },
-  date: { fontFamily: D.cuerpo, color: "#B8C3BC", fontSize: 12, marginTop: 3 },
-  amount: { fontFamily: D.medio, color: "#FFF", fontSize: 12 },
-  state: { fontFamily: D.medio, fontSize: 11 },
   empty: {
     fontFamily: D.cuerpo,
     color: D.secundario,
@@ -344,11 +268,11 @@ const s = StyleSheet.create({
     paddingVertical: 20,
   },
   history: { paddingVertical: 16 },
-  link: { fontFamily: D.cuerpo, fontSize: 12, color: D.amarillo },
+  link: { fontFamily: D.cuerpo, fontSize: 14, color: D.amarillo },
   metrics: {
     padding: 22,
     marginTop: 26,
     backgroundColor: D.superficie,
-    borderRadius: 8,
+    borderRadius: RADIOS.tarjeta,
   },
 });

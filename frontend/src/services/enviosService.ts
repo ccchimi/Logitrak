@@ -105,15 +105,15 @@ export interface PaginaEnvios {
 /** Una página del listado, del más nuevo al más viejo. */
 export async function listarPaginaEnvios(
     { estado, limite = 20, cursor, q }: { estado?: EstadoEnvio; limite?: number; cursor?: string | null; q?: string } = {}
-): Promise<{ exito: true; pagina: PaginaEnvios } | { exito: false; error: string }> {
+): Promise<{ exito: true; pagina: PaginaEnvios } | { exito: false; sinConexion?: boolean; error: string }> {
     const params = new URLSearchParams({ limite: String(limite) });
     if (estado) params.set('estado', estado);
     if (cursor) params.set('cursor', cursor);
     if (q?.trim()) params.set('q', q.trim());
-    const r = (await llamarApi<{ exito: true; envios: Envio[]; siguiente: string | null }>(`/api/envios?${params}`, {
+    const r = await llamarApi<{ exito: true; envios: Envio[]; siguiente: string | null }>(`/api/envios?${params}`, {
         conAuth: true,
-    })) as any;
-    if (!r.exito) return { exito: false, error: r.error || 'No se pudieron cargar los envíos.' };
+    });
+    if (!r.exito) return { ...r, error: r.error || 'No se pudieron cargar los envíos.' };
     return { exito: true, pagina: { envios: r.envios, siguiente: r.siguiente ?? null } };
 }
 
@@ -128,7 +128,7 @@ export interface ResumenEnvios {
 
 export async function obtenerResumenEnvios(estado?: EstadoEnvio): Promise<ResumenEnvios | null> {
     const qs = estado ? `?estado=${encodeURIComponent(estado)}` : '';
-    const r = (await llamarApi<{ exito: true; resumen: ResumenEnvios }>(`/api/envios/resumen${qs}`, { conAuth: true })) as any;
+    const r = await llamarApi<{ exito: true; resumen: ResumenEnvios }>(`/api/envios/resumen${qs}`, { conAuth: true });
     return r.exito ? r.resumen : null;
 }
 
@@ -208,10 +208,10 @@ export async function obtenerEnvio(codigo: string): Promise<DetalleEnvio | null>
 export type ResultadoValoracion = { exito: true; valoracion: Valoracion } | { exito: false; error: string };
 
 export async function valorarEnvio(codigo: string, puntaje: number, comentario?: string): Promise<ResultadoValoracion> {
-    const r = (await llamarApi<{ exito: true; valoracion: Valoracion }>(
+    const r = await llamarApi<{ exito: true; valoracion: Valoracion }>(
         `/api/envios/${encodeURIComponent(codigo)}/valoracion`,
         { metodo: 'POST', conAuth: true, cuerpo: { puntaje, ...(comentario ? { comentario } : {}) } }
-    )) as any;
+    );
     if (r.exito) return { exito: true, valoracion: r.valoracion };
     return { exito: false, error: r.error || 'No se pudo guardar la calificación.' };
 }
@@ -222,35 +222,35 @@ export async function archivarEnvio(
     codigo: string,
     opciones: { motivo?: string; reembolsar?: boolean } = {}
 ): Promise<ResultadoAccionAdmin> {
-    const r = (await llamarApi<{ exito: boolean; mensaje: string }>(
+    const r = await llamarApi<{ exito: boolean; mensaje: string }>(
         `/api/envios/${encodeURIComponent(codigo)}/archivar`,
         { metodo: 'POST', cuerpo: opciones, conAuth: true }
-    )) as any;
+    );
     return {
         exito: Boolean(r.exito),
-        mensaje: r.mensaje || r.error || 'No se pudo archivar el envío.',
+        mensaje: ('mensaje' in r && r.mensaje) || ('error' in r && r.error) || 'No se pudo archivar el envío.',
     };
 }
 
 export async function reembolsarEnvio(codigo: string): Promise<ResultadoAccionAdmin> {
-    const r = (await llamarApi<{ exito: boolean; mensaje: string }>(
+    const r = await llamarApi<{ exito: boolean; mensaje: string }>(
         `/api/envios/${encodeURIComponent(codigo)}/reembolsar`,
         { metodo: 'POST', conAuth: true }
-    )) as any;
+    );
     return {
         exito: Boolean(r.exito),
-        mensaje: r.mensaje || r.error || 'No se pudo emitir la devolución.',
+        mensaje: ('mensaje' in r && r.mensaje) || ('error' in r && r.error) || 'No se pudo emitir la devolución.',
     };
 }
 
 export async function cancelarEnvio(codigo: string): Promise<ResultadoAccionAdmin> {
-    const r = (await llamarApi<{ exito: boolean; mensaje: string }>(
+    const r = await llamarApi<{ exito: boolean; mensaje: string }>(
         `/api/envios/${encodeURIComponent(codigo)}/cancelar`,
         { metodo: 'POST', conAuth: true }
-    )) as any;
+    );
     return {
         exito: Boolean(r.exito),
-        mensaje: r.mensaje || r.error || 'No se pudo cancelar el envío.',
+        mensaje: ('mensaje' in r && r.mensaje) || ('error' in r && r.error) || 'No se pudo cancelar el envío.',
     };
 }
 
@@ -287,10 +287,10 @@ export type ResultadoComprobante =
 
 /** RF14: comprobante del envío en PDF (lo devuelve en base64 para guardarlo). */
 export async function obtenerComprobante(codigo: string): Promise<ResultadoComprobante> {
-    const r = (await llamarApi<{ exito: true; archivo: string; pdfBase64: string }>(
+    const r = await llamarApi<{ exito: true; archivo: string; pdfBase64: string }>(
         `/api/envios/${encodeURIComponent(codigo)}/comprobante`,
         { conAuth: true, encabezados: { Accept: 'application/json' } }
-    )) as any;
+    );
     if (r.exito) return { exito: true, archivo: r.archivo, pdfBase64: r.pdfBase64 };
     return { exito: false, error: r.error || 'No se pudo generar el comprobante.' };
 }

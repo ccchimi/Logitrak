@@ -1,314 +1,90 @@
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useTema } from "../hooks/useTema";
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Viaje } from '../services/viajesService';
+import { fechaLarga } from "../helpers/detalleEnvio";
+import { impago, type Viaje } from "../services/viajesService";
+import { DISENO as D, RADIOS } from "../theme/diseno";
+import Transicion from "./Transicion";
+import Boton from "./Boton";
+import Icono from "./Icono";
 
 interface TarjetaProps {
-    viaje: Viaje;
-    onPress?: () => void;
-    onVerMapa?: () => void;
+  viaje: Viaje;
+  onPress: () => void;
+  onVerMapa?: () => void;
+  onPagar?: () => void;
+  verificando: boolean;
+  bloqueado: boolean;
 }
 
-export default function TarjetaViaje({ viaje, onPress, onVerMapa }: TarjetaProps) {
-  const tema = useTema();
-    const obtenerColorEstado = (estado: string) => {
-        switch (estado) {
-            case 'En Viaje':
-                return '#2563EB';
-            case 'Pendiente':
-                return '#F59E0B';
-            case 'Entregado':
-                return '#10B981';
-            default:
-                return '#6B7280';
-        }
-    };
+function tonoEstado(estado: Viaje["estado"]) {
+  if (estado === "Entregado") return "exito";
+  if (estado === "Cancelado" || estado === "Pago rechazado") return "error";
+  if (estado === "Reembolsado" || estado === "Estado no disponible") return "secundario";
+  return "acento";
+}
 
-    const contenido = (
-        <View style={tema.estilo(styles.card)}>
-            <View style={tema.estilo(styles.header)}>
-                <View style={tema.estilo(styles.headerTopRow)}>
-                    <Text style={tema.estilo(styles.label)}>Código de seguimiento</Text>
+function plazoOferta(estado: Viaje["estado"], fecha: string | null) {
+  return estado === "Buscando chofer" ? fecha : null;
+}
 
-                    <View
-                        style={tema.estilo([
-                            styles.estadoBadge,
-                            { backgroundColor: `${obtenerColorEstado(viaje.estado)}22` },
-                        ])}
-                    >
-                        <View
-                            style={tema.estilo([
-                                styles.estadoDot,
-                                { backgroundColor: obtenerColorEstado(viaje.estado) },
-                            ])}
-                        />
-                        <Text
-                            style={tema.estilo([
-                                styles.estadoTexto,
-                                { color: obtenerColorEstado(viaje.estado) },
-                            ])}
-                        >
-                            {viaje.estado}
-                        </Text>
-                    </View>
-                </View>
-
-                <Text style={tema.estilo(styles.codigo)}>{viaje.codigo}</Text>
-            </View>
-
-            <View style={tema.estilo(styles.rutaContainer)}>
-                <View style={tema.estilo(styles.iconBox)}>
-                    <Text style={tema.estilo(styles.icon)}>{viaje.codigo.slice(-3)}</Text>
-                </View>
-
-                <View style={tema.estilo(styles.rutaInfo)}>
-                    <Text style={tema.estilo(styles.rutaLabel)}>Ruta</Text>
-                    <Text style={tema.estilo(styles.destino)}>{viaje.destino}</Text>
-                </View>
-            </View>
-
-            <View style={tema.estilo(styles.spacer)} />
-
-            <View style={tema.estilo(styles.footer)}>
-                <View style={tema.estilo(styles.choferBox)}>
-                    <Text style={tema.estilo(styles.footerLabel)}>Chofer</Text>
-                    <Text style={tema.estilo(styles.footerText)}>
-                        {viaje.chofer}
-                        {viaje.vehiculo ? ` · ${viaje.vehiculo}` : ''}
-                    </Text>
-                </View>
-
-                {viaje.fecha ? (
-                    <View style={tema.estilo(styles.fechaBox)}>
-                        <Text style={tema.estilo(styles.footerLabel)}>Fecha</Text>
-                        <Text style={tema.estilo(styles.footerText)}>{viaje.fecha}</Text>
-                    </View>
-                ) : null}
-            </View>
-
-            {onPress ? (
-                <View style={tema.estilo(styles.verMapaRow)}>
-                    <Text style={tema.estilo(styles.verMapaText)}>Ver detalle del envío</Text>
-                    <Text style={tema.estilo(styles.verMapaArrow)}>→</Text>
-                </View>
-            ) : null}
-
-            {onVerMapa ? (
-                <TouchableOpacity
-                    style={tema.estilo(styles.verMapaSecundario)}
-                    onPress={onVerMapa}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ver el envío ${viaje.codigo} en el mapa`}
-                >
-                    <Text style={tema.estilo(styles.verMapaSecundarioTexto)}>Seguir en el mapa</Text>
-                </TouchableOpacity>
-            ) : null}
+export default function TarjetaViaje({
+  viaje: { envio: e, estado }, onPress, onVerMapa, onPagar, verificando, bloqueado,
+}: TarjetaProps) {
+  const { colores, estilo } = useTema();
+  const color = colores[tonoEstado(estado)];
+  const plazo = impago(e) ? e.pagoVenceEn : plazoOferta(estado, e.ofertaVenceEn);
+  const accion = estado === "Pago rechazado" ? "Reintentar pago" : "Retomar pago";
+  const chofer = e.choferNombre || e.choferCodigo || (e.choferId != null ? "Nombre no disponible" : "Sin asignar");
+  return (
+    <Transicion cambio={estado} style={s.card}>
+      <View style={s.row}>
+        <Text selectable style={estilo(s.title)}>{e.codigo}</Text>
+        <Text style={[s.title, { color }]}>{estado}</Text>
+      </View>
+      <View style={s.route}>
+        <Icono nombre={e.vehiculoNombre?.includes("Moto") ? "truck" : "box"} color={colores.acento} size={22} />
+        <View style={{ flex: 1, gap: 5 }}>
+          <Text style={estilo(s.text)}>Desde <Text style={estilo(s.title)}>{e.origen}</Text></Text>
+          <Text style={estilo(s.text)}>Hasta <Text style={estilo(s.title)}>{e.destino}</Text></Text>
         </View>
-    );
-
-    if (!onPress) return contenido;
-
-    return (
-        <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={onPress}
-            style={tema.estilo(styles.pressable)}
-            accessibilityRole="button"
-            accessibilityLabel={`Ver el seguimiento del envío ${viaje.codigo} en el mapa`}
-        >
-            {contenido}
-        </TouchableOpacity>
-    );
+      </View>
+      <View style={s.row}>
+        <Text style={estilo(s.text)}>Chofer · {chofer}</Text>
+        <Text style={estilo(s.title)}>
+          {Number.isFinite(e.precio) ? e.precio.toLocaleString("es-AR", { minimumFractionDigits: 2 }) + " " + e.moneda : "—"}
+        </Text>
+      </View>
+      {plazo && Number.isFinite(Date.parse(plazo)) && (
+        <Text style={estilo(s.text)}>
+          {impago(e) ? "Plazo de pago" : "Oferta hasta"} · {fechaLarga(plazo)}
+        </Text>
+      )}
+      {estado === "Pago en procesamiento" && (
+        <Text style={estilo(s.text)}>Esperá la confirmación antes de volver a pagar.</Text>
+      )}
+      <View style={s.row}>
+        <View style={s.action}><Boton secundario texto="Ver detalle" onPress={onPress} /></View>
+        {onVerMapa && <View style={s.action}><Boton texto="Seguimiento" onPress={onVerMapa} /></View>}
+        {onPagar && (
+          <View style={s.action}>
+            <Boton texto={verificando ? "Verificando…" : accion}
+              onPress={onPagar} ocupado={verificando} disabled={bloqueado} />
+          </View>
+        )}
+      </View>
+    </Transicion>
+  );
 }
 
-const styles = StyleSheet.create({
-    pressable: {
-        flex: 1,
-    },
-
-    verMapaRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginTop: 16,
-        paddingTop: 14,
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(255, 255, 255, 0.08)',
-    },
-
-    verMapaText: {
-        fontSize: 13,
-        color: '#FFD700',
-        fontWeight: '700',
-        fontFamily: 'DMSans_700Bold',
-    },
-
-    verMapaArrow: {
-        fontSize: 15,
-        color: '#FFD700',
-        fontWeight: '900',
-    },
-
-    verMapaSecundario: {
-        marginTop: 10,
-        paddingVertical: 10,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.14)',
-        alignItems: 'center',
-    },
-
-    verMapaSecundarioTexto: {
-        fontSize: 12.5,
-        color: 'rgba(255, 255, 255, 0.75)',
-        fontWeight: '700',
-        fontFamily: 'DMSans_700Bold',
-    },
-
-    card: {
-        flex: 1,
-        backgroundColor: '#161616',
-        borderRadius: 24,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-    },
-
-    header: {
-        marginBottom: 18,
-    },
-
-    headerTopRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 10,
-        marginBottom: 6,
-    },
-
-    spacer: {
-        flexGrow: 1,
-        minHeight: 8,
-    },
-
-    label: {
-        fontSize: 12,
-        color: 'rgba(255, 255, 255, 0.5)',
-        fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 0.4,
-        fontFamily: 'DMSans_500Medium',
-    },
-
-    codigo: {
-        fontSize: 16,
-        fontWeight: '900',
-        color: '#FFFFFF',
-        fontFamily: 'DMSans_700Bold',
-    },
-
-    estadoBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flexShrink: 0,
-        paddingVertical: 7,
-        paddingHorizontal: 11,
-        borderRadius: 999,
-    },
-
-    estadoDot: {
-        width: 7,
-        height: 7,
-        borderRadius: 999,
-        marginRight: 6,
-    },
-
-    estadoTexto: {
-        fontSize: 13,
-        fontWeight: '900',
-        fontFamily: 'DMSans_700Bold',
-    },
-
-    rutaContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#111111',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.07)',
-        borderRadius: 18,
-        padding: 14,
-        marginBottom: 16,
-    },
-
-    iconBox: {
-        width: 46,
-        height: 46,
-        borderRadius: 16,
-        backgroundColor: 'rgba(255, 215, 0, 0.14)',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 215, 0, 0.35)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 14,
-    },
-
-    icon: {
-        fontSize: 22,
-    },
-
-    rutaInfo: {
-        flex: 1,
-    },
-
-    rutaLabel: {
-        fontSize: 12,
-        color: 'rgba(255, 255, 255, 0.5)',
-        fontWeight: '700',
-        marginBottom: 3,
-        fontFamily: 'DMSans_500Medium',
-    },
-
-    destino: {
-        fontSize: 19,
-        fontWeight: '900',
-        color: '#FFFFFF',
-        fontFamily: 'DMSans_700Bold',
-    },
-
-    footer: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        rowGap: 12,
-        columnGap: 12,
-    },
-
-    choferBox: {
-        flexGrow: 1,
-        flexShrink: 1,
-        minWidth: 140,
-    },
-
-    footerLabel: {
-        fontSize: 12,
-        color: 'rgba(255, 255, 255, 0.5)',
-        fontWeight: '700',
-        marginBottom: 4,
-        fontFamily: 'DMSans_500Medium',
-    },
-
-    footerText: {
-        fontSize: 14,
-        color: '#FFFFFF',
-        fontWeight: '700',
-        fontFamily: 'DMSans_700Bold',
-    },
-
-    fechaBox: {
-        alignItems: 'flex-end',
-        flexShrink: 0,
-    },
-
+const s = StyleSheet.create({
+  card: {
+    backgroundColor: D.superficie, borderRadius: RADIOS.tarjeta, borderColor: D.borde, borderWidth: 1,
+    padding: 16, gap: 14, marginBottom: 14, boxShadow: "0 3px 8px rgba(0,0,0,0.08)",
+  },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  route: { flexDirection: "row", alignItems: "center", gap: 12 },
+  title: { fontFamily: D.titulo, fontSize: 14, color: D.texto, flexShrink: 1 },
+  text: { fontFamily: "DMSans_500Medium", fontSize: 15, color: D.secundario, flexShrink: 1 },
+  action: { flexGrow: 1, flexBasis: 160, flexShrink: 1 },
 });

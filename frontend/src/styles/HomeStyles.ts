@@ -1,4 +1,4 @@
-import { DISENO } from '../theme/diseno';
+import { DISENO, FORMA, RADIOS } from '../theme/diseno';
 import { Platform, StyleSheet } from 'react-native';
 
 export const COLORS = {
@@ -42,10 +42,10 @@ const cardShadow = Platform.select({
   ios: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.32,
-    shadowRadius: 24,
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
   },
-  android: { elevation: 7 },
+  android: { elevation: 4 },
   default: {},
 });
 
@@ -118,7 +118,7 @@ export const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 13,
     paddingHorizontal: 14,
-    borderRadius: 14,
+    borderRadius: RADIOS.navegacion,
     marginBottom: 4,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -136,7 +136,7 @@ export const styles = StyleSheet.create({
 
   sbBoxyCard: {
     marginTop: 20,
-    borderRadius: 18,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: COLORS.borderAccent,
     backgroundColor: COLORS.card,
@@ -162,7 +162,7 @@ export const styles = StyleSheet.create({
 
   sbBoxyBtn: {
     backgroundColor: COLORS.accent,
-    borderRadius: 10,
+    borderRadius: RADIOS.boton,
     paddingVertical: 10,
     alignItems: 'center',
   },
@@ -178,13 +178,13 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     padding: 12,
     marginBottom: 12,
   },
 
   sbAvatar: {
-    width: 38, height: 38, borderRadius: 12, backgroundColor: COLORS.accent,
+    width: 38, height: 38, borderRadius: RADIOS.imagen, backgroundColor: COLORS.accent,
     alignItems: 'center', justifyContent: 'center',
   },
   sbAvatarText: { color: COLORS.ink, fontSize: 15, fontFamily: FONTS.title },
@@ -192,7 +192,7 @@ export const styles = StyleSheet.create({
   sbUserMail: { color: COLORS.muted, fontSize: 11, fontFamily: FONTS.text, marginTop: 1 },
 
   sbSalir: {
-    borderWidth: 1, borderColor: COLORS.borderStrong, borderRadius: 14,
+    borderWidth: 1, borderColor: COLORS.borderStrong, borderRadius: RADIOS.boton,
     paddingVertical: 13, alignItems: 'center',
   },
   sbSalirText: { color: COLORS.mutedStrong, fontSize: 13, fontFamily: FONTS.textMedium },
@@ -208,23 +208,23 @@ export const styles = StyleSheet.create({
   mDot: { color: COLORS.accent },
   mRolePill: {
     backgroundColor: COLORS.accentSoft, borderWidth: 1, borderColor: COLORS.borderAccent,
-    paddingHorizontal: 9, paddingVertical: 3, borderRadius: 6,
+    paddingHorizontal: 9, paddingVertical: 3, borderRadius: RADIOS.etiqueta,
   },
   mRolePillText: { color: COLORS.accent, fontSize: 10, letterSpacing: 1, fontFamily: FONTS.titleBold },
   mSalir: {
     borderWidth: 1, borderColor: COLORS.borderStrong, backgroundColor: COLORS.surface,
-    paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999,
+    paddingHorizontal: 18, paddingVertical: 9, borderRadius: RADIOS.boton,
   },
   mSalirText: { color: COLORS.mutedStrong, fontSize: 13, fontFamily: FONTS.titleBold },
   mNavRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 22 },
   mChip: {
     backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.borderStrong,
-    borderRadius: 999, paddingHorizontal: 15, paddingVertical: 8,
+    borderRadius: RADIOS.navegacion, paddingHorizontal: 15, paddingVertical: 8,
   },
   mChipText: { color: COLORS.mutedStrong, fontSize: 13, fontFamily: FONTS.textMedium },
 
   hero: {
-    borderRadius: 26,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: COLORS.borderAccent,
     padding: 26,
@@ -253,10 +253,10 @@ export const styles = StyleSheet.create({
   statusPill: {
     flexDirection: 'row', alignItems: 'center', gap: 7,
     backgroundColor: 'rgba(16, 185, 129, 0.10)',
-    borderWidth: 1, borderColor: 'rgba(16, 185, 129, 0.35)', borderRadius: 999,
+    borderWidth: 1, borderColor: 'rgba(16, 185, 129, 0.35)', borderRadius: RADIOS.etiqueta,
     paddingHorizontal: 14, paddingVertical: 9,
   },
-  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.green },
+  statusDot: { width: 8, height: 8, borderRadius: FORMA.punto, backgroundColor: COLORS.green },
   statusText: { color: COLORS.green, fontSize: 12, fontFamily: FONTS.titleBold },
 
   heroActions: {
@@ -267,13 +267,13 @@ export const styles = StyleSheet.create({
   },
 
   ctaPrimary: {
-    borderRadius: 12,
+    borderRadius: RADIOS.boton,
     overflow: 'hidden',
     shadowColor: COLORS.accent,
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    elevation: 4,
   },
 
   ctaPrimaryInner: {
@@ -286,7 +286,7 @@ export const styles = StyleSheet.create({
   ctaPrimaryText: { color: COLORS.ink, fontSize: 13, fontFamily: FONTS.titleBold, letterSpacing: 0.4 },
 
   ctaGhost: {
-    borderRadius: 12,
+    borderRadius: RADIOS.boton,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
@@ -302,7 +302,7 @@ export const styles = StyleSheet.create({
   kpiCard: {
     flexGrow: 1, flexBasis: 180, minWidth: 160,
     backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border,
-    borderRadius: 20, paddingHorizontal: 20, paddingVertical: 18,
+    borderRadius: RADIOS.tarjeta, paddingHorizontal: 20, paddingVertical: 18,
     ...cardShadow,
   },
   kpiTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
@@ -311,20 +311,20 @@ export const styles = StyleSheet.create({
     fontFamily: FONTS.textMedium,
   },
   kpiIconChip: {
-    width: 30, height: 30, borderRadius: 9,
+    width: 30, height: 30, borderRadius: RADIOS.etiqueta,
     alignItems: 'center', justifyContent: 'center',
   },
   kpiIconText: { fontSize: 13 },
   kpiValue: { color: COLORS.white, fontSize: 42, letterSpacing: -1, fontFamily: FONTS.title, marginBottom: 2 },
   kpiSub: { color: COLORS.muted, fontSize: 12, fontFamily: FONTS.text, marginBottom: 16 },
-  kpiBarTrack: { height: 5, borderRadius: 999, backgroundColor: COLORS.cardDeep, overflow: 'hidden' },
-  kpiBarFill: { height: 5, borderRadius: 999 },
+  kpiBarTrack: { height: 5, borderRadius: RADIOS.progreso, backgroundColor: COLORS.cardDeep, overflow: 'hidden' },
+  kpiBarFill: { height: 5, borderRadius: RADIOS.progreso },
 
   twoCol: { flexDirection: 'row', gap: 14, marginBottom: 22 },
   panel: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderWidth: 1, borderColor: COLORS.border, borderRadius: 22,
+    borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIOS.tarjeta,
     paddingHorizontal: 22, paddingVertical: 20,
     ...cardShadow,
   },
@@ -333,8 +333,8 @@ export const styles = StyleSheet.create({
   panelSub: { color: COLORS.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.text },
   panelPct: { color: COLORS.accent, fontSize: 34, letterSpacing: -1, fontFamily: FONTS.title },
 
-  progressTrack: { height: 8, borderRadius: 999, backgroundColor: COLORS.cardDeep, overflow: 'hidden', marginTop: 4 },
-  progressFill: { height: 8, borderRadius: 999, backgroundColor: COLORS.accent },
+  progressTrack: { height: 8, borderRadius: RADIOS.progreso, backgroundColor: COLORS.cardDeep, overflow: 'hidden', marginTop: 4 },
+  progressFill: { height: 8, borderRadius: RADIOS.progreso, backgroundColor: COLORS.accent },
 
   panelFootNote: {
     color: COLORS.muted, fontSize: 12, fontFamily: FONTS.text, marginTop: 14, lineHeight: 17,
@@ -343,21 +343,21 @@ export const styles = StyleSheet.create({
   distRow: { marginBottom: 16 },
   distLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   distLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  distDot: { width: 9, height: 9, borderRadius: 5 },
+  distDot: { width: 9, height: 9, borderRadius: RADIOS.contenedor },
   distName: { color: COLORS.mutedStrong, fontSize: 13, fontFamily: FONTS.textMedium },
   distCount: { color: COLORS.white, fontSize: 14, fontFamily: FONTS.titleBold },
-  distBarTrack: { height: 6, borderRadius: 999, backgroundColor: COLORS.cardDeep, overflow: 'hidden' },
-  distBarFill: { height: 6, borderRadius: 999 },
+  distBarTrack: { height: 6, borderRadius: RADIOS.progreso, backgroundColor: COLORS.cardDeep, overflow: 'hidden' },
+  distBarFill: { height: 6, borderRadius: RADIOS.progreso },
 
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginBottom: 22 },
   quickCard: {
     flexGrow: 1, flexBasis: 200, minWidth: 170,
     backgroundColor: COLORS.surface,
-    borderWidth: 1, borderColor: COLORS.border, borderRadius: 20,
+    borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIOS.tarjeta,
     padding: 18,
   },
   quickIconChip: {
-    width: 40, height: 40, borderRadius: 13,
+    width: 40, height: 40, borderRadius: RADIOS.etiqueta,
     backgroundColor: COLORS.accentSoft,
     borderWidth: 1, borderColor: COLORS.borderAccent,
     alignItems: 'center', justifyContent: 'center',
@@ -372,7 +372,7 @@ export const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.borderStrong,
-    borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9,
+    borderRadius: RADIOS.navegacion, paddingHorizontal: 16, paddingVertical: 9,
   },
   chipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
   chipText: { color: COLORS.mutedStrong, fontSize: 13, fontFamily: FONTS.textMedium },
@@ -406,7 +406,7 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 18,
+    borderRadius: RADIOS.tarjeta,
     backgroundColor: COLORS.surface,
     overflow: 'hidden',
     marginBottom: 24,
@@ -414,7 +414,7 @@ export const styles = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: 150, minWidth: 128, paddingVertical: 16, paddingHorizontal: 18 },
   statDivider: { borderLeftWidth: 1, borderLeftColor: COLORS.border },
   statKRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  statDot: { width: 7, height: 7, borderRadius: 4 },
+  statDot: { width: 7, height: 7, borderRadius: RADIOS.contenedor },
   statK: {
     fontSize: 10.5, letterSpacing: 1, textTransform: 'uppercase',
     color: COLORS.muted, fontFamily: FONTS.textMedium,
@@ -425,8 +425,8 @@ export const styles = StyleSheet.create({
   },
   statVAccent: { color: COLORS.accent },
   statS: { fontSize: 11, color: 'rgba(255,255,255,0.34)', fontFamily: FONTS.text, marginTop: 3 },
-  statBar: { height: 5, borderRadius: 999, backgroundColor: COLORS.cardDeep, overflow: 'hidden', marginTop: 10 },
-  statBarFill: { height: 5, borderRadius: 999, backgroundColor: COLORS.accent },
+  statBar: { height: 5, borderRadius: RADIOS.progreso, backgroundColor: COLORS.cardDeep, overflow: 'hidden', marginTop: 10 },
+  statBarFill: { height: 5, borderRadius: RADIOS.progreso, backgroundColor: COLORS.accent },
 
   contentRow: { flexDirection: 'row', gap: 22, alignItems: 'flex-start', width: '100%' },
   mainCol: { flex: 1, minWidth: 0 },
@@ -434,7 +434,7 @@ export const styles = StyleSheet.create({
   railStack: { width: '100%', gap: 16, marginTop: 8 },
 
   railPanel: {
-    borderWidth: 1, borderColor: COLORS.border, borderRadius: 18,
+    borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIOS.tarjeta,
     backgroundColor: COLORS.surface, overflow: 'hidden',
   },
   railTitle: { color: COLORS.white, fontSize: 14, fontFamily: FONTS.titleBold },
@@ -443,22 +443,22 @@ export const styles = StyleSheet.create({
   liveTag: {
     position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 7,
     backgroundColor: 'rgba(10,10,11,0.82)', borderWidth: 1, borderColor: COLORS.borderStrong,
-    borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6,
+    borderRadius: RADIOS.etiqueta, paddingHorizontal: 11, paddingVertical: 6,
   },
-  liveTagDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.red },
+  liveTagDot: { width: 7, height: 7, borderRadius: FORMA.punto, backgroundColor: COLORS.red },
   liveTagText: {
     color: COLORS.white, fontSize: 10.5, fontFamily: FONTS.titleBold,
     letterSpacing: 0.6, textTransform: 'uppercase',
   },
   liveRoute: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 26, marginTop: 14 },
-  liveDotO: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.accent },
+  liveDotO: { width: 10, height: 10, borderRadius: RADIOS.contenedor, backgroundColor: COLORS.accent },
   liveDotMid: {
-    width: 15, height: 15, borderRadius: 8, backgroundColor: COLORS.red,
+    width: 15, height: 15, borderRadius: RADIOS.contenedor, backgroundColor: COLORS.red,
     borderWidth: 3, borderColor: '#0A0A0B',
   },
-  liveDotD: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.green },
-  liveLine: { flex: 1, height: 2.5, borderRadius: 2, backgroundColor: COLORS.accent },
-  liveLineDim: { flex: 1, height: 2.5, borderRadius: 2, backgroundColor: 'rgba(255,215,0,0.28)' },
+  liveDotD: { width: 10, height: 10, borderRadius: RADIOS.contenedor, backgroundColor: COLORS.green },
+  liveLine: { flex: 1, height: 2.5, borderRadius: RADIOS.contenedor, backgroundColor: COLORS.accent },
+  liveLineDim: { flex: 1, height: 2.5, borderRadius: RADIOS.contenedor, backgroundColor: 'rgba(255,215,0,0.28)' },
   liveBody: { padding: 16 },
   liveTitle: { color: COLORS.white, fontSize: 14, fontFamily: FONTS.titleBold, fontVariant: ['tabular-nums'] },
   liveSub: { color: COLORS.muted, fontSize: 12, fontFamily: FONTS.text, marginTop: 3 },
@@ -476,7 +476,7 @@ export const styles = StyleSheet.create({
   railDistTitle: { color: COLORS.white, fontSize: 14, fontFamily: FONTS.titleBold, marginBottom: 14 },
 
   railBoxy: {
-    padding: 18, borderRadius: 18, borderWidth: 1, borderColor: COLORS.borderAccent,
+    padding: 18, borderRadius: RADIOS.contenedor, borderWidth: 1, borderColor: COLORS.borderAccent,
     backgroundColor: COLORS.card,
   },
   railBoxyKicker: {
@@ -485,14 +485,14 @@ export const styles = StyleSheet.create({
   },
   railBoxyTitle: { color: COLORS.white, fontSize: 15, fontFamily: FONTS.titleBold, marginBottom: 6 },
   railBoxyText: { color: COLORS.muted, fontSize: 12.5, lineHeight: 18, fontFamily: FONTS.text, marginBottom: 14 },
-  railBoxyBtn: { backgroundColor: COLORS.accent, borderRadius: 11, paddingVertical: 11, alignItems: 'center' },
+  railBoxyBtn: { backgroundColor: COLORS.accent, borderRadius: RADIOS.boton, paddingVertical: 11, alignItems: 'center' },
   railBoxyBtnText: { color: COLORS.ink, fontSize: 12.5, fontFamily: FONTS.titleBold },
 
   emptyWrap: {
     width: '100%', maxWidth: 1180,
     alignItems: 'center', paddingVertical: 48, paddingHorizontal: 20,
     backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.borderStrong,
-    borderRadius: 20, borderStyle: 'dashed',
+    borderRadius: RADIOS.contenedor, borderStyle: 'dashed',
   },
   emptyIcon: { fontSize: 36, marginBottom: 12 },
   emptyTitle: { color: COLORS.white, fontSize: 17, fontFamily: FONTS.titleBold, marginBottom: 6 },
