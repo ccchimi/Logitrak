@@ -19,7 +19,7 @@ export default function SeccionTestimonios({ isMobile, solWidth }: { isMobile: b
 
         <View style={tema.estilo(styles.testiGrid)}>
           {testimonials.map((item) => (
-            <View key={item.author} style={tema.estilo([styles.testiCard, { width: solWidth }])}>
+            <View key={item.author} style={tema.estilo([styles.testiCard, { width: "100%", maxWidth: solWidth }])}>
               <Text style={tema.estilo(styles.testiStars)}>★★★★★</Text>
               <Text style={tema.estilo(styles.testiQuote)}>“{item.quote}”</Text>
 
@@ -27,7 +27,7 @@ export default function SeccionTestimonios({ isMobile, solWidth }: { isMobile: b
                 <View style={tema.estilo(styles.testiAvatar)}>
                   <Text style={tema.estilo(styles.testiAvatarText)}>{item.initials}</Text>
                 </View>
-                <View>
+                <View style={{ flexShrink: 1 }}>
                   <Text style={tema.estilo(styles.testiAuthor)}>{item.author}</Text>
                   <Text style={tema.estilo(styles.testiRole)}>{item.role}</Text>
                 </View>

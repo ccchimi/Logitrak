@@ -61,6 +61,8 @@ export default function SeccionPlanes({ isMobile, sectionRef, onElegirPlan }: Pr
               ))}
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`${plan.cta} · ${plan.name}`}
                 onPress={onElegirPlan}
                 style={tema.estilo([styles.planBtn, plan.featured && styles.planBtnFeatured])}
               >

@@ -12,7 +12,7 @@ import {
 import type { DimensionValue } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { styles } from "../styles/InicioStyles";
+import { COLORS, styles } from "../styles/InicioStyles";
 import {
   coverageCities,
   coverageStats,
@@ -44,16 +44,16 @@ type InicioProps = {
 export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
   const tema = useTema();
   const reducido = useMovimientoReducido();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  const isMobile = width < 900;
+  const isMobile = width < 900 * Math.max(1, fontScale);
   const cardColumns = isMobile ? 1 : width < 1100 ? 2 : 3;
   const contentWidth = Math.min(width - (isMobile ? 40 : 96), 1180);
   const solWidth: DimensionValue =
     (contentWidth - 20 * (cardColumns - 1)) / cardColumns;
 
-  const navH = (isMobile ? 64 : 70) + insets.top;
+  const navH = Math.max(isMobile ? 64 : 70, Math.ceil(38 * fontScale)) + insets.top;
 
   const [loginHover, setLoginHover] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
@@ -92,11 +92,11 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
       <View
         style={tema.estilo([
           styles.nav,
-          { height: navH, paddingTop: insets.top },
+          { minHeight: navH, paddingTop: insets.top },
           isMobile && styles.navM,
         ])}
       >
-        <TouchableOpacity onPress={irArriba}>
+        <TouchableOpacity accessibilityRole="button" onPress={irArriba}>
           <Text style={tema.estilo(styles.logo)}>
             logitrak<Text style={tema.estilo(styles.logoDot)}>.</Text>
           </Text>
@@ -104,27 +104,27 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
 
         {!isMobile ? (
           <View style={tema.estilo(styles.navLinks)}>
-            <TouchableOpacity onPress={irArriba}>
+            <TouchableOpacity accessibilityRole="button" onPress={irArriba}>
               <Text style={tema.estilo(styles.navLink)}>Inicio</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => irASeccion("solutions")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => irASeccion("solutions")}>
               <Text style={tema.estilo(styles.navLink)}>Soluciones</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => irASeccion("coverage")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => irASeccion("coverage")}>
               <Text style={tema.estilo(styles.navLink)}>Cobertura</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => irASeccion("plans")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => irASeccion("plans")}>
               <Text style={tema.estilo(styles.navLink)}>Planes</Text>
             </TouchableOpacity>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={irAlLogin}
               onHoverIn={() => setLoginHover(true)}
               onHoverOut={() => setLoginHover(false)}
-              style={tema.estilo([styles.navCta, loginHover && styles.navCtaHover])}
+              style={tema.estilo([styles.navCta, loginHover && !reducido && styles.navCtaHover])}
             >
               <Text
                 style={tema.estilo([
@@ -152,50 +152,52 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
 
       <Desplegable
         visible={isMobile && menuAbierto}
-        style={tema.estilo([styles.menuPanel, { top: navH }])}
+        style={tema.estilo([styles.menuPanel, { top: navH, maxHeight: Math.max(0, height - navH - insets.bottom) }])}
       >
-        <TouchableOpacity style={tema.estilo(styles.menuLink)} onPress={irArriba}>
-          <Text style={tema.estilo(styles.menuLinkText)}>Inicio</Text>
-        </TouchableOpacity>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.menuLink)} onPress={irArriba}>
+            <Text style={tema.estilo(styles.menuLinkText)}>Inicio</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={tema.estilo(styles.menuLink)}
-          onPress={() => irASeccion("services")}
-        >
-          <Text style={tema.estilo(styles.menuLinkText)}>Por qué elegirnos</Text>
-        </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo(styles.menuLink)}
+            onPress={() => irASeccion("services")}
+          >
+            <Text style={tema.estilo(styles.menuLinkText)}>Por qué elegirnos</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={tema.estilo(styles.menuLink)}
-          onPress={() => irASeccion("solutions")}
-        >
-          <Text style={tema.estilo(styles.menuLinkText)}>Soluciones</Text>
-        </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo(styles.menuLink)}
+            onPress={() => irASeccion("solutions")}
+          >
+            <Text style={tema.estilo(styles.menuLinkText)}>Soluciones</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={tema.estilo(styles.menuLink)}
-          onPress={() => irASeccion("how")}
-        >
-          <Text style={tema.estilo(styles.menuLinkText)}>El proceso</Text>
-        </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo(styles.menuLink)}
+            onPress={() => irASeccion("how")}
+          >
+            <Text style={tema.estilo(styles.menuLinkText)}>El proceso</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={tema.estilo(styles.menuLink)}
-          onPress={() => irASeccion("coverage")}
-        >
-          <Text style={tema.estilo(styles.menuLinkText)}>Cobertura</Text>
-        </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo(styles.menuLink)}
+            onPress={() => irASeccion("coverage")}
+          >
+            <Text style={tema.estilo(styles.menuLinkText)}>Cobertura</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={tema.estilo(styles.menuLink)}
-          onPress={() => irASeccion("plans")}
-        >
-          <Text style={tema.estilo(styles.menuLinkText)}>Planes</Text>
-        </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo(styles.menuLink)}
+            onPress={() => irASeccion("plans")}
+          >
+            <Text style={tema.estilo(styles.menuLinkText)}>Planes</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity style={tema.estilo(styles.menuCta)} onPress={irAlLogin}>
-          <Text style={tema.estilo(styles.menuCtaText)}>Login | Registro</Text>
-        </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.menuCta)} onPress={irAlLogin}>
+            <Text style={tema.estilo(styles.menuCtaText)}>Login | Registro</Text>
+          </TouchableOpacity>
+        </ScrollView>
       </Desplegable>
 
       <ScrollView
@@ -204,7 +206,7 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={tema.estilo([styles.hero, { minHeight: height - navH }])}>
+        <View style={[styles.hero, { minHeight: height - navH, backgroundColor: COLORS.black }]}>
           <Image
             // En el celular, solo el recorte vertical que se ve (97 KiB en vez de 244): es lo
             // primero que se ve y lo que más tardaba en llegar (RNF02).
@@ -242,7 +244,7 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
                 confiable, rápido.
               </Text>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={tema.estilo([styles.heroButton, isMobile && styles.heroButtonM])}
                 onPress={irAlLogin}
               >
@@ -358,7 +360,7 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
               {solutions.map((item) => (
                 <View
                   key={item.title}
-                  style={tema.estilo([styles.solCard, { width: solWidth }])}
+                  style={tema.estilo([styles.solCard, { width: "100%", maxWidth: solWidth }])}
                 >
                   <View style={tema.estilo(styles.solIcon)}>
                     <Text style={tema.estilo(styles.solIconText)}>{item.indice}</Text>
@@ -477,7 +479,7 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
           <Text style={tema.estilo(styles.ctaText)}>
             Creá tu cuenta en minutos y despachá tu primer envío hoy mismo.
           </Text>
-          <TouchableOpacity style={tema.estilo(styles.ctaButton)} onPress={irAlLogin}>
+          <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.ctaButton)} onPress={irAlLogin}>
             <Text style={tema.estilo(styles.ctaButtonText)}>Empezar ahora</Text>
           </TouchableOpacity>
         </View>

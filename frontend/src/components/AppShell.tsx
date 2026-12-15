@@ -2,6 +2,7 @@ import { useTema } from "../hooks/useTema";
 import React, { useEffect, useState } from "react";
 import {
   Keyboard,
+  ScrollView,
   Pressable,
   StyleSheet,
   Text,
@@ -10,7 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { obtenerUsuarioSesion } from "../services/authService";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import Icono, { NombreIcono } from "./Icono";
 import Campana from "./Campana";
 import { NOMBRE_ROL } from "../services/permisos";
@@ -34,7 +35,7 @@ const SOPORTE = [
   CLIENTE[3],
 ];
 const CHOFER = [
-  CLIENTE[0],
+  { ...CLIENTE[0], ruta: "Chofer" },
   { ruta: "Estadisticas", icono: "chart" as const, label: "Estadísticas" },
   { ruta: "MetodoCobro", icono: "wallet" as const, label: "Cobro" },
   CLIENTE[3],
@@ -51,21 +52,32 @@ const TITULOS: Record<string, string> = {
   DetalleEnvio: "Detalle de envío",
   ChatEnvio: "Chat del envío",
   Pago: "Método de pago",
-  MetodosPago: "Método de pago",
+  MetodosPago: "Pagos",
   MetodoCobro: "Cobros",
   Notificaciones: "Notificaciones",
 };
 
-export default function AppShell({ children, navigation, route }: any) {
+const MENUS = { cliente: CLIENTE, chofer: CHOFER, admin: ADMIN, soporte: SOPORTE };
+
+type Props = React.PropsWithChildren<{
+  route: { name: string };
+  navigation: {
+    navigate(ruta: string, params: undefined, opciones: { pop: boolean }): void;
+    canGoBack(): boolean;
+    goBack(): void;
+  };
+}>;
+
+export default function AppShell({ children, navigation, route }: Props) {
   const tema = useTema();
-  const { width } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const desktop = width >= 900;
+  const desktop = width - insets.left - insets.right >= 900;
+  const bajo = height < 500;
+  const compacto = bajo || fontScale > 1.3;
+  const soloIconos = !desktop && (bajo || (width - 32) / 4 < 72 * fontScale);
   const usuario = obtenerUsuarioSesion();
-  const items = (usuario?.rol === "chofer" ? CHOFER : usuario?.rol === "admin" ? ADMIN : usuario?.rol === "soporte" ? SOPORTE : CLIENTE).map(
-    (i, index) =>
-      index === 0 && usuario?.rol === "chofer" ? { ...i, ruta: "Chofer" } : i,
-  );
+  const items = MENUS[usuario?.rol ?? "cliente"] ?? CLIENTE;
   const [teclado, setTeclado] = useState(false);
   // Alto real de la barra de abajo en el teléfono: el contenido reserva ese
   // espacio al final, así ninguna pantalla queda tapada por la barra.
@@ -81,7 +93,6 @@ export default function AppShell({ children, navigation, route }: any) {
   // Pantallas de conversación: tienen su propio campo para escribir abajo, así
   // que en el teléfono no llevan la barra de navegación (lo taparía).
   const chat = ["SolicitudEnvio", "Soporte", "ChatEnvio"].includes(route.name);
-  const metodo = route.name === "MetodosPago";
   const tracking = route.name === "Seguimiento";
   const conBarra = !desktop && !teclado && !chat && !tracking;
   const cabeceraSimple =
@@ -116,17 +127,19 @@ export default function AppShell({ children, navigation, route }: any) {
             aria-selected={activo}
             accessibilityState={{ selected: activo }}
             onPress={() => ir(item.ruta)}
-            style={tema.estilo([
+            style={({ pressed }) => tema.estilo([
               s.item,
-              !desktop && { flex: 1, minWidth: 44, minHeight: 54 },
+              !desktop && { flex: 1, minWidth: 44, minHeight: bajo ? 44 : 54 },
+              desktop ? s.railIndicator : s.bottomIndicator,
               activo && s.active,
-              !desktop && activo && s.mobileActive,
+              activo && tema.claro && { backgroundColor: "#FFF5BE", borderColor: tema.colores.acento },
+              pressed && { opacity: 0.75 },
             ])}
           >
-            <Icono nombre={item.icono} size={desktop ? 26 : 23} />
-            <Text style={tema.estilo([s.navLabel, activo && { color: D.amarillo }])}>
-              {item.label}
-            </Text>
+            <Icono nombre={item.icono} color={activo ? tema.colores.acento : tema.colores.texto} size={desktop ? 26 : 23} />
+            {!soloIconos && (
+              <Text style={tema.estilo([s.navLabel, activo && { color: D.amarillo }])}>{item.label}</Text>
+            )}
           </Pressable>
         );
       })}
@@ -139,12 +152,13 @@ export default function AppShell({ children, navigation, route }: any) {
       style={tema.estilo([
         s.user,
         !desktop && { width: "100%", justifyContent: "space-between" },
+        compacto && { gap: 8 },
       ])}
       onPress={() => ir("Perfil")}
     >
-      <View>
-        <Text style={tema.estilo(s.welcome)}>Bienvenido</Text>
-        <Text style={tema.estilo(s.name)}>{usuario?.nombreCompleto}</Text>
+      <View style={{ flexShrink: 1, minWidth: 0 }}>
+        {!compacto && <Text style={tema.estilo(s.welcome)}>Bienvenido</Text>}
+        <Text numberOfLines={compacto ? 1 : 2} style={tema.estilo(s.name)}>{usuario?.nombreCompleto}</Text>
         <Text style={tema.estilo(s.role)}>
           {usuario ? NOMBRE_ROL[usuario.rol] ?? "Usuario" : "Usuario"}
         </Text>
@@ -163,6 +177,8 @@ export default function AppShell({ children, navigation, route }: any) {
         s.root,
         {
           paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
           backgroundColor:
             desktop &&
             ["Home", "Chofer", "Cuponera", "Estadisticas"].includes(route.name)
@@ -172,19 +188,7 @@ export default function AppShell({ children, navigation, route }: any) {
       ])}
     >
       {desktop || !["Home", "Chofer"].includes(route.name) ? (
-        <View
-          style={tema.estilo([
-            s.header,
-            !desktop && s.mobileHeader,
-            metodo && {
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 10,
-            },
-          ])}
-        >
+        <View style={tema.estilo([s.header, !desktop && s.mobileHeader, compacto && s.compactHeader])}>
           {!desktop && !cabeceraSimple && (
             <Pressable
               accessibilityRole="button"
@@ -196,20 +200,18 @@ export default function AppShell({ children, navigation, route }: any) {
             </Pressable>
           )}
           <Pressable
+            style={{ flexShrink: 1, minHeight: 44, justifyContent: "center" }}
             onPress={() => ir(items[0].ruta)}
-            style={tema.estilo(!desktop && metodo
-                ? { position: "absolute", left: 18, top: 102 }
-                : undefined)}
             accessibilityRole="button"
             accessibilityLabel="Ir al panel"
           >
-            <Text style={tema.estilo([s.brand, !desktop && { fontSize: 36 }])}>
+            <Text style={tema.estilo([s.brand, !desktop && { fontSize: 32 }, compacto && { fontSize: 24 }])}>
               logitrak<Text style={tema.estilo(s.dot)}>.</Text>
             </Text>
           </Pressable>
-          {desktop && !metodo && (
+          {desktop && (
             <View
-              style={tema.estilo({ flexDirection: "row", alignItems: "center", gap: 16 })}
+              style={tema.estilo({ flexDirection: "row", alignItems: "center", flexShrink: 1, gap: 16 })}
             >
               {chat && (
                 <Pressable
@@ -225,12 +227,12 @@ export default function AppShell({ children, navigation, route }: any) {
             </View>
           )}
           {desktop && (
-            <View style={tema.estilo({ flexDirection: "row", alignItems: "center", gap: 14 })}>
+            <View style={tema.estilo({ flexDirection: "row", alignItems: "center", flexShrink: 1, maxWidth: "38%", gap: 14 })}>
               {campana}
               {user}
             </View>
           )}
-          {!desktop && !metodo && campana}
+          {!desktop && campana}
           {cabeceraSimple && (
             <Pressable
               accessibilityRole="button"
@@ -243,28 +245,23 @@ export default function AppShell({ children, navigation, route }: any) {
           )}
         </View>
       ) : (
-        <View style={tema.estilo([s.homeHeader, { flexDirection: "row", alignItems: "center", gap: 8 }])}>
+        <View style={tema.estilo([s.homeHeader, compacto && s.compactHeader, { flexDirection: "row", alignItems: "center", gap: 8 }])}>
           <View style={tema.estilo({ flex: 1 })}>{user}</View>
           {campana}
         </View>
       )}
       <View style={tema.estilo(s.body)}>
         {desktop && !chat && !tracking && (
-          <View
-            style={tema.estilo([
-              s.side,
-              metodo && { position: "absolute", left: 0, top: 132, zIndex: 5 },
-            ])}
-          >
+          <ScrollView style={s.side} contentContainerStyle={{ alignItems: "center", paddingVertical: 12 }}>
             {nav}
-          </View>
+          </ScrollView>
         )}
         <View style={tema.estilo([s.content, conBarra && { paddingBottom: altoBarra }])}>{children}</View>
       </View>
       {conBarra && (
         <View
           onLayout={(e) => setAltoBarra(Math.ceil(e.nativeEvent.layout.height))}
-          style={tema.estilo([s.dock, { paddingBottom: Math.max(insets.bottom, 20) }])}
+          style={tema.estilo([s.dock, { left: insets.left, right: insets.right, paddingBottom: Math.max(insets.bottom, bajo ? 4 : 20) }])}
         >
           {nav}
         </View>
@@ -275,7 +272,7 @@ export default function AppShell({ children, navigation, route }: any) {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: D.fondo },
   header: {
-    height: 132,
+    minHeight: 112,
     paddingHorizontal: 36,
     flexDirection: "row",
     alignItems: "center",
@@ -289,8 +286,8 @@ const s = StyleSheet.create({
     letterSpacing: -1.6,
   },
   dot: { color: D.amarillo },
-  page: { fontFamily: D.cuerpo, color: D.texto, fontSize: 23 },
-  user: { flexDirection: "row", alignItems: "center", gap: 22 },
+  page: { flexShrink: 1, fontFamily: D.cuerpo, color: D.texto, fontSize: 23 },
+  user: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 22 },
   welcome: {
     fontFamily: D.cuerpo,
     fontSize: 12,
@@ -302,7 +299,7 @@ const s = StyleSheet.create({
   avatar: {
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: RADIOS.imagen,
     backgroundColor: "#C6D9D0",
     borderWidth: 2,
     borderColor: "#7A9690",
@@ -311,25 +308,25 @@ const s = StyleSheet.create({
   },
   body: { flex: 1, flexDirection: "row", minHeight: 0 },
   content: { flex: 1, minWidth: 0 },
-  side: { width: 160, paddingTop: 20, alignItems: "center" },
+  side: { width: 160, flexGrow: 0, flexShrink: 0 },
   nav: {
     borderWidth: 1,
-    borderColor: "#687363",
-    backgroundColor: "#28312B",
-    borderRadius: 23,
-    padding: 6,
-    gap: 6,
+    borderColor: "#595959",
+    backgroundColor: D.superficie,
+    borderRadius: RADIOS.navegacion,
+    padding: 4,
+    gap: 4,
   },
-  rail: { paddingVertical: 10, alignItems: "center" },
+  rail: { paddingVertical: 4, width: 136, alignItems: "stretch" },
   bottom: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     maxWidth: 440,
     width: "100%",
-    padding: 3,
+    padding: 4,
     gap: 0,
-    borderRadius: 28,
+    borderRadius: RADIOS.navegacion,
   },
   item: {
     minWidth: 108,
@@ -338,15 +335,15 @@ const s = StyleSheet.create({
     justifyContent: "center",
     flexDirection: "column",
     gap: 6,
-    borderRadius: 25,
+    borderRadius: RADIOS.navegacion,
   },
   active: {
-    backgroundColor: "#353C29",
-    borderWidth: 1,
+    backgroundColor: D.seleccion,
     borderColor: D.amarillo,
   },
-  mobileActive: { minHeight: 54 },
-  navLabel: { fontFamily: D.medio, color: "#D7DFD9", fontSize: 11 },
+  railIndicator: { borderLeftWidth: 3, borderColor: "transparent" },
+  bottomIndicator: { borderBottomWidth: 3, borderColor: "transparent" },
+  navLabel: { maxWidth: "100%", textAlign: "center", fontFamily: D.medio, color: "#DDDDDD", fontSize: 11 },
   dock: {
     position: "absolute",
     bottom: 0,
@@ -357,20 +354,22 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
   },
   mobileHeader: {
-    height: 76,
-    paddingHorizontal: 26,
+    minHeight: 76,
+    gap: 8,
+    paddingHorizontal: 16,
     justifyContent: "space-between",
   },
+  compactHeader: { minHeight: 60, paddingTop: 0, paddingHorizontal: 12, gap: 8 },
   back: {
     backgroundColor: "#FFF",
-    borderRadius: 16,
+    borderRadius: RADIOS.boton,
     width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
   homeHeader: {
-    height: 112,
+    minHeight: 112,
     paddingTop: 20,
     paddingHorizontal: 24,
     justifyContent: "center",

@@ -89,62 +89,43 @@ export default function App() {
     };
   }, []);
 
-  const transitionY = useRef(new Animated.Value(height)).current;
+  const progreso = useRef(new Animated.Value(1)).current;
+  const enTransicion = useRef(false);
+  useEffect(() => () => progreso.stopAnimation(), [progreso]);
 
-  const irAlLoginReal = () => {
-    // El paquete del login se empieza a bajar mientras corre la transición.
-    void cargarNavegacion();
-    transitionY.setValue(height);
-
-    Animated.timing(transitionY, {
-      toValue: 0,
-      duration: reducido ? 0 : 260,
+  const cambiarVista = (entrar: boolean) => {
+    if (enTransicion.current) return;
+    if (entrar) void cargarNavegacion();
+    const cambiar = () => {
+      if (entrar) setRutaInicial(null);
+      setMostrarApp(entrar);
+    };
+    if (reducido) {
+      cambiar();
+      return;
+    }
+    enTransicion.current = true;
+    const mover = (toValue: number) => Animated.timing(progreso, {
+      toValue,
+      duration: 220,
       easing: Easing.bezier(0.77, 0, 0.175, 1),
       useNativeDriver: true,
-    }).start(() => {
-      setRutaInicial(null);
-      setMostrarApp(true);
-
-      requestAnimationFrame(() => {
-        Animated.timing(transitionY, {
-          toValue: -height,
-          duration: reducido ? 0 : 260,
-          easing: Easing.bezier(0.77, 0, 0.175, 1),
-          useNativeDriver: true,
-        }).start(() => {
-          transitionY.setValue(height);
-        });
+    });
+    mover(0).start(({ finished }) => {
+      if (!finished) return;
+      cambiar();
+      mover(-1).start(() => {
+        progreso.setValue(1);
+        enTransicion.current = false;
       });
     });
   };
-
-  const volverAlInicio = () => {
-    transitionY.setValue(height);
-
-    Animated.timing(transitionY, {
-      toValue: 0,
-      duration: reducido ? 0 : 260,
-      easing: Easing.bezier(0.77, 0, 0.175, 1),
-      useNativeDriver: true,
-    }).start(() => {
-      setMostrarApp(false);
-
-      requestAnimationFrame(() => {
-        Animated.timing(transitionY, {
-          toValue: -height,
-          duration: reducido ? 0 : 260,
-          easing: Easing.bezier(0.77, 0, 0.175, 1),
-          useNativeDriver: true,
-        }).start(() => {
-          transitionY.setValue(height);
-        });
-      });
-    });
-  };
+  const irAlLoginReal = () => cambiarVista(true);
+  const volverAlInicio = () => cambiarVista(false);
 
   const cargando = (
     <View style={tema.estilo(styles.loadingContainer)}>
-      <Text style={tema.estilo(styles.loadingText)}>Cargando...</Text>
+      <Text accessibilityRole="progressbar" accessibilityLiveRegion="polite" aria-busy style={tema.estilo(styles.loadingText)}>Cargando…</Text>
     </View>
   );
 
@@ -152,6 +133,7 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <StatusBar style={tema.claro ? "dark" : "light"} />
+        <MejorasWeb />
         <Suspense fallback={cargando}>
           <EscaneoEnTelefonoScreen codigo={CODIGO_ESCANEO} />
         </Suspense>
@@ -202,11 +184,12 @@ export default function App() {
         ))}
 
         <Animated.View
+          aria-hidden
           pointerEvents="none"
           style={tema.estilo([
             styles.pageTransition,
             {
-              transform: [{ translateY: transitionY }],
+              transform: [{ translateY: progreso.interpolate({ inputRange: [-1, 1], outputRange: [-height, height] }) }],
             },
           ])}
         >

@@ -1,4 +1,4 @@
-import { DISENO } from "../theme/diseno";
+import { DISENO, FORMA, RADIOS } from "../theme/diseno";
 import { StyleSheet } from "react-native";
 
 export const COLORS = {
@@ -31,7 +31,7 @@ export const styles = StyleSheet.create({
   nav: {
     flexShrink: 0,
     zIndex: 100,
-    height: 70,
+    minHeight: 70,
     paddingHorizontal: 48,
     backgroundColor: "rgba(14, 14, 14, 0.95)",
     borderBottomWidth: 1,
@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
     paddingVertical: 10,
     paddingHorizontal: 22,
-    borderRadius: 4,
+    borderRadius: RADIOS.boton,
     marginLeft: 28,
     borderWidth: 1,
     borderColor: COLORS.accent,
@@ -117,7 +117,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.black,
     paddingVertical: 16,
     paddingHorizontal: 40,
-    borderRadius: 8,
+    borderRadius: RADIOS.boton,
     alignSelf: "flex-start",
   },
   heroButtonText: {
@@ -226,7 +226,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     borderWidth: 1,
     borderColor: COLORS.borderDark,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     overflow: "hidden",
     backgroundColor: COLORS.borderDark,
   },
@@ -239,10 +239,12 @@ export const styles = StyleSheet.create({
   cardDivider: { borderRightWidth: 1, borderRightColor: COLORS.borderDark },
   cardMobileMargin: { marginBottom: 1 },
   featIcon: {
-    width: 44,
-    height: 44,
+    minWidth: 44,
+    minHeight: 44,
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
     backgroundColor: COLORS.black,
-    borderRadius: 10,
+    borderRadius: RADIOS.contenedor,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 24,
@@ -276,13 +278,14 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.borderDark,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     padding: 28,
   },
   solIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    minWidth: 48,
+    minHeight: 48,
+    alignSelf: "flex-start",
+    borderRadius: RADIOS.contenedor,
     backgroundColor: COLORS.black,
     alignItems: "center",
     justifyContent: "center",
@@ -375,7 +378,7 @@ export const styles = StyleSheet.create({
   cityChip: {
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
     paddingVertical: 10,
     paddingHorizontal: 18,
     backgroundColor: "rgba(255,255,255,0.03)",
@@ -403,7 +406,7 @@ export const styles = StyleSheet.create({
   trackCard: {
     flex: 1,
     backgroundColor: COLORS.black,
-    borderRadius: 20,
+    borderRadius: RADIOS.tarjeta,
     padding: 28,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -426,12 +429,12 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.accentSoft,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
   },
   trackBadgeDot: {
     width: 7,
     height: 7,
-    borderRadius: 4,
+    borderRadius: FORMA.punto,
     backgroundColor: COLORS.accent,
     marginRight: 7,
   },
@@ -445,7 +448,7 @@ export const styles = StyleSheet.create({
   trackDot: {
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: RADIOS.contenedor,
     borderWidth: 3,
     borderColor: "#333",
     backgroundColor: COLORS.black,
@@ -480,11 +483,11 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.borderDark,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     padding: 28,
   },
   testiStars: {
-    color: COLORS.accent,
+    color: "#796000",
     fontSize: 15,
     marginBottom: 14,
     letterSpacing: 2,
@@ -498,9 +501,10 @@ export const styles = StyleSheet.create({
   },
   testiAuthorRow: { flexDirection: "row", alignItems: "center" },
   testiAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    minWidth: 42,
+    minHeight: 42,
+    alignSelf: "flex-start",
+    borderRadius: RADIOS.imagen,
     backgroundColor: COLORS.black,
     alignItems: "center",
     justifyContent: "center",
@@ -540,7 +544,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.ink,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 18,
+    borderRadius: RADIOS.tarjeta,
     padding: 32,
   },
   planCardFeatured: { borderColor: COLORS.accent, backgroundColor: "#1a1606" },
@@ -549,7 +553,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
     paddingVertical: 5,
     paddingHorizontal: 12,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
     marginBottom: 16,
   },
   planBadgeText: {
@@ -606,7 +610,7 @@ export const styles = StyleSheet.create({
   planBtn: {
     marginTop: 24,
     paddingVertical: 14,
-    borderRadius: 8,
+    borderRadius: RADIOS.boton,
     alignItems: "center",
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -643,7 +647,7 @@ export const styles = StyleSheet.create({
     borderColor: COLORS.borderDark,
     paddingVertical: 12,
     paddingHorizontal: 20,
-    borderRadius: 10,
+    borderRadius: RADIOS.boton,
     marginRight: 12,
   },
   storeButtonText: {
@@ -656,7 +660,7 @@ export const styles = StyleSheet.create({
     width: 260,
     height: 500,
     backgroundColor: COLORS.black,
-    borderRadius: 40,
+    borderRadius: RADIOS.contenedor,
     borderWidth: 12,
     borderColor: "#1a1a1a",
     overflow: "hidden",
@@ -671,7 +675,7 @@ export const styles = StyleSheet.create({
   phoneBar: {
     height: 8,
     backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 4,
+    borderRadius: RADIOS.contenedor,
   },
   phoneBarAccent: {
     backgroundColor: COLORS.accent,
@@ -681,7 +685,7 @@ export const styles = StyleSheet.create({
   phoneCard: {
     backgroundColor: "rgba(255,255,255,0.05)",
     padding: 15,
-    borderRadius: 12,
+    borderRadius: RADIOS.tarjeta,
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 15,
@@ -689,7 +693,7 @@ export const styles = StyleSheet.create({
   phoneDot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: COLORS.accent,
     marginRight: 10,
   },
@@ -716,7 +720,7 @@ export const styles = StyleSheet.create({
     fontFamily: FONTS.titleBold,
   },
   faqToggle: {
-    color: COLORS.accent,
+    color: COLORS.black,
     fontSize: 24,
     fontFamily: FONTS.title,
     lineHeight: 26,
@@ -758,7 +762,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.black,
     paddingVertical: 16,
     paddingHorizontal: 44,
-    borderRadius: 6,
+    borderRadius: RADIOS.boton,
   },
   ctaButtonText: {
     color: COLORS.accent,
@@ -815,9 +819,9 @@ export const styles = StyleSheet.create({
   navM: { paddingHorizontal: 20 },
 
   menuBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 10,
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: RADIOS.boton,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.05)",
@@ -851,7 +855,7 @@ export const styles = StyleSheet.create({
   menuCta: {
     marginTop: 18,
     backgroundColor: COLORS.accent,
-    borderRadius: 6,
+    borderRadius: RADIOS.boton,
     paddingVertical: 14,
     alignItems: "center",
   },

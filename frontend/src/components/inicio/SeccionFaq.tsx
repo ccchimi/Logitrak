@@ -30,6 +30,7 @@ export default function SeccionFaq({ isMobile }: { isMobile: boolean }) {
             <View key={item.q} style={tema.estilo(styles.faqItem)}>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={item.q}
                 aria-expanded={faqAbierta === index}
                 accessibilityState={{ expanded: faqAbierta === index }}
                 activeOpacity={0.7}
@@ -37,7 +38,7 @@ export default function SeccionFaq({ isMobile }: { isMobile: boolean }) {
                 onPress={() => toggleFaq(index)}
               >
                 <Text style={tema.estilo(styles.faqQuestion)}>{item.q}</Text>
-                <Text style={tema.estilo(styles.faqToggle)}>
+                <Text aria-hidden accessible={false} style={tema.estilo(styles.faqToggle)}>
                   {faqAbierta === index ? "−" : "+"}
                 </Text>
               </TouchableOpacity>
