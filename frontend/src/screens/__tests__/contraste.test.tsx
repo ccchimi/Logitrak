@@ -25,7 +25,9 @@ import type { EnvioData } from '../../helpers/pasosSolicitudEnvio';
 let mockTema: 'oscuro' | 'claro' = 'oscuro';
 jest.mock('../../hooks/usePreferencias', () => ({ usePreferencias: () => ({ tema: mockTema }) }));
 jest.mock('../../hooks/useMovimientoReducido', () => ({ useMovimientoReducido: () => true }));
-jest.mock('../../services/enviosService', () => ({ crearEnvio: jest.fn(), obtenerEnvio: jest.fn().mockResolvedValue(null) }));
+jest.mock('../../services/enviosService', () => ({ crearEnvio: jest.fn(), obtenerEnvio: jest.fn().mockResolvedValue({
+    envio: { codigo: 'ENV-1', precio: 9000, estado: 'pendiente', estadoPago: 'pendiente' }, pagos: [],
+}) }));
 jest.mock('../../services/cotizacionesService', () => ({ guardarCotizacion: jest.fn() }));
 jest.mock('../../services/cuponesService', () => ({ listarCupones: jest.fn().mockResolvedValue([]) }));
 jest.mock('../../services/pagosService', () => ({
