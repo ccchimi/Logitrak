@@ -1,168 +1,84 @@
+import React from "react";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import BoxyMark from "../components/BoxyMark";
+import Icono, { type NombreIcono } from "../components/Icono";
+import ActividadPagos from "../components/pago/ActividadPagos";
 import { useTema } from "../hooks/useTema";
-import React, { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import AuthFrame from "../components/AuthFrame";
-import { DISENO as D } from "../theme/diseno";
-export default function MetodosScreen({ navigation, route }: any) {
-  const tema = useTema();
-  const desktop = useWindowDimensions().width >= 900;
-  const cobro = route.name === "MetodoCobro";
-  const [aviso, setAviso] = useState("");
-  const campo = (p: string, half = false) => (
-    <TextInput
-      key={p}
-      accessibilityLabel={p}
-      placeholder={p}
-      placeholderTextColor={tema.color("#999")}
-      style={tema.estilo([s.input, half && { flex: 1 }, !desktop && { height: 58 }])}
-      autoComplete="off"
-      secureTextEntry={p === "CVC"}
-    />
-  );
+import { estilosMetodos as s } from "../styles/MetodosStyles";
+
+export type NavegacionPagos = NativeStackNavigationProp<{
+  SolicitudEnvio: undefined;
+  DetalleEnvio: { codigo: string };
+  Pago: {
+    envioCodigo: string;
+    monto: number;
+    moneda: string;
+    seguimiento: {
+      envioCodigo: string;
+      referencia: string;
+      origen: string;
+      destino: string;
+      producto: string | null;
+      vehiculo: string | null;
+      precio: number;
+    };
+  };
+}>;
+
+function Opcion({ icono, titulo, texto }: {
+  icono: NombreIcono;
+  titulo: string;
+  texto: string;
+}) {
+  const { estilo, colores } = useTema();
   return (
-    <AuthFrame variante="pago">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          s.content,
-          !desktop && {
-            justifyContent: "flex-start",
-            paddingHorizontal: 22,
-            paddingTop: 26,
-            paddingBottom: 32,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={tema.estilo(s.form)}>
-          <Text style={tema.estilo([s.title, !desktop && { marginBottom: 34 }])}>
-            Método de {cobro ? "cobro" : "pago"}
-          </Text>
-          <View style={tema.estilo(s.row)}>
-            {campo("NOMBRE", true)}
-            {campo("APELLIDO", true)}
-          </View>
-          {cobro ? (
-            campo("ALIAS/CBU/CVU")
-          ) : (
-            <>
-              {campo("NÚMERO DE LA TARJETA")}
-              <View style={tema.estilo(s.row)}>
-                {campo("MM/YY", true)}
-                {campo("CVC", true)}
-              </View>
-              <View style={tema.estilo(s.row)}>
-                {campo("PAÍS", true)}
-                {campo("CIUDAD", true)}
-              </View>
-            </>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              setAviso(
-                cobro
-                  ? "Guardar cuentas de cobro está pendiente de implementación. No se guardaron los datos."
-                  : "Guardar tarjetas está pendiente. Podés pagar cada envío desde su detalle. No se guardaron los datos.",
-              )
-            }
-            style={tema.estilo(s.button)}
-          >
-            <Text style={tema.estilo(s.buttonText)}>
-              AGREGAR MÉTODO DE {cobro ? "COBRO" : "PAGO"}
-            </Text>
-          </Pressable>
-          <Text style={tema.estilo(s.pending)}>
-            Guardado de métodos: funcionalidad pendiente.
-          </Text>
-          {!!aviso && (
-            <Text accessibilityRole="alert" style={tema.estilo(s.message)}>
-              {aviso}
-            </Text>
-          )}
-          <Pressable
-            onPress={() => navigation.navigate(cobro ? "Chofer" : "Historial")}
-            style={tema.estilo(s.link)}
-          >
-            <Text style={tema.estilo(s.linkText)}>
-              {cobro ? "Ver mis viajes" : "Ver envíos y realizar un pago"}
-            </Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </AuthFrame>
+    <View style={estilo([s.panel, s.opcion])}>
+      <View style={s.icono}>
+        <Icono nombre={icono} color={colores.acento} size={23} />
+      </View>
+      <View style={s.flex}>
+        <Text accessibilityRole="header" style={estilo(s.nombre)}>{titulo}</Text>
+        <Text style={estilo(s.texto)}>{texto}</Text>
+      </View>
+    </View>
   );
 }
-const s = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-  },
-  form: { width: "100%", maxWidth: 390 },
-  title: {
-    fontFamily: D.negrita,
-    color: "#FFF",
-    fontSize: 28,
-    marginBottom: 54,
-    textAlign: "center",
-  },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  input: {
-    minWidth: 0,
-    width: "100%",
-    height: 56,
-    borderRadius: 10,
-    backgroundColor: "#505050",
-    fontFamily: D.cuerpo,
-    fontSize: 16,
-    letterSpacing: 0.5,
-    color: "#FFF",
-    paddingHorizontal: 12,
-    marginBottom: 8,
-  },
-  button: {
-    minHeight: 72,
-    backgroundColor: "#5D5329",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 15,
-  },
-  buttonText: {
-    fontFamily: D.medio,
-    color: "#DDD29A",
-    letterSpacing: 2,
-    fontSize: 13,
-    textAlign: "center",
-  },
-  pending: {
-    fontFamily: D.cuerpo,
-    color: "#B5BFB8",
-    fontSize: 13,
-    textAlign: "center",
-    marginTop: 20,
-  },
-  message: {
-    fontFamily: D.cuerpo,
-    color: D.amarillo,
-    fontSize: 13,
-    marginTop: 18,
-    lineHeight: 22,
-  },
-  link: { paddingVertical: 16, alignItems: "center" },
-  linkText: {
-    fontFamily: D.cuerpo,
-    color: "#FFF",
-    fontSize: 12,
-    textDecorationLine: "underline",
-  },
-});
+
+export default function MetodosScreen({ navigation }: { navigation: NavegacionPagos }) {
+  const { estilo } = useTema();
+  const { width, height, fontScale } = useWindowDimensions();
+  const ancho = width - (width >= 900 ? 160 : 0);
+  const horizontal = ancho >= 820 * Math.max(fontScale, 1);
+  const compacto = ancho < 600 || height < 500;
+  return (
+    <ScrollView
+      contentContainerStyle={[s.contenido, compacto && { padding: 16 }]}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      <View style={s.bloque}>
+        <View style={s.fila}>
+          <View style={s.flex}>
+            <Text accessibilityRole="header" style={estilo([s.titulo, compacto && { fontSize: 24 }])}>
+              Métodos de pago
+            </Text>
+            <Text style={estilo(s.texto)}>
+              Elegí un envío pendiente, revisá el importe y seleccioná cómo pagar.
+            </Text>
+          </View>
+          {ancho >= 480 && <BoxyMark size={compacto ? 58 : 84} />}
+        </View>
+        <View style={[s.opciones, horizontal && s.horizontal]}>
+          <Opcion icono="wallet" titulo="Mercado Pago"
+            texto="Escaneá el QR con Mercado Pago o MODO. Si ves la opción de simular, es un pago de prueba." />
+          <Opcion icono="card" titulo="Débito o crédito"
+            texto="Solo para pruebas. Usá una tarjeta de prueba y evitá ingresar datos reales." />
+          <Opcion icono="lock" titulo="Métodos guardados"
+            texto="Logitrak todavía no permite guardar tarjetas. Elegí el método en cada envío." />
+        </View>
+        <ActividadPagos navigation={navigation} />
+      </View>
+    </ScrollView>
+  );
+}
