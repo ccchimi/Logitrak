@@ -13,8 +13,8 @@ export interface Cupon {
     usadoEnvioCodigo?: string | null;
 }
 
-export async function listarCupones(): Promise<Cupon[]> {
+export async function listarCupones(): Promise<Cupon[] | null> {
     const r = await llamarApi<{ exito: true; cupones: Cupon[] }>('/api/cupones', { conAuth: true });
-    return r.exito ? r.cupones : [];
+    return r.exito && Array.isArray(r.cupones) ? r.cupones : null;
 }
 

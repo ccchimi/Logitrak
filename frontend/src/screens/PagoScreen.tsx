@@ -1,5 +1,5 @@
 import { useTema } from "../hooks/useTema";
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
@@ -8,31 +8,29 @@ import {
     Platform,
     ScrollView,
     Text,
-    TextInput,
     TouchableOpacity,
     useWindowDimensions,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { styles, COLORS } from '../styles/PagoStyles';
-import { formatearARS } from '../helpers/formato';
+import { importeExacto as formatearARS } from '../helpers/formato';
+import ResumenPago from '../components/pago/ResumenPago';
+import FormularioTarjeta from '../components/pago/FormularioTarjeta';
+import Icono from '../components/Icono';
+import Boton from '../components/Boton';
+import { estadoVisible } from '../services/viajesService';
+import type { Envio } from '../services/enviosService';
+import { NOMBRE_ESTADO_PAGO_DETALLE } from '../helpers/detalleEnvio';
 import { obtenerEnvio } from '../services/enviosService';
 import { listarCupones, type Cupon } from '../services/cuponesService';
-import { cuponesDisponibles } from '../helpers/cupones';
-import { aplicarDescuento } from '../helpers/cupones';
+import { useConsultaPantalla } from '../hooks/useConsultaPantalla';
+import { Accion } from '../components/actividad/Elementos';
+import { aplicarDescuento, cuponesDisponibles, estadoDeCupon } from '../helpers/cupones';
 import SelectorCupon from '../components/pago/SelectorCupon';
 import { ToastStack, useToasts } from '../components/Toasts';
 import {
-    formatearNumeroTarjeta,
-    formatearVencimiento,
-    largoCvv,
-    marcaPorPrefijo,
-    resumenErrores,
-    validarTarjeta,
-} from '../helpers/tarjeta';
-import {
     iniciarCheckout,
-    pagarConTarjeta,
     confirmarPagoSandbox,
     obtenerPago,
     type CheckoutPago,
@@ -46,16 +44,19 @@ const NOMBRE_METODO: Record<MetodoPago, string> = {
     tarjeta: 'Tarjeta de débito/crédito',
 };
 
-const CUOTAS_OPCIONES = [1, 3, 6, 12];
-
-
 export default function PagoScreen({ navigation, route }: any) {
-  const tema = useTema();
+    const tema = useTema();
     const { toasts, mostrar, cerrar } = useToasts();
     const escritorio = useWindowDimensions().width >= 900;
 
     const envioCodigo: string = route?.params?.envioCodigo;
-    const monto: number = route?.params?.monto ?? 0;
+    const [envio, setEnvio] = useState<Envio | null>(null);
+    const [bloqueo, setBloqueo] = useState('');
+    const [revision, revisar] = useState(0);
+    const monto = envio?.precio ?? route?.params?.monto;
+    const ocupado = useRef(false);
+    const [falloConsulta, setFalloConsulta] = useState(false);
+    const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
     const seguimiento = route?.params?.seguimiento ?? {};
 
     const [metodo, setMetodo] = useState<MetodoPago | null>(null);
@@ -63,84 +64,102 @@ export default function PagoScreen({ navigation, route }: any) {
     const [pago, setPago] = useState<Pago | null>(null);
     const [procesando, setProcesando] = useState(false);
 
-    const [numero, setNumero] = useState('');
-    const [titular, setTitular] = useState('');
-    const [vencimiento, setVencimiento] = useState('');
-    const [cvv, setCvv] = useState('');
-    const [cuotas, setCuotas] = useState(1);
-
     const aprobado = pago?.estado === 'aprobado';
 
-    const [cupones, setCupones] = useState<Cupon[]>([]);
-    const [cupon, setCupon] = useState<Cupon | null>(null);
-    useEffect(() => {
-        let activo = true;
-        void listarCupones().then((lista) => {
-            if (activo) setCupones(cuponesDisponibles(lista));
-        });
-        return () => {
-            activo = false;
-        };
-    }, []);
+    const { datos, error: errorCupones, cargando: buscando, cargar } = useConsultaPantalla(listarCupones, navigation);
+    const [codigo, setCodigo] = useState<string | null>(route?.params?.cuponCodigo ?? null);
+    const cupones = cuponesDisponibles(datos ?? []);
+    const cupon = cupones.find(c => c.codigo === codigo) ?? null;
+    const setCupon = (c: Cupon | null) => setCodigo(c?.codigo ?? null);
+    const sinValidar = !!codigo && (!cupon || buscando);
     const conCupon = cupon ? aplicarDescuento(monto, cupon.descuentoPct) : null;
     const total = pago?.monto ?? conCupon?.monto ?? monto;
 
     const [venceEn, setVenceEn] = useState<number | null>(null);
     const [restanteSeg, setRestanteSeg] = useState<number | null>(null);
+    const agotado = restanteSeg === 0;
     useEffect(() => {
         let activo = true;
-        if (envioCodigo) {
-            void obtenerEnvio(envioCodigo).then((datos) => {
-                const limite = datos?.envio.pagoVenceEn;
-                if (activo && limite) setVenceEn(Date.parse(limite));
-            });
-        }
+        void obtenerEnvio(envioCodigo).catch(() => null).then(datos => {
+            if (!activo) return;
+            if (!datos || datos.envio.codigo !== envioCodigo || !Number.isFinite(datos.envio.precio)) {
+                setBloqueo('No pudimos verificar la cotización.');
+                return;
+            }
+            const e = datos.envio;
+            const estado = estadoVisible(e, datos.pagos);
+            if (e.archivadoEn || !['Pago rechazado', 'Pendiente de pago'].includes(estado)) {
+                setBloqueo(e.archivadoEn ? 'Envío archivado' : estado);
+                return;
+            }
+            const limite = Date.parse(e.pagoVenceEn ?? '');
+            if (Number.isFinite(limite)) {
+                setVenceEn(limite);
+                setRestanteSeg(Math.max(0, Math.ceil((limite - Date.now()) / 1000)));
+            }
+            setEnvio(e);
+        });
         return () => {
             activo = false;
         };
-    }, [envioCodigo]);
+    }, [envioCodigo, revision]);
     useEffect(() => {
-        if (venceEn === null) return;
-        const actualizar = () => setRestanteSeg(Math.max(0, Math.round((venceEn - Date.now()) / 1000)));
+        if (venceEn === null || aprobado || agotado) return;
+        const actualizar = () => setRestanteSeg(Math.max(0, Math.ceil((venceEn - Date.now()) / 1000)));
         actualizar();
         const id = setInterval(actualizar, 1000);
         return () => clearInterval(id);
-    }, [venceEn]);
-    const vencido = !aprobado && restanteSeg === 0;
-    const formatearRestante = (seg: number) => `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
-    const marcaUI = marcaPorPrefijo(numero);
-    // Mientras se escribe solo se marca lo que ya está mal; después de tocar
-    // Pagar, también lo que falta completar.
-    const [intentoPagar, setIntentoPagar] = useState(false);
-    const errores = validarTarjeta({ numero, titular, vencimiento, cvv }, { completo: intentoPagar });
-
+    }, [venceEn, aprobado, agotado]);
+    const vencido = !aprobado && !procesando && agotado;
     useEffect(() => {
         if (!pago || pago.metodo === 'tarjeta' || pago.estado !== 'pendiente') return;
 
         const codigo = pago.codigo;
+        let activo = true;
+        let consultando = false;
         const id = setInterval(async () => {
-            const actual = await obtenerPago(codigo);
+            if (consultando) return;
+            consultando = true;
+            const actual = await obtenerPago(codigo).catch(() => null);
+            consultando = false;
+            if (!activo || ocupado.current) return;
+            setFalloConsulta(!actual);
             if (actual && actual.estado !== 'pendiente') {
                 setPago(actual);
             }
         }, 3500);
 
-        return () => clearInterval(id);
-    }, [pago?.codigo, pago?.estado, pago?.metodo]);
+        return () => { activo = false; clearInterval(id); };
+    }, [pago]);
 
-    const yaAviso = useRef(false);
     useEffect(() => {
-        if (aprobado && !yaAviso.current) {
-            yaAviso.current = true;
-            mostrar('exito', 'Pago aprobado', 'Tu envío quedó pago.');
+        scroll.current?.scrollTo?.({ y: 0, animated: false });
+    }, [metodo, aprobado, vencido, pago?.estado]);
+
+    const ejecutar = useCallback(async (accion: () => Promise<void>) => {
+        if (ocupado.current || aprobado) return;
+        if (venceEn !== null && venceEn <= Date.now()) { setRestanteSeg(0); return; }
+        if (!pago && (sinValidar || (cupon && estadoDeCupon(cupon) !== 'activo'))) {
+            setMetodo(null);
+            mostrar('error', 'Revisá el cupón', 'Elegí un descuento disponible o continuá sin cupón.');
+            return;
         }
-    }, [aprobado, mostrar]);
+        ocupado.current = true;
+        setProcesando(true);
+        try {
+            await accion();
+        } catch {
+            if (!pago) setMetodo(null);
+            mostrar('error', 'No pudimos confirmar el pago', 'Consultá el detalle del envío antes de reintentar.');
+        } finally {
+            ocupado.current = false;
+            setProcesando(false);
+        }
+    }, [aprobado, venceEn, pago, sinValidar, cupon, mostrar]);
 
     const elegirQr = async (m: 'mercadopago' | 'modo') => {
         setMetodo(m);
-        setProcesando(true);
         const res = await iniciarCheckout(envioCodigo, m, cupon?.codigo);
-        setProcesando(false);
 
         if ('error' in res) {
             mostrar('error', 'No se pudo iniciar el pago', res.error);
@@ -163,51 +182,38 @@ export default function PagoScreen({ navigation, route }: any) {
 
     const confirmarSandbox = async () => {
         if (!pago) return;
-        setProcesando(true);
         const actualizado = await confirmarPagoSandbox(pago.codigo);
-        setProcesando(false);
         if (actualizado) setPago(actualizado);
         else mostrar('error', 'No se pudo confirmar', 'Reintentá en unos segundos.');
     };
 
-    const pagarTarjeta = async () => {
-        if (procesando) return;
-        setIntentoPagar(true);
-        const resumen = resumenErrores(validarTarjeta({ numero, titular, vencimiento, cvv }, { completo: true }));
-        if (resumen) {
-            mostrar('error', 'Revisá la tarjeta', resumen);
-            return;
-        }
-        setProcesando(true);
-        const res = await pagarConTarjeta(envioCodigo, { numero, titular, vencimiento, cvv, cuotas }, cupon?.codigo);
-        setProcesando(false);
-
-        if (res.aprobado && res.pago) {
-            setPago(res.pago);
-        } else {
-            mostrar('error', 'Pago rechazado', res.motivo);
-        }
-    };
-
     const irASeguimiento = () => {
-        navigation.replace('Seguimiento', seguimiento);
+        navigation.replace('Seguimiento', { ...seguimiento, envioCodigo, referencia: envioCodigo });
     };
 
     const volverASeleccion = () => {
+        if (checkout) {
+            setEnvio(null);
+            setVenceEn(null);
+            setRestanteSeg(null);
+            revisar(n => n + 1);
+        }
         setMetodo(null);
         setCheckout(null);
         setPago(null);
-        setIntentoPagar(false);
+        setFalloConsulta(false);
     };
 
+    const titulo = vencido || bloqueo ? 'Estado del pedido' : 'Pagá tu envío';
+    const avisoCupon = errorCupones ? 'No pudimos consultar tus cupones. Revisá tu conexión.'
+        : 'El cupón seleccionado ya no está disponible.';
     const renderHeader = () => (
         <View style={tema.estilo(styles.header)}>
             {/* En el teléfono la flecha para volver ya está en el encabezado. */}
             {escritorio ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     style={tema.estilo(styles.backButton)}
                     onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home', undefined, { pop: true }))}
-                    accessibilityRole="button"
                     accessibilityLabel="Volver"
                 >
                     <Text style={tema.estilo(styles.backButtonText)}>←</Text>
@@ -215,42 +221,28 @@ export default function PagoScreen({ navigation, route }: any) {
             ) : null}
             <View>
                 <Text style={tema.estilo(styles.headerKicker)}>logitrak · Pago</Text>
-                <Text style={tema.estilo(styles.headerTitle)}>Pagá tu envío</Text>
+                <Text style={tema.estilo(styles.headerTitle)}>{aprobado ? 'Pago confirmado' : titulo}</Text>
             </View>
-        </View>
-    );
-
-    const renderMonto = () => (
-        <View style={tema.estilo(styles.montoCard)}>
-            <Text style={tema.estilo(styles.montoLabel)}>Total a pagar</Text>
-            <Text style={tema.estilo(styles.montoValor)}>{formatearARS(total)}</Text>
-            {cupon && conCupon && !pago ? (
-                <Text style={tema.estilo([styles.montoRef, { color: tema.color(COLORS.green) }])}>
-                    {formatearARS(monto)} − {formatearARS(conCupon.descuento)} con el cupón {cupon.codigo}
-                </Text>
-            ) : pago?.descuento ? (
-                <Text style={tema.estilo([styles.montoRef, { color: tema.color(COLORS.green) }])}>
-                    Incluye {formatearARS(pago.descuento)} de descuento con cupón
-                </Text>
-            ) : null}
-            <Text style={tema.estilo(styles.montoRef)}>Envío {envioCodigo}</Text>
-            {!aprobado && restanteSeg !== null && restanteSeg > 0 ? (
-                <Text
-                    style={tema.estilo([styles.montoRef, { marginTop: 6, color: tema.color(restanteSeg <= 60 ? COLORS.red : COLORS.accent) }])}
-                    accessibilityLiveRegion="polite"
-                >
-                    Tenés {formatearRestante(restanteSeg)} para pagar
-                </Text>
-            ) : null}
         </View>
     );
 
     const renderSelector = () => (
         <>
-            <SelectorCupon cupones={cupones} elegido={cupon} onElegir={setCupon} deshabilitado={procesando} />
+            {buscando || errorCupones || sinValidar ? (
+                <View style={{ gap: 8, marginBottom: 14 }}>
+                    <Text accessibilityLiveRegion="polite" style={tema.estilo(styles.metodoNombre)}>
+                        {buscando ? 'Consultando cupones…' : avisoCupon}
+                    </Text>
+                    {errorCupones && <Accion texto="Reintentar" accion={cargar} />}
+                    {sinValidar && !buscando && <Accion texto="Continuar sin cupón" accion={() => setCupon(null)} />}
+                </View>
+            ) : null}
+            {!buscando && !errorCupones && !sinValidar && !cupones.length &&
+                <Text style={tema.estilo(styles.montoRef)}>No tenés cupones disponibles.</Text>}
+            <SelectorCupon cupones={cupones} elegido={cupon} onElegir={setCupon} deshabilitado={procesando || buscando} />
             <Text style={tema.estilo(styles.seccionTitulo)}>Elegí cómo pagar</Text>
 
-            <TouchableOpacity style={tema.estilo(styles.metodoCard)} onPress={() => void elegirQr('mercadopago')} activeOpacity={0.85}>
+            <TouchableOpacity accessibilityRole="button" disabled={sinValidar || procesando} style={tema.estilo([styles.metodoCard, sinValidar && styles.botonDeshabilitado])} onPress={() => void ejecutar(() => elegirQr('mercadopago'))} activeOpacity={0.85}>
                 <View style={tema.estilo([styles.metodoIcono, { backgroundColor: 'rgba(0, 177, 234, 0.16)' }])}>
                     <Text style={tema.estilo(styles.metodoIconoTexto)}>MP</Text>
                 </View>
@@ -261,53 +253,49 @@ export default function PagoScreen({ navigation, route }: any) {
                 <Text style={tema.estilo(styles.metodoChevron)}>›</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={tema.estilo(styles.metodoCard)} onPress={() => setMetodo('tarjeta')} activeOpacity={0.85}>
+            <TouchableOpacity accessibilityRole="button" disabled={sinValidar || procesando} style={tema.estilo([styles.metodoCard, sinValidar && styles.botonDeshabilitado])} onPress={() => setMetodo('tarjeta')} activeOpacity={0.85}>
                 <View style={tema.estilo([styles.metodoIcono, { backgroundColor: COLORS.accentSoft }])}>
-                    <Text style={tema.estilo(styles.metodoIconoTexto)}>TC</Text>
+                    <Icono nombre="card" color={COLORS.accent} />
                 </View>
                 <View style={tema.estilo(styles.metodoTextos)}>
                     <Text style={tema.estilo(styles.metodoNombre)}>Tarjeta de débito/crédito</Text>
-                    <Text style={tema.estilo(styles.metodoDetalle)}>Pagá con tu tarjeta, sin salir de la app</Text>
+                    <Text style={tema.estilo(styles.metodoDetalle)}>Pago simulado · Usá datos de prueba</Text>
                 </View>
                 <Text style={tema.estilo(styles.metodoChevron)}>›</Text>
             </TouchableOpacity>
         </>
     );
 
-    const renderCheckoutQr = () => (
+    const renderCheckoutQr = (checkout: CheckoutPago) => (
         <View style={tema.estilo(styles.panel)}>
             <View style={tema.estilo(styles.panelHeaderRow)}>
                 <Text style={tema.estilo(styles.panelTitulo)}>{NOMBRE_METODO[metodo as MetodoPago]}</Text>
-                <TouchableOpacity onPress={volverASeleccion}>
+                <TouchableOpacity accessibilityRole="button" disabled={procesando} onPress={volverASeleccion}>
                     <Text style={tema.estilo(styles.cambiarMetodo)}>Cambiar</Text>
                 </TouchableOpacity>
             </View>
 
-            {checkout?.sandbox ? <Text style={tema.estilo(styles.sandboxBadge)}>MODO PRUEBA · SANDBOX</Text> : null}
+            <Text style={tema.estilo(styles.sandboxBadge)}>
+                {checkout?.sandbox ? 'MODO PRUEBA · SANDBOX' : 'Pago real · ' + NOMBRE_METODO[checkout.metodo]}
+            </Text>
 
-            <View style={tema.estilo(styles.qrWrapper)}>
-                {checkout?.qr ? (
-                    <Image style={tema.estilo(styles.qrImage)} source={{ uri: checkout.qr }} resizeMode="contain" />
-                ) : (
-                    <View style={tema.estilo(styles.qrFallback)}>
-                        <Text style={tema.estilo(styles.qrFallbackTexto)}>{checkout?.deeplink || 'Generando QR…'}</Text>
-                    </View>
-                )}
-            </View>
-
+            {falloConsulta && <Text accessibilityRole="alert" style={tema.estilo(styles.errorCampo)}>Sin confirmación. Seguimos consultando el estado del pago.</Text>}
+            {checkout?.qr && <View style={styles.qrWrapper}>
+                    <Image accessibilityLabel="QR de pago" style={tema.estilo(styles.qrImage)} source={{ uri: checkout.qr }} resizeMode="contain" />
+            </View>}
             <Text style={tema.estilo(styles.qrInstruccion)}>
-                Escaneá el QR con {metodo === 'modo' ? 'la app MODO' : 'Mercado Pago o MODO'} para pagar{' '}
+                {checkout?.qr ? 'Escaneá el QR con Mercado Pago o MODO para pagar' : 'Importe de la operación'}{' '}
                 {formatearARS(total)}.
             </Text>
 
-            <TouchableOpacity style={tema.estilo(styles.botonPrimario)} onPress={() => void abrirApp()}>
+            {(checkout?.url || checkout?.deeplink) && <TouchableOpacity accessibilityRole="button" disabled={procesando} style={tema.estilo(styles.botonPrimario)} onPress={() => void abrirApp()}>
                 <Text style={tema.estilo(styles.botonPrimarioTexto)}>Abrir {NOMBRE_METODO[metodo as MetodoPago]}</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
 
             {checkout?.sandbox ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     style={tema.estilo([styles.botonSecundario, procesando && styles.botonDeshabilitado])}
-                    onPress={() => void confirmarSandbox()}
+                    onPress={() => void ejecutar(confirmarSandbox)}
                     disabled={procesando}
                 >
                     <Text style={tema.estilo(styles.botonSecundarioTexto)}>
@@ -323,127 +311,14 @@ export default function PagoScreen({ navigation, route }: any) {
         </View>
     );
 
-    const renderErrorCampo = (mensaje?: string) =>
-        mensaje ? (
-            <Text style={tema.estilo(styles.errorCampo)} accessibilityRole="alert" accessibilityLiveRegion="polite">
-                {mensaje}
-            </Text>
-        ) : null;
-
-    const renderFormTarjeta = () => (
-        <View style={tema.estilo(styles.panel)}>
-            <View style={tema.estilo(styles.panelHeaderRow)}>
-                <Text style={tema.estilo(styles.panelTitulo)}>Tarjeta</Text>
-                <TouchableOpacity onPress={volverASeleccion}>
-                    <Text style={tema.estilo(styles.cambiarMetodo)}>Cambiar</Text>
-                </TouchableOpacity>
-            </View>
-
-            <View style={tema.estilo(styles.inputMarcaRow)}>
-                <Text style={tema.estilo(styles.inputLabel)}>Número de tarjeta</Text>
-                {marcaUI ? <Text style={tema.estilo(styles.marcaPill)}>{marcaUI}</Text> : null}
-            </View>
-            <TextInput
-                style={tema.estilo([styles.input, errores.numero && styles.inputError])}
-                value={numero}
-                onChangeText={(t) => setNumero(formatearNumeroTarjeta(t))}
-                placeholder="1234 5678 9012 3456"
-                placeholderTextColor={tema.color(COLORS.muted)}
-                keyboardType="number-pad"
-                maxLength={19}
-                accessibilityLabel="Número de tarjeta"
-                accessibilityHint={errores.numero}
-            />
-            {renderErrorCampo(errores.numero)}
-
-            <Text style={tema.estilo(styles.inputLabel)}>Titular</Text>
-            <TextInput
-                style={tema.estilo([styles.input, errores.titular && styles.inputError])}
-                value={titular}
-                onChangeText={setTitular}
-                placeholder="Como figura en la tarjeta"
-                placeholderTextColor={tema.color(COLORS.muted)}
-                autoCapitalize="characters"
-                accessibilityLabel="Titular"
-                accessibilityHint={errores.titular}
-            />
-            {renderErrorCampo(errores.titular)}
-
-            <View style={tema.estilo(styles.filaDoble)}>
-                <View style={tema.estilo(styles.columna)}>
-                    <Text style={tema.estilo(styles.inputLabel)}>Vencimiento</Text>
-                    <TextInput
-                        style={tema.estilo([styles.input, errores.vencimiento && styles.inputError])}
-                        value={vencimiento}
-                        onChangeText={(t) => setVencimiento(formatearVencimiento(t))}
-                        placeholder="MM/AA"
-                        placeholderTextColor={tema.color(COLORS.muted)}
-                        keyboardType="number-pad"
-                        maxLength={5}
-                        accessibilityLabel="Vencimiento"
-                        accessibilityHint={errores.vencimiento}
-                    />
-                    {renderErrorCampo(errores.vencimiento)}
-                </View>
-                <View style={tema.estilo(styles.columna)}>
-                    <Text style={tema.estilo(styles.inputLabel)}>CVV</Text>
-                    <TextInput
-                        style={tema.estilo([styles.input, errores.cvv && styles.inputError])}
-                        value={cvv}
-                        onChangeText={(t) => setCvv(t.replace(/\D/g, '').slice(0, largoCvv(marcaUI)))}
-                        placeholder={marcaUI === 'amex' ? '1234' : '123'}
-                        placeholderTextColor={tema.color(COLORS.muted)}
-                        keyboardType="number-pad"
-                        maxLength={largoCvv(marcaUI)}
-                        secureTextEntry
-                        accessibilityLabel="Código de seguridad"
-                        accessibilityHint={errores.cvv}
-                    />
-                    {renderErrorCampo(errores.cvv)}
-                </View>
-            </View>
-
-            <Text style={tema.estilo(styles.inputLabel)}>Cuotas</Text>
-            <View style={tema.estilo(styles.cuotasRow)}>
-                {CUOTAS_OPCIONES.map((c) => {
-                    const activa = cuotas === c;
-                    return (
-                        <TouchableOpacity
-                            key={c}
-                            style={tema.estilo([styles.cuotaChip, activa && styles.cuotaChipActiva])}
-                            onPress={() => setCuotas(c)}
-                        >
-                            <Text style={tema.estilo([styles.cuotaChipTexto, activa && styles.cuotaChipTextoActiva])}>
-                                {c === 1 ? '1 pago' : `${c} cuotas`}
-                            </Text>
-                        </TouchableOpacity>
-                    );
-                })}
-            </View>
-
-            <TouchableOpacity
-                style={tema.estilo([styles.botonPrimario, { marginTop: 20 }, procesando && styles.botonDeshabilitado])}
-                onPress={() => void pagarTarjeta()}
-                disabled={procesando}
-            >
-                <Text style={tema.estilo(styles.botonPrimarioTexto)}>
-                    {procesando ? 'Procesando…' : `Pagar ${formatearARS(total)}`}
-                </Text>
-            </TouchableOpacity>
-
-            <Text style={tema.estilo(styles.aclaracionSimulado)}>
-                Procesamiento simulado para la demo. No se guarda el número de tarjeta,
-                solo la marca y los últimos 4 dígitos.
-            </Text>
-        </View>
-    );
-
     const renderExito = () => (
         <View style={tema.estilo(styles.panel)}>
             <View style={tema.estilo(styles.exitoIcono)}>
                 <Text style={tema.estilo(styles.exitoIconoTexto)}>✓</Text>
             </View>
-            <Text style={tema.estilo(styles.exitoTitulo)}>Pago aprobado</Text>
+            <Text style={tema.estilo(styles.exitoTitulo)} accessibilityLiveRegion="polite">Pago aprobado</Text>
+            {(pago?.modoProc === 'sandbox' || pago?.metodo === 'tarjeta' || checkout?.sandbox) &&
+                <Text style={tema.estilo(styles.exitoSub)}>Simulación · Sin cobro real</Text>}
             <Text style={tema.estilo(styles.exitoSub)}>Ya podés seguir tu envío en tiempo real.</Text>
 
             <View style={tema.estilo(styles.comprobanteBox)}>
@@ -474,7 +349,7 @@ export default function PagoScreen({ navigation, route }: any) {
                 </View>
             </View>
 
-            <TouchableOpacity style={tema.estilo(styles.botonPrimario)} onPress={irASeguimiento}>
+            <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.botonPrimario)} onPress={irASeguimiento}>
                 <Text style={tema.estilo(styles.botonPrimarioTexto)}>Ver seguimiento del envío</Text>
             </TouchableOpacity>
         </View>
@@ -482,14 +357,13 @@ export default function PagoScreen({ navigation, route }: any) {
 
     const renderVencido = () => (
         <View style={tema.estilo([styles.panel, { alignItems: 'center' }])}>
-            <Text style={tema.estilo(styles.exitoTitulo)}>El pedido venció</Text>
+            <Text accessibilityRole="alert" style={tema.estilo(styles.exitoTitulo)}>El pedido venció</Text>
             <Text style={tema.estilo([styles.exitoSub, { textAlign: 'center' }])}>
-                No se pagó a tiempo, así que lo eliminamos y no se te cobró nada. Si todavía lo necesitás, cotizalo de nuevo.
+                Terminó el plazo para pagar. Si ya hiciste el pago, revisá su estado antes de volver a cotizar.
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
                 style={tema.estilo([styles.botonPrimario, { marginTop: 18, alignSelf: 'stretch' }])}
                 onPress={() => navigation.replace('SolicitudEnvio')}
-                accessibilityRole="button"
             >
                 <Text style={tema.estilo(styles.botonPrimarioTexto)}>Cotizar de nuevo</Text>
             </TouchableOpacity>
@@ -497,10 +371,26 @@ export default function PagoScreen({ navigation, route }: any) {
     );
 
     const renderContenido = () => {
+        if (bloqueo) return (
+            <View style={tema.estilo(styles.panel)}>
+                <Text accessibilityRole="alert" style={tema.estilo(styles.exitoSub)}>{bloqueo}</Text>
+                <Boton texto="Actualizar estado" onPress={() => { setBloqueo(''); revisar(n => n + 1); }} />
+                <Boton secundario texto="Ver detalle del envío" onPress={() => navigation.replace('DetalleEnvio', { codigo: envioCodigo })} />
+            </View>
+        );
+        if (!envio) return <ActivityIndicator accessibilityLabel="Verificando cotización" color={tema.colores.acento} />;
         if (aprobado) return renderExito();
         if (vencido) return renderVencido();
-        if (metodo === 'tarjeta') return renderFormTarjeta();
-        if (metodo && checkout) return renderCheckoutQr();
+        if (pago && pago.estado !== 'pendiente') return (
+            <View style={tema.estilo(styles.panel)}>
+                <Text accessibilityRole="alert" style={tema.estilo(styles.exitoSub)}>Pago · {NOMBRE_ESTADO_PAGO_DETALLE[pago.estado]}</Text>
+                {pago.estado === 'reembolsado'
+                    ? <Boton texto="Ver detalle" onPress={() => navigation.replace('DetalleEnvio', { codigo: envioCodigo })} />
+                    : <Boton texto="Volver a elegir método" onPress={volverASeleccion} />}
+            </View>
+        );
+        if (metodo === 'tarjeta') return <FormularioTarjeta {...{ procesando, volverASeleccion, envioCodigo, total, ejecutar, setPago, mostrar }} cupon={cupon?.codigo} />;
+        if (metodo && checkout) return renderCheckoutQr(checkout);
         if (metodo && procesando) {
             return (
                 <View style={tema.estilo([styles.panel, { alignItems: 'center' }])}>
@@ -519,15 +409,20 @@ export default function PagoScreen({ navigation, route }: any) {
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
             >
-                <ScrollView
+                <ScrollView ref={scroll}
                     style={tema.estilo(styles.scroll)}
                     contentContainerStyle={styles.scrollContent}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
                     {renderHeader()}
-                    {renderMonto()}
-                    {renderContenido()}
+                    <View style={escritorio ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start' } : undefined}>
+                        {envio && <View style={escritorio ? { flex: 0.9, minWidth: 0 } : undefined}>
+                            <ResumenPago {...{ envio, total, aprobado, vencido }} restante={restanteSeg}
+                                descuento={(pago ? pago.descuento : conCupon?.descuento) ?? 0} cupon={cupon?.codigo} />
+                        </View>}
+                        <View style={escritorio ? { flex: 1.1, minWidth: 0 } : undefined}>{renderContenido()}</View>
+                    </View>
                 </ScrollView>
             </KeyboardAvoidingView>
 

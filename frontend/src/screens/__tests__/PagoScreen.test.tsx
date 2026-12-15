@@ -1,5 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { obtenerEnvio } from '../../services/enviosService';
+import { TarjetaPin } from '../../components/envio/DatosDelEnvio';
 import PagoScreen from '../PagoScreen';
 import { pagarConTarjeta } from '../../services/pagosService';
 
@@ -9,7 +11,9 @@ jest.mock('../../services/pagosService', () => ({
     confirmarPagoSandbox: jest.fn(),
     obtenerPago: jest.fn(),
 }));
-jest.mock('../../services/enviosService', () => ({ obtenerEnvio: jest.fn().mockResolvedValue(null) }));
+jest.mock('../../services/enviosService', () => ({ obtenerEnvio: jest.fn().mockResolvedValue({
+    envio: { codigo: 'ENV-1', precio: 9000, estado: 'pendiente', estadoPago: 'pendiente' }, pagos: [],
+}) }));
 jest.mock('../../services/cuponesService', () => ({ listarCupones: jest.fn().mockResolvedValue([]) }));
 
 const pagar = pagarConTarjeta as jest.Mock;
@@ -58,4 +62,44 @@ describe('PagoScreen: tarjeta (US-03)', () => {
             undefined,
         );
     });
+});
+
+describe('Estado del envío antes de pagar', () => {
+    const envio = { codigo: 'ENV-1', precio: 9000, estado: 'pendiente', estadoPago: 'pendiente' };
+
+    test('si venció solo permite volver a cotizar', async () => {
+        (obtenerEnvio as jest.Mock).mockResolvedValueOnce({
+            envio: { ...envio, pagoVenceEn: new Date(Date.now() - 1000).toISOString() }, pagos: [],
+        });
+        const replace = jest.fn();
+        await render(<PagoScreen navigation={{ replace }} route={ruta} />);
+        await fireEvent.press(await screen.findByText('Cotizar de nuevo'));
+        expect(replace).toHaveBeenCalledWith('SolicitudEnvio');
+        expect(screen.queryByText('Mercado Pago')).toBeNull();
+    });
+
+    test('un cobro real en procesamiento impide iniciar otro', async () => {
+        (obtenerEnvio as jest.Mock).mockResolvedValueOnce({
+            envio, pagos: [{ estado: 'pendiente', modoProc: 'real', pagoExtId: 'prueba' }],
+        });
+        await render(<PagoScreen navigation={{}} route={ruta} />);
+        expect(await screen.findByText('Pago en procesamiento')).toBeOnTheScreen();
+        expect(screen.queryByText('Tarjeta de débito/crédito')).toBeNull();
+    });
+
+    test('si falla la consulta se puede reintentar sin cobrar', async () => {
+        (obtenerEnvio as jest.Mock).mockResolvedValueOnce(null);
+        await render(<PagoScreen navigation={{}} route={ruta} />);
+        await fireEvent.press(await screen.findByText('Actualizar estado'));
+        expect(await screen.findByText('Mercado Pago')).toBeOnTheScreen();
+        expect(pagar).not.toHaveBeenCalled();
+    });
+});
+
+test('un PIN bloqueado ofrece soporte sin exponer el código', async () => {
+    const soporte = jest.fn();
+    await render(<TarjetaPin entrega={{ pin: '1234', pinBloqueado: true, conFoto: false, fotoUrl: null }} onSoporte={soporte} />);
+    expect(screen.queryByText('1234')).toBeNull();
+    await fireEvent.press(screen.getByText('Contactar a soporte'));
+    expect(soporte).toHaveBeenCalledTimes(1);
 });

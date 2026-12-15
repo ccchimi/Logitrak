@@ -1,4 +1,4 @@
-import { DISENO } from '../theme/diseno';
+import { DISENO, RADIOS } from '../theme/diseno';
 import { Platform, StyleSheet } from 'react-native';
 
 export const COLORS = {
@@ -10,7 +10,7 @@ export const COLORS = {
     accent: DISENO.amarillo,
     accentSoft: 'rgba(255, 215, 0, 0.12)',
     ink: DISENO.fondo,
-    muted: 'rgba(255, 255, 255, 0.55)',
+    muted: 'rgba(255, 255, 255, 0.75)',
     mutedStrong: 'rgba(255, 255, 255, 0.78)',
     border: 'rgba(255, 255, 255, 0.08)',
     borderStrong: 'rgba(255, 255, 255, 0.16)',
@@ -28,10 +28,10 @@ const cardShadow = Platform.select({
     ios: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.4,
+        shadowOpacity: 0.18,
         shadowRadius: 18,
     },
-    android: { elevation: 10 },
+    android: { elevation: 4 },
     default: {},
 });
 
@@ -44,6 +44,9 @@ export const styles = StyleSheet.create({
         flex: 1,
     },
     scrollContent: {
+        width: '100%',
+        maxWidth: 1100,
+        alignSelf: 'center',
         padding: 20,
         paddingBottom: 48,
     },
@@ -56,7 +59,7 @@ export const styles = StyleSheet.create({
     backButton: {
         minWidth: 40,
         minHeight: 40,
-        borderRadius: 12,
+        borderRadius: RADIOS.boton,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: COLORS.card,
@@ -71,20 +74,20 @@ export const styles = StyleSheet.create({
     },
     headerKicker: {
         color: COLORS.accent,
-        fontSize: 11,
+        fontSize: 13,
         letterSpacing: 1.6,
-        fontWeight: '700',
+        fontFamily: DISENO.titulo,
         textTransform: 'uppercase',
     },
     headerTitle: {
         color: COLORS.white,
         fontSize: 20,
-        fontWeight: '800',
+        fontFamily: DISENO.titulo,
     },
 
     montoCard: {
         backgroundColor: COLORS.card,
-        borderRadius: 20,
+        borderRadius: RADIOS.tarjeta,
         borderWidth: 1,
         borderColor: COLORS.borderAccent,
         padding: 20,
@@ -93,7 +96,7 @@ export const styles = StyleSheet.create({
     },
     montoLabel: {
         color: COLORS.muted,
-        fontSize: 12,
+        fontSize: 14,
         letterSpacing: 1,
         textTransform: 'uppercase',
         marginBottom: 6,
@@ -101,7 +104,7 @@ export const styles = StyleSheet.create({
     montoValor: {
         color: COLORS.white,
         fontSize: 34,
-        fontWeight: '900',
+        fontFamily: DISENO.negrita,
     },
     montoRef: {
         color: COLORS.mutedStrong,
@@ -110,9 +113,10 @@ export const styles = StyleSheet.create({
     },
 
     seccionTitulo: {
+        marginTop: 14,
         color: COLORS.white,
         fontSize: 15,
-        fontWeight: '700',
+        fontFamily: DISENO.titulo,
         marginBottom: 12,
     },
 
@@ -120,7 +124,7 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: COLORS.card,
-        borderRadius: 16,
+        borderRadius: RADIOS.tarjeta,
         borderWidth: 1,
         borderColor: COLORS.border,
         padding: 16,
@@ -129,12 +133,14 @@ export const styles = StyleSheet.create({
     metodoIcono: {
         minWidth: 46,
         minHeight: 46,
-        borderRadius: 12,
+        borderRadius: RADIOS.contenedor,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 14,
     },
     metodoIconoTexto: {
+        color: COLORS.white,
+        fontFamily: DISENO.titulo,
         fontSize: 22,
     },
     metodoTextos: {
@@ -143,11 +149,11 @@ export const styles = StyleSheet.create({
     metodoNombre: {
         color: COLORS.white,
         fontSize: 15,
-        fontWeight: '700',
+        fontFamily: DISENO.titulo,
     },
     metodoDetalle: {
         color: COLORS.muted,
-        fontSize: 12,
+        fontSize: 14,
         marginTop: 3,
     },
     metodoChevron: {
@@ -157,7 +163,7 @@ export const styles = StyleSheet.create({
 
     panel: {
         backgroundColor: COLORS.card,
-        borderRadius: 20,
+        borderRadius: RADIOS.tarjeta,
         borderWidth: 1,
         borderColor: COLORS.border,
         padding: 20,
@@ -172,12 +178,13 @@ export const styles = StyleSheet.create({
     panelTitulo: {
         color: COLORS.white,
         fontSize: 16,
-        fontWeight: '800',
+        fontFamily: DISENO.titulo,
     },
     cambiarMetodo: {
+        paddingVertical: 12,
         color: COLORS.accent,
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: DISENO.titulo,
     },
 
     sandboxBadge: {
@@ -186,11 +193,11 @@ export const styles = StyleSheet.create({
         borderColor: COLORS.borderAccent,
         borderWidth: 1,
         color: COLORS.accent,
-        fontSize: 11,
-        fontWeight: '700',
+        fontSize: 13,
+        fontFamily: DISENO.titulo,
         paddingHorizontal: 10,
         paddingVertical: 4,
-        borderRadius: 999,
+        borderRadius: RADIOS.etiqueta,
         overflow: 'hidden',
         marginBottom: 14,
     },
@@ -198,7 +205,7 @@ export const styles = StyleSheet.create({
     qrWrapper: {
         alignSelf: 'center',
         backgroundColor: COLORS.white,
-        borderRadius: 18,
+        borderRadius: RADIOS.imagen,
         padding: 14,
         marginBottom: 16,
     },
@@ -214,7 +221,7 @@ export const styles = StyleSheet.create({
     },
     qrFallbackTexto: {
         color: COLORS.ink,
-        fontSize: 12,
+        fontSize: 14,
         textAlign: 'center',
         paddingHorizontal: 10,
     },
@@ -228,7 +235,7 @@ export const styles = StyleSheet.create({
 
     botonPrimario: {
         backgroundColor: COLORS.accent,
-        borderRadius: 14,
+        borderRadius: RADIOS.boton,
         paddingVertical: 15,
         alignItems: 'center',
         marginTop: 6,
@@ -236,11 +243,11 @@ export const styles = StyleSheet.create({
     botonPrimarioTexto: {
         color: COLORS.ink,
         fontSize: 15,
-        fontWeight: '800',
+        fontFamily: DISENO.titulo,
     },
     botonSecundario: {
         backgroundColor: 'transparent',
-        borderRadius: 14,
+        borderRadius: RADIOS.boton,
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
         paddingVertical: 14,
@@ -250,7 +257,7 @@ export const styles = StyleSheet.create({
     botonSecundarioTexto: {
         color: COLORS.white,
         fontSize: 14,
-        fontWeight: '700',
+        fontFamily: DISENO.titulo,
     },
     botonDeshabilitado: {
         opacity: 0.5,
@@ -263,20 +270,21 @@ export const styles = StyleSheet.create({
         marginTop: 16,
     },
     esperandoTexto: {
+        flexShrink: 1,
         color: COLORS.muted,
         fontSize: 13,
     },
 
     inputLabel: {
         color: COLORS.mutedStrong,
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: '600',
         marginBottom: 6,
         marginTop: 12,
     },
     input: {
         backgroundColor: COLORS.cardDeep,
-        borderRadius: 12,
+        borderRadius: RADIOS.input,
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
         color: COLORS.white,
@@ -289,7 +297,7 @@ export const styles = StyleSheet.create({
     },
     errorCampo: {
         color: '#FF8A8A',
-        fontSize: 12,
+        fontSize: 14,
         lineHeight: 16,
         marginTop: 6,
     },
@@ -300,8 +308,8 @@ export const styles = StyleSheet.create({
     },
     marcaPill: {
         color: COLORS.accent,
-        fontSize: 12,
-        fontWeight: '700',
+        fontSize: 14,
+        fontFamily: DISENO.titulo,
         textTransform: 'uppercase',
     },
     filaDoble: {
@@ -320,7 +328,7 @@ export const styles = StyleSheet.create({
     cuotaChip: {
         paddingHorizontal: 14,
         paddingVertical: 9,
-        borderRadius: 999,
+        borderRadius: RADIOS.navegacion,
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
         backgroundColor: COLORS.cardDeep,
@@ -339,7 +347,7 @@ export const styles = StyleSheet.create({
     },
     aclaracionSimulado: {
         color: COLORS.muted,
-        fontSize: 11,
+        fontSize: 13,
         lineHeight: 16,
         marginTop: 14,
         textAlign: 'center',
@@ -349,7 +357,7 @@ export const styles = StyleSheet.create({
         alignSelf: 'center',
         minWidth: 64,
         minHeight: 64,
-        borderRadius: 32,
+        borderRadius: RADIOS.contenedor,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: COLORS.greenSoft,
@@ -360,12 +368,12 @@ export const styles = StyleSheet.create({
     exitoIconoTexto: {
         color: '#34D399',
         fontSize: 30,
-        fontWeight: '900',
+        fontFamily: DISENO.negrita,
     },
     exitoTitulo: {
         color: COLORS.white,
         fontSize: 20,
-        fontWeight: '800',
+        fontFamily: DISENO.titulo,
         textAlign: 'center',
     },
     exitoSub: {
@@ -377,13 +385,15 @@ export const styles = StyleSheet.create({
     },
     comprobanteBox: {
         backgroundColor: COLORS.cardDeep,
-        borderRadius: 14,
+        borderRadius: RADIOS.contenedor,
         borderWidth: 1,
         borderColor: COLORS.border,
         padding: 16,
         marginBottom: 18,
     },
     comprobanteLinea: {
+        flexWrap: 'wrap',
+        gap: 8,
         flexDirection: 'row',
         justifyContent: 'space-between',
         paddingVertical: 5,
@@ -393,8 +403,9 @@ export const styles = StyleSheet.create({
         fontSize: 13,
     },
     comprobanteValor: {
+        flexShrink: 1,
         color: COLORS.white,
         fontSize: 13,
-        fontWeight: '700',
+        fontFamily: DISENO.titulo,
     },
 });

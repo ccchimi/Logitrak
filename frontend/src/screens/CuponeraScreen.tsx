@@ -1,262 +1,96 @@
-import { useTema } from "../hooks/useTema";
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Cupon, listarCupones } from "../services/cuponesService";
-import { DISENO as D } from "../theme/diseno";
-import { BuscadorCanva } from "../components/PanelCanva";
-import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
-import Transicion from "../components/Transicion";
+import { RADIOS } from "../theme/diseno";
+import React, { useEffect, useState } from "react";
+import { ScrollView, Text, TextInput, View } from "react-native";
+import { Accion, Estado, s } from "../components/actividad/Elementos";
+import TarjetaCupon from "../components/actividad/TarjetaCupon";
 import Icono from "../components/Icono";
-import { estadoDeCupon, textoVencimiento, venceProntoCupon } from "../helpers/cupones";
+import Transicion from "../components/Transicion";
+import { estadoDeCupon, venceProntoCupon } from "../helpers/cupones";
+import { useConsultaPantalla, type Navegacion } from "../hooks/useConsultaPantalla";
+import { useTema } from "../hooks/useTema";
+import { listarCupones, type Cupon } from "../services/cuponesService";
 
-const NOMBRE_ESTADO = { activo: "Disponible", usado: "Usado", vencido: "Vencido" } as const;
-export default function CuponeraScreen({ navigation }: any) {
+const filtros = { activo: "Disponibles", pronto: "Por vencer", usado: "Utilizados", vencido: "Vencidos", todos: "Todos" };
+type Filtro = keyof typeof filtros;
+const normalizar = (valor: string) => valor.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+type Props = { navigation: Navegacion; route?: { params?: { cuponCodigo?: string } } };
+
+export default function CuponeraScreen({ navigation, route }: Props) {
+  const codigo = route?.params?.cuponCodigo ?? "";
+  return <Cuponera key={codigo} codigo={codigo} navigation={navigation} />;
+}
+
+function Cuponera({ navigation, codigo }: Props & { codigo: string }) {
   const tema = useTema();
-  const reducido = useMovimientoReducido();
-  const { width } = useWindowDimensions();
-  const desktop = width >= 900;
-  const [cupones, setCupones] = useState<Cupon[]>([]),
-    [cargando, setCargando] = useState(true),
-    [busqueda, setBusqueda] = useState(""),
-    [activos, setActivos] = useState(true),
-    [elegido, setElegido] = useState<Cupon | null>(null);
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    try {
-      setCupones(await listarCupones());
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+  const { datos, error, cargar, cargando } = useConsultaPantalla(listarCupones, navigation);
+  const [busqueda, setBusqueda] = useState(codigo);
+  const [filtro, setFiltro] = useState<Filtro>(codigo ? "todos" : "activo");
+  const [foco, setFoco] = useState(false);
+  const [doble, setDoble] = useState(false);
+  const [, actualizarFecha] = useState(0);
   useEffect(() => {
-    void cargar();
-    return navigation.addListener("focus", cargar);
-  }, [navigation, cargar]);
-  const visibles = cupones.filter(
-    (c) =>
-      (!activos || estadoDeCupon(c) === "activo") &&
-      `${c.codigo} ${c.motivo}`
-        .toLocaleLowerCase()
-        .includes(busqueda.toLocaleLowerCase()),
-  );
-  return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      style={tema.estilo([s.root, desktop && { backgroundColor: "#080808" }])}
-      contentContainerStyle={[
-        s.content,
-        !desktop && { padding: 26, paddingBottom: 32 },
-      ]}
-    >
-      <BuscadorCanva
-        value={busqueda}
-        onChange={setBusqueda}
-        filtroLabel={
-          activos ? "Mostrar todos los cupones" : "Mostrar solo cupones activos"
-        }
-        onFilter={() => setActivos(!activos)}
-      />
-      <View style={tema.estilo(s.labels)}>
-        <Text style={tema.estilo(s.small)}>Cupones</Text>
-        <Text style={tema.estilo(s.small)}>
-          {activos ? "Solo activos" : "Todos los cupones"} ▾
-        </Text>
-      </View>
-      {cargando ? (
-        <ActivityIndicator color={tema.color(D.amarillo)} />
-      ) : (
-        <Transicion cambio={activos} style={tema.estilo(s.grid)}>
-          {visibles.map((c) => (
-            <View
-              key={c.codigo}
-              style={tema.estilo([
-                s.coupon,
-                width >= 1200 && { width: "46%" },
-                estadoDeCupon(c) !== "activo" && { opacity: 0.5 },
-              ])}
-            >
-              <LinearGradient
-                colors={tema.degradado(["#302300", "#927800"])}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={tema.estilo(s.inner)}
-              >
-                <View style={tema.estilo(s.head)}>
-                  <View style={tema.estilo(s.seal)}>
-                    <Icono
-                      nombre={
-                        c.motivo.toLocaleLowerCase().includes("cumple")
-                          ? "cake"
-                          : "percent"
-                      }
-                      size={40}
-                      color={tema.color(D.amarillo)}
-                    />
-                  </View>
-                  <View style={tema.estilo({ flex: 1 })}>
-                    <Text style={tema.estilo(s.title)}>{c.motivo}</Text>
-                    <Text style={tema.estilo(s.discount)}>
-                      {c.descuentoPct}% OFF en tu envío
-                    </Text>
-                    {textoVencimiento(c) ? (
-                      <Text style={tema.estilo([s.vence, venceProntoCupon(c) && s.venceProntoTexto])}>
-                        {textoVencimiento(c)}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-                <View style={tema.estilo(s.footer)}>
-                  <Pressable
-                    onPress={() => setElegido(c)}
-                    accessibilityRole="button"
-                    style={tema.estilo({ minHeight: 44, justifyContent: "center" })}
-                  >
-                    <Text style={tema.estilo(s.help)}>¿Tenés dudas?</Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={estadoDeCupon(c) !== "activo"}
-                    onPress={() => setElegido(c)}
-                    accessibilityRole="button"
-                    style={tema.estilo(s.apply)}
-                  >
-                    <Text style={tema.estilo(s.applyText)}>
-                      {estadoDeCupon(c) === "activo" ? "Ver cupón" : NOMBRE_ESTADO[estadoDeCupon(c)]}
-                    </Text>
-                  </Pressable>
-                </View>
-              </LinearGradient>
-            </View>
-          ))}
-        </Transicion>
-      )}
-      {!cargando && visibles.length === 0 && (
-        <Text style={tema.estilo(s.empty)}>No tenés cupones en esta vista.</Text>
-      )}
-      <Modal
-        transparent
-        visible={!!elegido}
-        animationType={reducido ? "none" : "fade"}
-        onRequestClose={() => setElegido(null)}
-      >
-        <View style={tema.estilo(s.overlay)}>
-          <View style={tema.estilo(s.dialog)}>
-            <Text style={tema.estilo(s.title)}>{elegido?.motivo}</Text>
-            <Text style={tema.estilo(s.body)}>
-              {elegido?.codigo} · {elegido?.descuentoPct}% OFF
-              {elegido && textoVencimiento(elegido) ? ` · ${textoVencimiento(elegido)}` : ""}
-              {"\n\n"}
-              {elegido && estadoDeCupon(elegido) === "activo"
-                ? "Para usarlo, elegilo en la pantalla de pago de tu próximo envío: el descuento se aplica sobre el total. Se usa una sola vez y, si después se devuelve el pago, vuelve a quedar disponible hasta su vencimiento."
-                : elegido?.estado === "usado"
-                  ? `Ya lo usaste${elegido.usadoEnvioCodigo ? ` en el envío ${elegido.usadoEnvioCodigo}` : ""}.`
-                  : "Este cupón venció y ya no se puede aplicar."}
-            </Text>
-            <Pressable
-              style={tema.estilo(s.apply)}
-              onPress={() => {
-                setElegido(null);
-                navigation.navigate("Soporte");
-              }}
-            >
-              <Text style={tema.estilo(s.applyText)}>Consultar con soporte</Text>
-            </Pressable>
-            <Pressable
-              style={tema.estilo({ padding: 16, alignItems: "center" })}
-              onPress={() => setElegido(null)}
-            >
-              <Text style={tema.estilo(s.help)}>Cerrar</Text>
-            </Pressable>
-          </View>
+    const timer = setInterval(() => actualizarFecha(n => n + 1), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const termino = normalizar(busqueda);
+  const visibles = datos?.filter(c =>
+    (filtro === "todos" || (filtro === "pronto" ? venceProntoCupon(c) : estadoDeCupon(c) === filtro)) &&
+    normalizar(c.codigo + " " + c.motivo + " " + c.descuentoPct + "%").includes(termino),
+  ) ?? [];
+  function usar(c: Cupon) {
+    if (estadoDeCupon(c) !== "activo") {
+      void cargar();
+      return;
+    }
+    navigation.navigate("SolicitudEnvio", { cuponCodigo: c.codigo });
+  }
+
+  function contenido() {
+    if (error) return <Estado titulo="No pudimos cargar tus cupones" detalle="Revisá tu conexión y volvé a intentar."
+      accion={{ texto: "Reintentar", accion: cargar }} />;
+    if (!datos) return <Estado titulo="Cargando cupones…" cargando />;
+    if (!datos.length) return <Estado icono="ticket" titulo="Todavía no tenés cupones"
+      detalle="Cuando recibas un descuento, vas a poder elegirlo acá o al pagar un envío."
+      accion={{ texto: "Actualizar", accion: cargar, disabled: cargando }} />;
+    return (
+      <>
+        <View style={[s.fila, { borderWidth: 2, borderRadius: RADIOS.tarjeta, paddingHorizontal: 12,
+          backgroundColor: tema.colores.superficie, borderColor: foco ? tema.colores.acento : tema.colores.borde }]}>
+          <Icono nombre="search" color={tema.colores.secundario} />
+          <TextInput value={busqueda} onChangeText={setBusqueda} onFocus={() => setFoco(true)} onBlur={() => setFoco(false)}
+            placeholder="Código, motivo o porcentaje" accessibilityLabel="Buscar cupones"
+            placeholderTextColor={tema.colores.secundario} returnKeyType="search" autoCorrect={false}
+            style={[s.cuerpo, { color: tema.colores.texto, flex: 1, minWidth: 0, minHeight: 50 }]} />
+          {!!busqueda && <Accion texto="Borrar" accion={() => setBusqueda("")} />}
         </View>
-      </Modal>
+        <View style={s.fila}>
+          {(Object.keys(filtros) as Filtro[]).map(f => <Accion key={f} texto={filtros[f]}
+            seleccionado={filtro === f} accion={() => setFiltro(f)} />)}
+        </View>
+        <View style={[s.fila, { justifyContent: "space-between" }]}>
+          <Text accessibilityLiveRegion="polite" style={tema.estilo(s.titulo)}>
+            {visibles.length === 1 ? "1 cupón" : visibles.length + " cupones"}
+          </Text>
+          <Accion texto={cargando ? "Actualizando…" : "Actualizar"} accion={cargar} disabled={cargando} />
+        </View>
+        <View testID="grilla-cupones" onLayout={e => setDoble(e.nativeEvent.layout.width >= 740)}>
+          <Transicion cambio={filtro} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 20 }}>
+            {visibles.map(c => <TarjetaCupon key={c.codigo} cupon={c} doble={doble}
+              usar={() => usar(c)} soporte={() => navigation.navigate("Soporte")} />)}
+          </Transicion>
+        </View>
+        {!visibles.length && <Estado icono="search" titulo="Sin coincidencias"
+          detalle="Probá con otro código o cambiá los filtros."
+          accion={{ texto: "Ver todos los cupones", accion: () => { setBusqueda(""); setFiltro("todos"); } }} />}
+      </>
+    );
+  }
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: tema.colores.fondo }} contentContainerStyle={s.contenido}
+      keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+      {contenido()}
     </ScrollView>
   );
 }
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: D.fondo },
-  content: { padding: 20, paddingRight: 48, paddingBottom: 80 },
-  labels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 22,
-  },
-  small: { fontFamily: D.cuerpo, fontSize: 11, color: "#BBB" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 24 },
-  coupon: {
-    width: "100%",
-    borderWidth: 1,
-    borderRadius: 16,
-    overflow: "hidden",
-    borderColor: D.amarillo,
-    shadowColor: D.amarillo,
-    shadowOffset: { width: 9, height: 9 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    marginBottom: 4,
-  },
-  inner: { padding: 16 },
-  head: { flexDirection: "row", gap: 15, alignItems: "center" },
-  seal: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { fontFamily: D.titulo, fontSize: 16, color: "#FFF", lineHeight: 22 },
-  discount: { fontFamily: D.cuerpo, color: "#FFF", fontSize: 15, marginTop: 4 },
-  vence: { fontFamily: D.cuerpo, color: "#E2D9B2", fontSize: 12.5, marginTop: 4 },
-  venceProntoTexto: { fontFamily: D.medio, color: D.amarillo },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    marginTop: 18,
-  },
-  help: { fontFamily: D.cuerpo, fontSize: 13, color: "#E2D9B2" },
-  apply: {
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-    borderRadius: 28,
-    backgroundColor: D.amarillo,
-  },
-  applyText: { fontFamily: D.medio, color: D.fondo, fontSize: 12 },
-  empty: {
-    fontFamily: D.cuerpo,
-    fontSize: 14,
-    color: D.secundario,
-    marginTop: 20,
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: "#000B",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  dialog: {
-    backgroundColor: D.superficie,
-    borderRadius: 12,
-    padding: 26,
-    maxWidth: 450,
-    width: "100%",
-  },
-  body: {
-    color: "#CCC",
-    fontFamily: D.cuerpo,
-    fontSize: 14,
-    lineHeight: 23,
-    marginVertical: 24,
-  },
-});
