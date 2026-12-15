@@ -10,7 +10,7 @@ const ESTADO_ACTIVIDAD: Record<EstadoAsignacion, { texto: string; color: string 
   completada: { texto: "Entregado", color: COLORS.green },
   aceptada: { texto: "En curso", color: COLORS.accent },
   ofrecida: { texto: "Ofrecido", color: COLORS.amber },
-  rechazada: { texto: "Rechazado", color: COLORS.red },
+  rechazada: { texto: "Rechazado", color: "#FFABAB" },
   expirada: { texto: "Expiró", color: COLORS.muted },
 };
 
@@ -22,10 +22,10 @@ function FilaActividad({ viaje: a }: { viaje: AsignacionRegistro }) {
     <View style={tema.estilo(styles.actividadFila)}>
       <View style={tema.estilo([styles.actividadDot, { backgroundColor: meta.color }])} />
       <View style={tema.estilo(styles.actividadTextos)}>
-        <Text style={tema.estilo(styles.actividadRuta)} numberOfLines={1}>
+        <Text style={tema.estilo(styles.actividadRuta)}>
           {a.origen} → {a.destino}
         </Text>
-        <Text style={tema.estilo(styles.actividadMeta)} numberOfLines={1}>
+        <Text style={tema.estilo(styles.actividadMeta)}>
           <Text style={tema.estilo({ color: meta.color })}>{meta.texto}</Text>
           {a.descripcionCarga ? ` · ${a.descripcionCarga}` : ""}
           {fecha ? ` · ${fechaCorta(fecha)}` : ""}

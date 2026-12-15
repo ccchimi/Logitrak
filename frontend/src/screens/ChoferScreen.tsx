@@ -1,5 +1,6 @@
+import { useIsFocused } from "@react-navigation/native";
 import { useTema } from "../hooks/useTema";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View, Switch, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "../styles/ChoferStyles";
@@ -14,7 +15,7 @@ import {
   OfertaEnvio,
 } from "../services/asignacionesService";
 import { BannerBoxy, NoticiasCanva, BuscadorCanva } from "../components/PanelCanva";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import { agregarEvento } from "../services/enviosService";
 import EntregaModal from "../components/EntregaModal";
 import TarjetaReputacion from "../components/chofer/TarjetaReputacion";
@@ -31,8 +32,8 @@ export default function ChoferScreen({ navigation, route }: any) {
   const nombre: string = sesion?.nombreCompleto ?? route?.params?.nombre ?? "Chofer logitrak.";
   const primerNombre = nombre.split(" ")[0];
 
-  const { width } = useWindowDimensions();
-  const esAncho = width >= 1200;
+  const { width, fontScale } = useWindowDimensions();
+  const esAncho = width >= 1200 * Math.max(1, fontScale);
   const [online, setOnline] = useState(true);
   const [busqueda, setBusqueda] = useState("");
   const [reciente, setReciente] = useState(true);
@@ -59,14 +60,24 @@ export default function ChoferScreen({ navigation, route }: any) {
     setCargandoHistorial(false);
   }, []);
 
-  const cargarOfertas = useCallback(async () => {
-    setBuscando(true);
-    setErrorTomar(null);
-    const r = await listarOfertas();
-    setOfertas(r.ofertas);
-    setVehiculo(r.vehiculo);
-    setAviso(r.aviso);
-    setBuscando(false);
+  const visible = useIsFocused();
+  const consultando = useRef(false);
+  const aceptando = useRef(false);
+  const cargarOfertas = useCallback(async (silencioso = false) => {
+    if (consultando.current || aceptando.current) return;
+    consultando.current = true;
+    if (!silencioso) setBuscando(true);
+    try {
+      const r = await listarOfertas();
+      setOfertas(r.ofertas);
+      setVehiculo(r.vehiculo);
+      setAviso(r.aviso);
+    } catch {
+      setAviso("No pudimos actualizar las ofertas.");
+    } finally {
+      consultando.current = false;
+      setBuscando(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -82,19 +93,25 @@ export default function ChoferScreen({ navigation, route }: any) {
   const actividad = useMemo(() => actividadReciente(historial, busqueda, reciente), [historial, busqueda, reciente]);
 
   useEffect(() => {
-    if (!online || viajeActivo) return;
-    const id = setInterval(cargarOfertas, 15000);
+    if (!visible || !online || viajeActivo || tomando) return;
+    const id = setInterval(() => void cargarOfertas(true), 15000);
     return () => clearInterval(id);
-  }, [online, viajeActivo, cargarOfertas]);
+  }, [visible, online, viajeActivo, tomando, cargarOfertas]);
 
   const verDetalle = (codigo: string) => navigation.navigate("DetalleEnvio", { codigo });
 
   const tomar = async (oferta: OfertaEnvio) => {
+    if (aceptando.current || viajeActivo) return;
+    aceptando.current = true;
     setTomando(oferta.envioCodigo);
     setErrorTomar(null);
 
-    const r = await tomarEnvio(oferta.envioCodigo);
-    setTomando(null);
+    const r = await tomarEnvio(oferta.envioCodigo)
+      .catch(() => ({ exito: false as const, error: "No se pudo confirmar la asignación. Revisá tus viajes." }))
+      .finally(() => {
+        aceptando.current = false;
+        setTomando(null);
+      });
 
     if (!r.exito) {
       setErrorTomar(r.error);
@@ -137,10 +154,10 @@ export default function ChoferScreen({ navigation, route }: any) {
   };
 
   return (
-    <SafeAreaView style={tema.estilo([styles.safeArea, esAncho && { backgroundColor: "#080808" }])}>
+    <SafeAreaView style={tema.estilo(styles.safeArea)}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        style={tema.estilo([styles.container, esAncho && { backgroundColor: "#080808" }])}
+        style={tema.estilo(styles.container)}
         contentContainerStyle={styles.scrollContent}
       >
         <BannerBoxy
@@ -177,7 +194,7 @@ export default function ChoferScreen({ navigation, route }: any) {
             aviso={aviso}
             error={errorTomar}
             tomando={tomando}
-            onActualizar={cargarOfertas}
+            onActualizar={() => { setErrorTomar(null); void cargarOfertas(); }}
             onTomar={(o) => void tomar(o)}
             onVerDetalle={verDetalle}
           />
@@ -231,11 +248,10 @@ const canva = StyleSheet.create({
     gap: 15,
     padding: 12,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: RADIOS.etiqueta,
     marginBottom: 24,
-    marginRight: 16,
-    shadowColor: "#8ED53D",
-    shadowOffset: { width: 8, height: 8 },
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
   },

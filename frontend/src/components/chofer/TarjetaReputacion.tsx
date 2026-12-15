@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
 import { COLORS } from "../../styles/ChoferStyles";
-import { DISENO as D } from "../../theme/diseno";
+import { DISENO as D, RADIOS } from "../../theme/diseno";
 import { obtenerReputacion, type ReputacionDetallada } from "../../services/asignacionesService";
 import { estrellas, etiquetaEstrellas, PUNTAJES, textoPromedio } from "../../helpers/valoraciones";
 
@@ -78,7 +78,7 @@ const s = StyleSheet.create({
   caja: {
     marginTop: 18,
     padding: 18,
-    borderRadius: 18,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
@@ -89,10 +89,10 @@ const s = StyleSheet.create({
   vacio: { color: COLORS.muted, fontFamily: D.cuerpo, fontSize: 13.5, lineHeight: 20 },
   barras: { gap: 6 },
   barraFila: { flexDirection: "row", alignItems: "center", gap: 10 },
-  barraEtiqueta: { width: 34, color: COLORS.muted, fontFamily: D.cuerpo, fontSize: 12.5 },
-  barraFondo: { flex: 1, height: 8, borderRadius: 4, backgroundColor: COLORS.borderStrong, overflow: "hidden" },
-  barraRelleno: { height: 8, borderRadius: 4, backgroundColor: COLORS.accent },
-  barraCantidad: { width: 26, textAlign: "right", color: COLORS.muted, fontFamily: D.cuerpo, fontSize: 12.5 },
+  barraEtiqueta: { minWidth: 34, color: COLORS.muted, fontFamily: D.cuerpo, fontSize: 12.5 },
+  barraFondo: { flex: 1, height: 8, borderRadius: RADIOS.progreso, backgroundColor: COLORS.borderStrong, overflow: "hidden" },
+  barraRelleno: { height: 8, borderRadius: RADIOS.progreso, backgroundColor: COLORS.accent },
+  barraCantidad: { minWidth: 26, textAlign: "right", color: COLORS.muted, fontFamily: D.cuerpo, fontSize: 12.5 },
   comentarios: { gap: 10, marginTop: 6 },
   comentario: { paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.border, gap: 2 },
   comentarioEstrellas: { color: COLORS.accent, fontSize: 13, letterSpacing: 2 },

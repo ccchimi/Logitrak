@@ -1,3 +1,4 @@
+import { FORMA } from "../../theme/diseno";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
@@ -35,7 +36,7 @@ function EstadoUbicacion({ gps }: { gps: GpsDelViaje }) {
         style={tema.estilo({
           width: 8,
           height: 8,
-          borderRadius: 4,
+          borderRadius: FORMA.punto,
           backgroundColor: COLOR_UBICACION[ubicacion.estado] ?? "#FF6B6B",
         })}
       />
@@ -88,6 +89,7 @@ export default function ViajeEnCurso({ viaje, paso, gps, onAvanzar, onVerDetalle
       </View>
 
       <TouchableOpacity
+        style={{ minHeight: 44, justifyContent: "center" }}
         disabled={!envioCodigo}
         onPress={() => envioCodigo && onVerDetalle(envioCodigo)}
         accessibilityRole="button"
@@ -109,7 +111,7 @@ export default function ViajeEnCurso({ viaje, paso, gps, onAvanzar, onVerDetalle
         Paso {paso + 1} de {PASOS_VIAJE.length}
       </Text>
 
-      <Text style={tema.estilo(styles.estadoActual)}>{PASOS_VIAJE[paso].texto}</Text>
+      <Text accessibilityLiveRegion="polite" style={tema.estilo(styles.estadoActual)}>{PASOS_VIAJE[paso].texto}</Text>
 
       <RutaEnvio origen={viaje.origen} destino={viaje.destino} />
 
@@ -131,7 +133,7 @@ export default function ViajeEnCurso({ viaje, paso, gps, onAvanzar, onVerDetalle
 
       <EstadoUbicacion gps={gps} />
 
-      <TouchableOpacity style={tema.estilo([styles.botonEstado, esUltimoPaso && styles.botonEstadoFinal])} onPress={onAvanzar}>
+      <TouchableOpacity accessibilityRole="button" style={tema.estilo([styles.botonEstado, esUltimoPaso && styles.botonEstadoFinal])} onPress={onAvanzar}>
         <Text style={tema.estilo([styles.botonEstadoTexto, esUltimoPaso && styles.botonEstadoTextoFinal])}>
           {esUltimoPaso ? "Confirmar entrega" : "Avanzar al siguiente estado →"}
         </Text>

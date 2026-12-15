@@ -38,6 +38,7 @@ function TarjetaOferta({ oferta: o, tomando, onTomar, onVerDetalle }: PropsTarje
       </View>
 
       <TouchableOpacity
+        style={{ minHeight: 44, justifyContent: "center" }}
         onPress={() => onVerDetalle(o.envioCodigo)}
         accessibilityRole="button"
         accessibilityLabel={`Ver el detalle del envío ${o.envioCodigo}`}
@@ -81,12 +82,15 @@ function TarjetaOferta({ oferta: o, tomando, onTomar, onVerDetalle }: PropsTarje
       </View>
 
       <TouchableOpacity
-        style={tema.estilo([styles.botonAceptar, tomando === o.envioCodigo && styles.ctaPrimarioDeshabilitado])}
+        style={tema.estilo([styles.botonAceptar, tomando !== null && styles.ctaPrimarioDeshabilitado])}
         onPress={() => onTomar(o)}
+        accessibilityRole="button"
+        accessibilityLabel={`Tomar el envío ${o.envioCodigo}`}
+        accessibilityState={{ busy: tomando === o.envioCodigo, disabled: tomando !== null }}
         disabled={tomando !== null}
       >
         {tomando === o.envioCodigo ? (
-          <ActivityIndicator color={tema.color(COLORS.white)} />
+          <ActivityIndicator color={D.fondo} />
         ) : (
           <Text style={tema.estilo(styles.botonAceptarTexto)}>Tomar este envío</Text>
         )}
@@ -123,7 +127,7 @@ export default function OfertasDisponibles({ ofertas, buscando, aviso, error, to
     );
   } else if (ofertas.length === 0) {
     contenido = (
-      <TouchableOpacity onPress={onActualizar} style={tema.estilo({ paddingVertical: 10 })}>
+      <TouchableOpacity accessibilityRole="button" disabled={!!tomando} onPress={onActualizar} style={{ minHeight: 44, paddingVertical: 10 }}>
         <Text style={tema.estilo({ fontFamily: D.cuerpo, color: D.secundario, fontSize: 12 })}>
           {aviso ?? "No hay nuevos envíos disponibles."} Actualizar
         </Text>
@@ -134,10 +138,11 @@ export default function OfertasDisponibles({ ofertas, buscando, aviso, error, to
       <>
         <View style={tema.estilo(styles.actividadHeader)}>
           <Text style={tema.estilo(styles.actividadTitulo)}>Envíos disponibles</Text>
-          <TouchableOpacity onPress={onActualizar}>
+          <TouchableOpacity accessibilityRole="button" disabled={!!tomando} onPress={onActualizar} style={{ minHeight: 44, justifyContent: "center" }}>
             <Text style={tema.estilo(styles.botonSalirTexto)}>Actualizar</Text>
           </TouchableOpacity>
         </View>
+        {aviso && <Text accessibilityLiveRegion="polite" style={{ color: tema.colores.secundario, fontFamily: D.cuerpo, marginBottom: 12 }}>{aviso}</Text>}
         {ofertas.map((o) => (
           <TarjetaOferta key={o.envioCodigo} oferta={o} tomando={tomando} onTomar={onTomar} onVerDetalle={onVerDetalle} />
         ))}
@@ -149,7 +154,7 @@ export default function OfertasDisponibles({ ofertas, buscando, aviso, error, to
     <>
       {error ? (
         <View style={tema.estilo(styles.idleCard)}>
-          <Text style={tema.estilo(styles.errorTexto)}>{error}</Text>
+          <Text accessibilityRole="alert" style={tema.estilo(styles.errorTexto)}>{error}</Text>
         </View>
       ) : null}
       {contenido}
