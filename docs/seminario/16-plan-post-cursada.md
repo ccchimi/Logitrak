@@ -18,7 +18,7 @@ Tareas que no necesitan programar, o muy poco, y que cierran riesgos o pedidos d
 | #14 | Cambiar la contraseña de los admins creados antes del cambio de seguridad | Alta | S | Gestión | — | El log de arranque no avisa de contraseñas iguales al usuario |
 | #16 | Configurar el health check de Render en `/api/salud/vivo` | Media | S | Backend | — | Render reinicia la API si deja de responder |
 | #15 | Activar Sentry en la API y en la app | Media | S | Backend + Frontend | Cuenta de Sentry | `/api/salud` muestra `sentry: ok` y llegan los errores de prueba |
-| QA | Proteger la rama `main` (revisión obligatoria y CI en verde para fusionar) **Hecho el 03/12/2026** | Media | S | QA | — | No se puede subir a `main` sin pasar la CI |
+| QA | Proteger la rama `main` (revisión obligatoria y CI en verde para fusionar) **Parcial:** no se puede forzar ni borrar; la revisión y la CI obligatorias se quitaron el 15/12/2026 por la recta final y se reactivan después | Media | S | QA | — | No se puede subir a `main` sin pasar la CI |
 
 ## Etapa 2 · Verificación en dispositivos y producción (semanas 2 a 4)
 
