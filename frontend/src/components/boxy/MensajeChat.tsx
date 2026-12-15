@@ -3,7 +3,7 @@ import React from 'react';
 import { Animated, Text, TouchableOpacity, View } from 'react-native';
 import { styles } from '../../styles/SolicitudEnvioStyles';
 import { BOT_META, Cotizacion } from '../../services/botLogistica';
-import AvatarBoxy, { PulsoBoxy } from './AvatarBoxy';
+import AvatarBoxy from './AvatarBoxy';
 import TarjetaCotizacion from './TarjetaCotizacion';
 import { CampoEnvio, NOMBRE_CAMPO } from '../../helpers/pasosSolicitudEnvio';
 
@@ -19,7 +19,6 @@ export type ChatMessage = {
 
 type Props = {
     mensaje: ChatMessage;
-    pulso: PulsoBoxy;
     opacidadPensando: Animated.Value;
     confirmando: boolean;
     onConfirmar: (resultado: Cotizacion) => void;
@@ -32,7 +31,6 @@ type Props = {
 
 export default function MensajeChat({
     mensaje,
-    pulso,
     opacidadPensando,
     confirmando,
     onConfirmar,
@@ -45,7 +43,7 @@ export default function MensajeChat({
 
     return (
         <View style={tema.estilo([styles.messageRow, isBot ? styles.botRow : styles.userRow])}>
-            {isBot && <AvatarBoxy pulso={pulso} />}
+            {isBot && <AvatarBoxy />}
 
             <View
                 style={tema.estilo([
@@ -59,7 +57,7 @@ export default function MensajeChat({
                 <Text style={tema.estilo(styles.messageAuthor)}>{isBot ? BOT_META.nombre : 'Vos'}</Text>
 
                 {mensaje.kind === 'thinking' ? (
-                    <Animated.Text style={tema.estilo([styles.thinkingText, { opacity: opacidadPensando }])}>
+                    <Animated.Text accessibilityLiveRegion="polite" style={tema.estilo([styles.thinkingText, { opacity: opacidadPensando }])}>
                         Analizando...
                     </Animated.Text>
                 ) : (

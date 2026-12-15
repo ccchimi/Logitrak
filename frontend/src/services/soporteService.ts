@@ -40,12 +40,12 @@ export interface AdjuntoASubir {
     base64: string;
 }
 
-export async function listarTickets(soloAbiertos = false): Promise<TicketSoporte[]> {
+export async function listarTickets(soloAbiertos = false): Promise<TicketSoporte[] | null> {
     const qs = soloAbiertos ? '?estado=abiertos' : '';
     const r = await llamarApi<{ exito: true; tickets: TicketSoporte[] }>(`/api/soporte/tickets${qs}`, {
         conAuth: true,
     });
-    return r.exito ? r.tickets : [];
+    return r.exito ? r.tickets : null;
 }
 
 export async function crearTicket(datos: {

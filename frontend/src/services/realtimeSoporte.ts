@@ -9,7 +9,8 @@ export interface SuscripcionSoporte {
 
 export async function escucharMensajes(
     ticketId: number,
-    alLlegar: () => void
+    alLlegar: () => void,
+    alConectar?: (conectado: boolean) => void
 ): Promise<SuscripcionSoporte | null> {
     const supa = await obtenerClienteRealtime();
     if (!supa) return null;
@@ -28,7 +29,10 @@ export async function escucharMensajes(
                 },
                 () => alLlegar()
             )
-            .subscribe();
+            .subscribe(estado => {
+                if (estado === 'SUBSCRIBED') alConectar?.(true);
+                else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(estado)) alConectar?.(false);
+            });
     } catch {
         return null;
     }

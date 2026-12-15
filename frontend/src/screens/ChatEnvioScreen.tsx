@@ -1,5 +1,6 @@
+import { RADIOS } from "../theme/diseno";
 import { useTema } from "../hooks/useTema";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -8,9 +9,8 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
+  useWindowDimensions,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -27,8 +27,8 @@ import {
   unirMensajes,
   type MensajeChat,
 } from "../helpers/chat";
-import type { RefScrollView } from "../types/refs";
-import { enterEnvia } from "../helpers/teclado";
+import { Accion, Fecha, Hilo, Entrada } from "../components/Conversacion";
+import Icono from "../components/Icono";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 
 const SONDEO_CON_REALTIME_MS = 30_000;
@@ -37,9 +37,15 @@ const SONDEO_SIN_REALTIME_MS = 5_000;
 const NOMBRE_AUTOR = { cliente: "Cliente", chofer: "Chofer" } as const;
 
 // RF13: conversación entre el cliente y el chofer de un envío.
-export default function ChatEnvioScreen({ navigation, route }: any) {
-  const tema = useTema();
+type Navegacion = { navigate: (ruta: "DetalleEnvio", params: { codigo: string }) => void };
+
+export default function ChatEnvioScreen({ navigation, route }: { navigation: Navegacion; route: { params: { codigo: string } } }) {
   const codigo: string = route?.params?.codigo;
+  return <Chat key={codigo} codigo={codigo} navigation={navigation} />;
+}
+
+function Chat({ codigo, navigation }: { codigo: string; navigation: Navegacion }) {
+  const tema = useTema();
   const [chat, setChat] = useState<EstadoChat | null>(null);
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -48,15 +54,23 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState("");
   const [foto, setFoto] = useState<{ uri: string; base64: string } | null>(null);
-  const [ampliada, setAmpliada] = useState<string | null>(null);
-  // La última foto ampliada sigue visible mientras el modal se desvanece.
-  const ultimaAmpliada = useRef<string | null>(null);
-  if (ampliada) ultimaAmpliada.current = ampliada;
+  const [visor, setVisor] = useState({ visible: false, uri: "" });
+  const cerrarFoto = () => setVisor(prev => ({ ...prev, visible: false }));
   const reducido = useMovimientoReducido();
-  const scrollRef = useRef<RefScrollView>(null);
+  const { width, height } = useWindowDimensions();
+  const lado = Math.min(width * 0.63, height * 0.54, 360);
+  const [periodico, setPeriodico] = useState(false);
+  const ocupado = useRef(false);
+  const aplicada = useRef(0);
+  const version = useRef(0);
+  const invalidarConsultas = useCallback(() => { aplicada.current = ++version.current; }, []);
+  const envioId = chat?.envioId;
 
   const cargar = useCallback(async () => {
+    const solicitud = ++version.current;
     const r = await obtenerChat(codigo);
+    if (solicitud <= aplicada.current) return;
+    aplicada.current = solicitud;
     if (r.exito) {
       setChat(r.chat);
       setMensajes(r.mensajes);
@@ -65,44 +79,38 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
       setError(r.error);
     }
     setCargando(false);
-    return r.exito ? r.chat : null;
   }, [codigo]);
+
+  useEffect(() => {
+    void cargar();
+    return invalidarConsultas;
+  }, [cargar, invalidarConsultas]);
 
   useEffect(() => {
     let activo = true;
     let suscripcion: { cerrar: () => void } | null = null;
-    let intervalo: ReturnType<typeof setInterval> | null = null;
-    const programar = (ms: number) => {
-      if (intervalo) clearInterval(intervalo);
-      intervalo = setInterval(() => void cargar(), ms);
-    };
-
-    void cargar().then((estado) => {
-      if (!activo || !estado) return;
-      void escucharChat(
-        estado.envioId,
-        () => void cargar(),
-        (conectado) => {
-          if (activo) programar(conectado ? SONDEO_CON_REALTIME_MS : SONDEO_SIN_REALTIME_MS);
-        },
-      ).then((s) => {
-        if (activo) suscripcion = s;
-        else s?.cerrar();
-      });
-    });
-    programar(SONDEO_SIN_REALTIME_MS);
-
+    let intervalo = setInterval(cargar, SONDEO_SIN_REALTIME_MS);
+    if (envioId != null) {
+      void escucharChat(envioId, () => { if (activo) void cargar(); }, conectado => {
+        if (!activo) return;
+        setPeriodico(!conectado);
+        clearInterval(intervalo);
+        intervalo = setInterval(cargar, conectado ? SONDEO_CON_REALTIME_MS : SONDEO_SIN_REALTIME_MS);
+        if (conectado) void cargar();
+      }).then(s => {
+        if (!activo) s?.cerrar();
+        else {
+          suscripcion = s;
+          if (!s) setPeriodico(true);
+        }
+      }).catch(() => { if (activo) setPeriodico(true); });
+    }
     return () => {
       activo = false;
-      if (intervalo) clearInterval(intervalo);
+      clearInterval(intervalo);
       suscripcion?.cerrar();
     };
-  }, [cargar]);
-
-  useEffect(() => {
-    const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
-    return () => clearTimeout(id);
-  }, [mensajes.length]);
+  }, [cargar, envioId]);
 
   const elegirFoto = async (desdeCamara: boolean) => {
     setErrorEnvio("");
@@ -139,15 +147,26 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
 
   const enviar = async () => {
     const problema = problemaParaEnviar(texto, foto?.base64 ?? null);
-    if (problema || enviando) {
+    if (ocupado.current || enviando) return;
+    if (problema) {
       setErrorEnvio(problema ?? "");
       return;
     }
+    ocupado.current = true;
     setEnviando(true);
     setErrorEnvio("");
-    const r = await enviarMensaje(codigo, { texto: texto.trim() || undefined, foto: foto?.base64 ?? null });
-    setEnviando(false);
+    let r;
+    try {
+      r = await enviarMensaje(codigo, { texto: texto.trim() || undefined, foto: foto?.base64 ?? null });
+    } catch {
+      setErrorEnvio("No se pudo enviar el mensaje. Volvé a intentarlo.");
+      return;
+    } finally {
+      ocupado.current = false;
+      setEnviando(false);
+    }
     if (r.exito) {
+      invalidarConsultas();
       setTexto("");
       setFoto(null);
       setMensajes((previos) => unirMensajes(previos, [r.mensaje]));
@@ -162,37 +181,82 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
       ? `Chat con ${chat.contraparte.nombre}, tu chofer`
       : `Chat con ${chat.contraparte.nombre}, el cliente`
     : "Conversación del envío";
-  const lectura = estadoDeLectura(mensajes);
+  const historial = useMemo(() => {
+    const lectura = estadoDeLectura(mensajes);
+    return itemsDelChat(mensajes).map((item) =>
+      item.tipo === "dia" ? (
+        <Fecha key={item.clave} texto={item.etiqueta} />
+      ) : (
+        <View key={item.clave} style={tema.estilo([styles.burbujaFila, item.mensaje.propio && styles.burbujaFilaPropia])}>
+          <View style={tema.estilo([styles.burbuja, item.mensaje.propio ? styles.burbujaPropia : styles.burbujaBot])}>
+            {!item.mensaje.propio && chat?.rol === "personal" ? (
+              <Text style={tema.estilo([styles.autor, styles.autorBot])}>{NOMBRE_AUTOR[item.mensaje.autor]}</Text>
+            ) : null}
+            {item.mensaje.foto ? (
+              item.mensaje.foto.url ? (
+                <Pressable
+                  onPress={() => setVisor({ visible: true, uri: item.mensaje.foto?.url ?? "" })}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={item.mensaje.propio ? "Foto que mandaste. Tocá para ampliarla." : "Foto recibida. Tocá para ampliarla."}
+                  style={tema.estilo({ marginBottom: item.mensaje.texto ? 8 : 0 })}
+                >
+                  <Image
+                    source={{ uri: item.mensaje.foto.url }}
+                    style={{ width: lado, maxWidth: "100%", height: lado, borderRadius: RADIOS.imagen, backgroundColor: tema.colores.campo }}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              ) : (
+                <Text style={tema.estilo([styles.hora, { marginTop: 0, marginBottom: 4 }])}>📷 Foto no disponible</Text>
+              )
+            ) : null}
+            {item.mensaje.texto ? (
+              <Text style={tema.estilo(styles.mensajeTexto)} selectable>
+                {item.mensaje.texto}
+              </Text>
+            ) : null}
+            <Text style={tema.estilo(styles.hora)}>
+              {horaMensaje(item.mensaje.creadoEn)}
+              {lectura?.id === item.mensaje.id ? ` · ${lectura.texto}` : ""}
+            </Text>
+          </View>
+        </View>
+      ),
+    );
+  }, [mensajes, chat?.rol, tema, lado]);
 
   return (
     <SafeAreaView style={tema.estilo(styles.safeArea)} edges={["bottom"]}>
-      <KeyboardAvoidingView style={tema.estilo(styles.flex)} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={tema.estilo([styles.header, { borderBottomWidth: 1, borderBottomColor: COLORS.border }])}>
-          <View style={tema.estilo({ flex: 1 })}>
-            <Text accessibilityRole="header" style={tema.estilo({ color: COLORS.white, fontSize: 16, fontFamily: "Poppins_600SemiBold" })}>
-              {titulo}
-            </Text>
-            <Text style={tema.estilo({ color: COLORS.muted, fontSize: 12, fontFamily: "Poppins_400Regular" })}>Envío {codigo}</Text>
+      <KeyboardAvoidingView style={styles.marco} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={tema.estilo(styles.header)}>
+          <View style={tema.estilo(styles.simbolo)}>
+            <Icono nombre={chat?.contraparte?.rol === "chofer" ? "truck" : "person"} color={COLORS.accent} />
           </View>
+          <View style={styles.headerTextos}>
+            <Text style={tema.estilo(styles.kicker)}>Envío {codigo}</Text>
+            <Text accessibilityRole="header" style={tema.estilo(styles.titulo)}>{titulo}</Text>
+          </View>
+          <Accion accessibilityLabel="Ver detalle del envío" style={styles.volver}
+            onPress={() => navigation.navigate("DetalleEnvio", { codigo })}>
+            <Icono nombre="box" color={COLORS.accent} />
+          </Accion>
         </View>
+        {chat && (error || periodico) ? (
+          <Text accessibilityLiveRegion="polite" style={tema.estilo(styles.vacio)}>
+            {error ? error + " Reintentando…" : "Actualización periódica cada 5 segundos"}
+          </Text>
+        ) : null}
 
         {cargando ? (
           <View style={tema.estilo(styles.centrado)}>
             <ActivityIndicator color={tema.color(COLORS.accent)} />
           </View>
-        ) : error ? (
+        ) : error && !chat ? (
           <View style={tema.estilo(styles.centrado)}>
-            <Text style={tema.estilo(styles.vacio)}>{error}</Text>
+            <Text style={tema.estilo(styles.vacio)}>{error} Reintentando…</Text>
           </View>
         ) : (
-          <ScrollView
-            ref={scrollRef}
-            style={tema.estilo(styles.flex)}
-            contentContainerStyle={styles.chat}
-            // Las fotos y las fuentes cambian el alto después del primer dibujo:
-            // se baja hasta el último mensaje cada vez que crece.
-            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-          >
+          <Hilo ultimo={mensajes[mensajes.length - 1]?.id}>
             {mensajes.length === 0 ? (
               <Text style={tema.estilo([styles.vacio, { textAlign: "center", marginTop: 24 }])}>
                 {chat?.abierto
@@ -202,55 +266,11 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
                   : "Este envío no tiene mensajes."}
               </Text>
             ) : null}
-            {itemsDelChat(mensajes).map((item) =>
-              item.tipo === "dia" ? (
-                <Text
-                  key={item.clave}
-                  style={tema.estilo({ color: COLORS.muted, fontSize: 11.5, textAlign: "center", marginVertical: 10, fontFamily: "Poppins_500Medium" })}
-                >
-                  {item.etiqueta}
-                </Text>
-              ) : (
-                <View key={item.clave} style={tema.estilo([styles.burbujaFila, item.mensaje.propio && styles.burbujaFilaPropia])}>
-                  <View style={tema.estilo([styles.burbuja, item.mensaje.propio ? styles.burbujaPropia : styles.burbujaBot])}>
-                    {!item.mensaje.propio && chat?.rol === "personal" ? (
-                      <Text style={tema.estilo([styles.autor, styles.autorBot])}>{NOMBRE_AUTOR[item.mensaje.autor]}</Text>
-                    ) : null}
-                    {item.mensaje.foto ? (
-                      item.mensaje.foto.url ? (
-                        <Pressable
-                          onPress={() => setAmpliada(item.mensaje.foto?.url ?? null)}
-                          accessibilityRole="imagebutton"
-                          accessibilityLabel={item.mensaje.propio ? "Foto que mandaste. Tocá para ampliarla." : "Foto recibida. Tocá para ampliarla."}
-                          style={tema.estilo({ marginBottom: item.mensaje.texto ? 8 : 0 })}
-                        >
-                          <Image
-                            source={{ uri: item.mensaje.foto.url }}
-                            style={{ width: 220, height: 220, borderRadius: 12, backgroundColor: COLORS.cardDeep }}
-                            resizeMode="cover"
-                          />
-                        </Pressable>
-                      ) : (
-                        <Text style={tema.estilo([styles.hora, { marginTop: 0, marginBottom: 4 }])}>📷 Foto no disponible</Text>
-                      )
-                    ) : null}
-                    {item.mensaje.texto ? (
-                      <Text style={tema.estilo(styles.mensajeTexto)} selectable>
-                        {item.mensaje.texto}
-                      </Text>
-                    ) : null}
-                    <Text style={tema.estilo(styles.hora)}>
-                      {horaMensaje(item.mensaje.creadoEn)}
-                      {lectura?.id === item.mensaje.id ? ` · ${lectura.texto}` : ""}
-                    </Text>
-                  </View>
-                </View>
-              ),
-            )}
-          </ScrollView>
+            {historial}
+          </Hilo>
         )}
 
-        {!cargando && !error && chat ? (
+        {!cargando && chat ? (
           chat.abierto ? (
             <View style={tema.estilo(styles.composer)}>
               {errorEnvio ? (
@@ -260,9 +280,10 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
               ) : null}
               {foto ? (
                 <View style={tema.estilo({ flexDirection: "row", alignItems: "center", gap: 10 })}>
-                  <Image source={{ uri: foto.uri }} style={{ width: 56, height: 56, borderRadius: 10 }} accessibilityLabel="Foto elegida" />
+                  <Image source={{ uri: foto.uri }} style={{ width: 56, height: 56, borderRadius: RADIOS.imagen }} accessibilityLabel="Foto elegida" />
                   <Text style={tema.estilo([styles.vacio, { flex: 1 }])}>La foto se manda con el mensaje.</Text>
                   <TouchableOpacity
+                    disabled={enviando}
                     onPress={() => setFoto(null)}
                     accessibilityRole="button"
                     accessibilityLabel="Quitar la foto"
@@ -272,39 +293,8 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
                   </TouchableOpacity>
                 </View>
               ) : null}
-              <View style={tema.estilo(styles.composerFila)}>
-                <TouchableOpacity
-                  style={tema.estilo(styles.botonIcono)}
-                  onPress={pedirFoto}
-                  disabled={enviando}
-                  accessibilityRole="button"
-                  accessibilityLabel="Mandar una foto"
-                >
-                  <Text style={tema.estilo(styles.botonIconoTexto)}>📷</Text>
-                </TouchableOpacity>
-                <TextInput
-                  style={tema.estilo(styles.entrada)}
-                  value={texto}
-                  onChangeText={setTexto}
-                  placeholder="Escribí un mensaje"
-                  placeholderTextColor={tema.color(COLORS.muted)}
-                  multiline
-                  maxLength={MAX_TEXTO_CHAT}
-                  accessibilityLabel="Mensaje"
-                  onSubmitEditing={() => void enviar()}
-                  blurOnSubmit={false}
-                  onKeyPress={(e) => enterEnvia(e, () => void enviar(), Platform.OS)}
-                />
-                <TouchableOpacity
-                  style={tema.estilo([styles.botonIcono, styles.enviar, ((!texto.trim() && !foto) || enviando) && styles.deshabilitado])}
-                  onPress={() => void enviar()}
-                  disabled={(!texto.trim() && !foto) || enviando}
-                  accessibilityRole="button"
-                  accessibilityLabel="Enviar mensaje"
-                >
-                  {enviando ? <ActivityIndicator color={tema.color(COLORS.ink)} /> : <Text style={tema.estilo(styles.enviarTexto)}>➤</Text>}
-                </TouchableOpacity>
-              </View>
+              <Entrada foto texto={texto} cambiar={setTexto} enviando={enviando}
+                adjunto={!!foto} elegir={pedirFoto} enviar={enviar} maxLength={MAX_TEXTO_CHAT} />
             </View>
           ) : (
             <View style={tema.estilo(styles.composer)}>
@@ -313,17 +303,18 @@ export default function ChatEnvioScreen({ navigation, route }: any) {
           )
         ) : null}
       </KeyboardAvoidingView>
-      <Modal visible={!!ampliada} transparent animationType={reducido ? "none" : "fade"} onRequestClose={() => setAmpliada(null)}>
+      <Modal supportedOrientations={["portrait", "portrait-upside-down", "landscape-left", "landscape-right"]}
+          visible={visor.visible} transparent animationType={reducido ? "none" : "fade"} onRequestClose={cerrarFoto}>
         <Pressable
-          style={tema.estilo({ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center", padding: 16 })}
-          onPress={() => setAmpliada(null)}
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center", padding: 16 }}
+          onPress={cerrarFoto}
           accessibilityRole="button"
           accessibilityLabel="Cerrar la foto"
         >
-          {ultimaAmpliada.current ? (
-            <Image source={{ uri: ultimaAmpliada.current }} style={{ width: "100%", height: "85%" }} resizeMode="contain" accessibilityLabel="Foto ampliada" />
+          {visor.uri ? (
+            <Image source={{ uri: visor.uri }} style={{ width: "100%", height: "85%" }} resizeMode="contain" accessibilityLabel="Foto ampliada" />
           ) : null}
-          <Text style={tema.estilo({ color: "#FFF", marginTop: 12, fontFamily: "Poppins_500Medium" })}>Tocá para cerrar</Text>
+          <Text style={{ color: "#FFF", marginTop: 12, fontFamily: "Poppins_500Medium" }}>Tocá para cerrar</Text>
         </Pressable>
       </Modal>
     </SafeAreaView>

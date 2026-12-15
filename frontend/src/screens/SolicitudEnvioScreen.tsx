@@ -1,6 +1,6 @@
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Platform, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "../styles/SolicitudEnvioStyles";
 import {
@@ -25,24 +25,21 @@ import {
 } from "../helpers/pasosSolicitudEnvio";
 import { useAnimacionesBoxy } from "../hooks/useAnimacionesBoxy";
 import { useEscrituraBoxy } from "../hooks/useEscrituraBoxy";
-import { useScrollAlMostrarTeclado } from "../hooks/useScrollAlMostrarTeclado";
+import { Hilo } from "../components/Conversacion";
 import ComposerBoxy from "../components/boxy/ComposerBoxy";
 import MensajeChat from "../components/boxy/MensajeChat";
 import BotonNuevaCotizacion from "../components/boxy/BotonNuevaCotizacion";
-import type { RefScrollView } from "../types/refs";
 
-export default function SolicitudEnvioScreen({ navigation }: any) {
+export default function SolicitudEnvioScreen({ navigation, route }: any) {
   const tema = useTema();
   // En el teléfono la conversación usa casi todo el ancho.
   const angosto = useWindowDimensions().width < 600;
-  const scrollRef = useRef<RefScrollView | null>(null);
   const iniciado = useRef(false);
   const solicitoEnvio = useRef(false);
   const enviando = useRef(false);
 
-  const { pulso, opacidadPensando } = useAnimacionesBoxy();
   const boxy = useEscrituraBoxy();
-  useScrollAlMostrarTeclado(scrollRef);
+  const { opacidadPensando } = useAnimacionesBoxy(boxy.pensando);
 
   const [currentStep, setCurrentStep] = useState(0);
   const [inputValue, setInputValue] = useState("");
@@ -159,7 +156,18 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     await boxy.escribir(texto);
   };
 
+  const respondiendo = useRef(false);
   const submitAnswer = async (value: string, skipped = false) => {
+    if (respondiendo.current || ocupado) return;
+    respondiendo.current = true;
+    try {
+      await procesarRespuesta(value, skipped);
+    } finally {
+      respondiendo.current = false;
+    }
+  };
+
+  const procesarRespuesta = async (value: string, skipped = false) => {
     const pregunta = preguntaActiva;
     if (!pregunta || boxy.pensando || boxy.escribiendo || cargando) return;
 
@@ -280,6 +288,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     solicitoEnvio.current = true;
     setConfirmando(false);
     navigation.navigate("Pago", {
+      ...(route?.params?.cuponCodigo ? { cuponCodigo: route.params.cuponCodigo } : {}),
       envioCodigo: envio.codigo,
       monto: envio.precio,
       moneda: envio.moneda,
@@ -312,6 +321,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
     const unsubscribe = navigation.addListener("focus", () => {
       if (solicitoEnvio.current) {
         solicitoEnvio.current = false;
+        enviando.current = false;
         resetChat();
       }
     });
@@ -332,22 +342,11 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
       >
         <View style={tema.estilo(styles.container)}>
           <View style={tema.estilo([styles.content, angosto && styles.contentAngosto])}>
-            <ScrollView
-              ref={scrollRef}
-              style={tema.estilo(styles.messagesScroll)}
-              contentContainerStyle={styles.messagesContent}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode={
-                Platform.OS === "ios" ? "interactive" : Platform.OS === "android" ? "on-drag" : "none"
-              }
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
-            >
+            <Hilo ultimo={boxy.mensajes[boxy.mensajes.length - 1]?.id} contentContainerStyle={styles.messagesContent}>
               {boxy.mensajes.map((mensaje) => (
                 <MensajeChat
                   key={mensaje.id}
                   mensaje={mensaje}
-                  pulso={pulso}
                   opacidadPensando={opacidadPensando}
                   confirmando={confirmando}
                   onConfirmar={(r) => void confirmarYSolicitar(r)}
@@ -356,7 +355,7 @@ export default function SolicitudEnvioScreen({ navigation }: any) {
                   reemplazada={Boolean(mensaje.result) && mensaje.result?.id !== cotizacion?.id}
                 />
               ))}
-            </ScrollView>
+            </Hilo>
           </View>
 
           {cotizacion && !correccion ? (

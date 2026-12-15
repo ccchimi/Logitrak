@@ -1,3 +1,4 @@
+import { FORMA, RADIOS } from "../theme/diseno";
 import { StyleSheet } from 'react-native';
 import { COLORS, FONTS } from './HomeStyles';
 
@@ -19,7 +20,24 @@ export const ESTADO_TICKET_TEXTO: Record<string, string> = {
 
 export const styles = StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: COLORS.bg },
-    flex: { flex: 1 },
+    flex: { flex: 1, minHeight: 0 },
+    marco: { flex: 1, width: '100%', maxWidth: 920, alignSelf: 'center' },
+    fecha: {
+        alignSelf: 'center', marginVertical: 12, paddingVertical: 5, paddingHorizontal: 14,
+        backgroundColor: COLORS.card, borderRadius: RADIOS.etiqueta, color: COLORS.white,
+        fontSize: 12, fontFamily: 'DMSans_500Medium',
+    },
+    nuevos: {
+        position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: COLORS.accent,
+        paddingHorizontal: 18, minHeight: 44, justifyContent: 'center', borderRadius: RADIOS.flotante,
+        borderWidth: 2, borderColor: COLORS.bg, elevation: 3,
+    },
+    nuevosTexto: { fontFamily: FONTS.title, color: COLORS.ink, fontSize: 13 },
+    categorias: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    simbolo: {
+        backgroundColor: COLORS.accentSoft, width: 38, height: 38, borderRadius: RADIOS.contenedor,
+        alignItems: 'center', justifyContent: 'center',
+    },
 
     header: {
         flexDirection: 'row',
@@ -34,7 +52,7 @@ export const styles = StyleSheet.create({
     volver: {
         width: 44,
         height: 44,
-        borderRadius: 12,
+        borderRadius: RADIOS.boton,
         borderWidth: 1,
         borderColor: COLORS.border,
         backgroundColor: COLORS.surface,
@@ -65,27 +83,27 @@ export const styles = StyleSheet.create({
     },
 
     preset: {
+        flexBasis: 310, flexGrow: 1, flexShrink: 1,
         backgroundColor: COLORS.surface,
-        borderRadius: 16,
+        borderRadius: RADIOS.boton,
         borderWidth: 1,
         borderColor: COLORS.border,
         paddingVertical: 15,
         paddingHorizontal: 16,
-        marginBottom: 10,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
     },
-    presetTexto: { color: COLORS.white, fontSize: 14, fontFamily: FONTS.titleBold, flexShrink: 1 },
+    presetTexto: { flex: 1, color: COLORS.white, fontSize: 14, fontFamily: FONTS.titleBold, flexShrink: 1 },
     presetFlecha: { color: COLORS.accent, fontSize: 16, fontFamily: FONTS.titleBold },
 
     ticketFila: {
         backgroundColor: COLORS.surface,
-        borderRadius: 16,
+        borderRadius: RADIOS.tarjeta,
         borderWidth: 1,
         borderColor: COLORS.border,
-        padding: 15,
+        padding: 16,
         marginBottom: 10,
     },
     ticketTop: {
@@ -105,9 +123,9 @@ export const styles = StyleSheet.create({
         gap: 6,
         paddingVertical: 6,
         paddingHorizontal: 11,
-        borderRadius: 999,
+        borderRadius: RADIOS.etiqueta,
     },
-    badgePunto: { width: 7, height: 7, borderRadius: 999 },
+    badgePunto: { width: 7, height: 7, borderRadius: FORMA.punto },
     badgeTexto: { fontSize: 12, fontFamily: FONTS.titleBold },
 
     separador: { height: 26 },
@@ -117,28 +135,28 @@ export const styles = StyleSheet.create({
     burbujaFilaPropia: { justifyContent: 'flex-end' },
     burbuja: {
         maxWidth: '86%',
-        borderRadius: 18,
-        paddingVertical: 11,
-        paddingHorizontal: 14,
-        borderWidth: 1,
+        borderRadius: RADIOS.mensaje,
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        borderLeftWidth: 2,
     },
     burbujaBot: { backgroundColor: COLORS.surface, borderColor: COLORS.border },
     burbujaAdmin: { backgroundColor: 'rgba(59, 130, 246, 0.12)', borderColor: 'rgba(59, 130, 246, 0.35)' },
-    burbujaPropia: { backgroundColor: COLORS.accentSoft, borderColor: COLORS.borderAccent },
+    burbujaPropia: { borderLeftWidth: 0, borderRightWidth: 2, backgroundColor: COLORS.accentSoft, borderColor: COLORS.borderAccent },
     autor: { fontSize: 11, fontFamily: FONTS.titleBold, marginBottom: 3 },
     autorBot: { color: COLORS.accent },
-    autorAdmin: { color: COLORS.blue },
-    mensajeTexto: { color: COLORS.white, fontSize: 14, lineHeight: 20, fontFamily: FONTS.text },
-    hora: { color: 'rgba(255,255,255,0.38)', fontSize: 10.5, fontFamily: FONTS.text, marginTop: 4 },
+    autorAdmin: { color: '#B7D8FF' },
+    mensajeTexto: { color: COLORS.white, fontSize: 16, lineHeight: 23, fontFamily: 'DMSans_400Regular' },
+    hora: { alignSelf: 'flex-end', color: COLORS.mutedStrong, fontSize: 12, fontFamily: FONTS.text, marginTop: 4 },
 
     adjunto: {
         marginTop: 8,
-        borderRadius: 12,
+        borderRadius: RADIOS.imagen,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: COLORS.border,
     },
-    adjuntoImagen: { width: '100%', height: 180, backgroundColor: COLORS.cardDeep },
+    adjuntoImagen: { width: 260, maxWidth: '100%', height: 180, backgroundColor: COLORS.cardDeep },
     adjuntoArchivo: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -164,7 +182,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.surface,
         borderWidth: 1,
         borderColor: COLORS.borderAccent,
-        borderRadius: 12,
+        borderRadius: RADIOS.imagen,
         paddingVertical: 9,
         paddingHorizontal: 12,
     },
@@ -174,11 +192,10 @@ export const styles = StyleSheet.create({
     entrada: {
         flex: 1,
         minHeight: 46,
-        maxHeight: 120,
         backgroundColor: COLORS.surface,
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
-        borderRadius: 14,
+        borderRadius: RADIOS.input,
         paddingHorizontal: 14,
         paddingTop: 13,
         paddingBottom: 13,
@@ -189,7 +206,7 @@ export const styles = StyleSheet.create({
     botonIcono: {
         width: 46,
         height: 46,
-        borderRadius: 14,
+        borderRadius: RADIOS.boton,
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
         backgroundColor: COLORS.surface,
@@ -216,9 +233,9 @@ export const styles = StyleSheet.create({
     accionesFila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
     botonTexto: {
         flexGrow: 1,
-        minWidth: 140,
+        minWidth: 140, minHeight: 44,
         paddingVertical: 12,
-        borderRadius: 13,
+        borderRadius: RADIOS.boton,
         alignItems: 'center',
         borderWidth: 1,
         borderColor: COLORS.borderStrong,

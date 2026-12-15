@@ -59,13 +59,14 @@ export function useEscrituraBoxy() {
   const esperar = useCallback(
     (ms: number) =>
       new Promise<void>((resolve) => {
+        if (reducido) return resolve();
         const terminar = () => {
           esperaEnCurso.current = null;
           resolve();
         };
         esperaEnCurso.current = { timer: setTimeout(terminar, ms), resolver: terminar };
       }),
-    [],
+    [reducido],
   );
 
   const saltear = useCallback(() => {

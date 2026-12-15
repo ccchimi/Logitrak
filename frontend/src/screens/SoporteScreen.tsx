@@ -8,7 +8,6 @@ import {
     Platform,
     ScrollView,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
@@ -28,7 +27,10 @@ import {
     type TicketSoporte,
 } from '../services/soporteService';
 import { escucharMensajes, type SuscripcionSoporte } from '../services/realtimeSoporte';
-import { enterEnvia } from '../helpers/teclado';
+import { Hilo, Fecha, Accion, Entrada } from '../components/Conversacion';
+import BoxyMark from '../components/BoxyMark';
+import Icono from '../components/Icono';
+import { etiquetaDia, horaMensaje } from '../helpers/chat';
 import {
     extraerCodigoEnvio,
     PRESETS,
@@ -44,7 +46,10 @@ import {
     ESTADO_TICKET_TEXTO,
     styles,
 } from '../styles/SoporteStyles';
-import type { RefScrollView } from "../types/refs";
+const iconos = {
+    envio_demorado: 'truck', envio_danado: 'box', problema_pago: 'card',
+    facturacion: 'ticket', cuenta: 'person', chofer: 'pin', otro: 'help',
+} as const;
 
 const TIPOS_ACEPTADOS = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'];
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -64,13 +69,6 @@ async function leerComoBase64(uri: string): Promise<string> {
     return FileSystem.readAsStringAsync(uri, { encoding: 'base64' });
 }
 
-const hora = (iso: string) => {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-        ? ''
-        : d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-};
-
 const pesoLegible = (bytes: number) =>
     bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
 
@@ -80,13 +78,16 @@ function Badge({ estado }: { estado: string }) {
     return (
         <View style={tema.estilo([styles.badge, { backgroundColor: `${color}22` }])}>
             <View style={tema.estilo([styles.badgePunto, { backgroundColor: color }])} />
-            <Text style={tema.estilo([styles.badgeTexto, { color }])}>{ESTADO_TICKET_TEXTO[estado] ?? estado}</Text>
+            <Text style={tema.estilo([styles.badgeTexto, { color: COLORS.white }])}>{ESTADO_TICKET_TEXTO[estado] ?? estado}</Text>
         </View>
     );
 }
 
 function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean }) {
   const tema = useTema();
+    let autor = mensaje.autorNombre || 'Usuario';
+    if (mensaje.autor === 'admin') autor = 'Soporte · ' + (mensaje.autorNombre || 'Logitrak');
+    if (mensaje.autor === 'bot') autor = 'Boxy';
     const esImagen = mensaje.adjunto?.tipo?.startsWith('image/');
 
     return (
@@ -108,14 +109,15 @@ function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean
                             mensaje.autor === 'admin' ? styles.autorAdmin : styles.autorBot,
                         ])}
                     >
-                        {mensaje.autor === 'bot' ? 'Boxy' : mensaje.autorNombre || 'Equipo logitrak'}
+                        {autor}
                     </Text>
                 )}
 
-                {mensaje.texto ? <Text style={tema.estilo(styles.mensajeTexto)}>{mensaje.texto}</Text> : null}
+                {mensaje.texto ? <Text selectable style={tema.estilo(styles.mensajeTexto)}>{mensaje.texto}</Text> : null}
 
                 {mensaje.adjunto ? (
                     <TouchableOpacity
+                        accessibilityRole="link" accessibilityLabel={mensaje.adjunto.nombre}
                         style={tema.estilo(styles.adjunto)}
                         disabled={!mensaje.adjunto.url}
                         onPress={() => mensaje.adjunto?.url && Linking.openURL(mensaje.adjunto.url)}
@@ -124,7 +126,7 @@ function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean
                             <Image
                                 source={{ uri: mensaje.adjunto.url }}
                                 style={tema.estilo(styles.adjuntoImagen)}
-                                resizeMode="cover"
+                                resizeMode="contain"
                             />
                         ) : (
                             <View style={tema.estilo(styles.adjuntoArchivo)}>
@@ -138,7 +140,7 @@ function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean
                     </TouchableOpacity>
                 ) : null}
 
-                <Text style={tema.estilo(styles.hora)}>{hora(mensaje.creadoEn)}</Text>
+                <Text style={tema.estilo(styles.hora)}>{horaMensaje(mensaje.creadoEn)}</Text>
             </View>
         </View>
     );
@@ -158,55 +160,75 @@ export default function SoporteScreen() {
     const [enviando, setEnviando] = useState(false);
     const [enVivo, setEnVivo] = useState(false);
 
-    const scrollRef = useRef<RefScrollView | null>(null);
+    const [errorLista, setErrorLista] = useState(false);
+    const [errorHilo, setErrorHilo] = useState(false);
+    const secuencia = useRef(0);
+    const ultimoAplicado = useRef(0);
+    const bloqueado = useRef(false);
+    const ejecutar = async (accion: () => Promise<void>) => {
+        if (bloqueado.current) return;
+        bloqueado.current = true;
+        setEnviando(true);
+        try {
+            await accion();
+        } catch {
+            mostrar('error', 'No se pudo completar la acción', 'Probá de nuevo.');
+        } finally {
+            bloqueado.current = false;
+            setEnviando(false);
+        }
+    };
     const intentosRef = useRef(0);
     const envioRef = useRef<string | null>(null);
 
     const cargarLista = useCallback(async () => {
-        setTickets(await listarTickets(esAdmin));
+        setCargando(true);
+        const lista = await listarTickets(esAdmin);
+        setErrorLista(!lista);
+        if (lista) setTickets(lista);
         setCargando(false);
     }, [esAdmin]);
 
     const cargarHilo = useCallback(async (codigo: string) => {
+        const id = ++secuencia.current;
         const d = await obtenerTicket(codigo);
+        if (id <= ultimoAplicado.current) return;
+        ultimoAplicado.current = id;
+        setErrorHilo(!d);
         if (!d) return;
         setActivo(d.ticket);
         setMensajes(d.mensajes);
-        requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
     }, []);
 
     useEffect(() => {
         void cargarLista();
     }, [cargarLista]);
 
+    const ticketId = activo?.id;
+    const codigo = activo?.codigo;
     useEffect(() => {
-        if (!activo) return;
+        if (!ticketId || !codigo) return;
         let vivo = true;
         let suscripcion: SuscripcionSoporte | null = null;
-        let intervalo: ReturnType<typeof setInterval> | null = null;
-
-        (async () => {
-            suscripcion = await escucharMensajes(activo.id, () => {
-                if (vivo) void cargarHilo(activo.codigo);
-            });
-
-            if (!vivo) {
-                suscripcion?.cerrar();
-                return;
-            }
-
-            setEnVivo(Boolean(suscripcion));
-            if (!suscripcion) {
-                intervalo = setInterval(() => void cargarHilo(activo.codigo), MS_POLLING);
-            }
-        })();
-
+        const actualizar = () => { if (vivo) void cargarHilo(codigo); };
+        let intervalo: ReturnType<typeof setInterval> | null = setInterval(actualizar, MS_POLLING);
+        const conexion = (conectado: boolean) => {
+            if (!vivo) return;
+            setEnVivo(conectado);
+            if (intervalo) clearInterval(intervalo);
+            intervalo = conectado ? null : setInterval(actualizar, MS_POLLING);
+            if (conectado) actualizar();
+        };
+        void escucharMensajes(ticketId, actualizar, conexion).then(s => {
+            if (vivo) suscripcion = s;
+            else s?.cerrar();
+        }).catch(() => conexion(false));
         return () => {
             vivo = false;
             suscripcion?.cerrar();
             if (intervalo) clearInterval(intervalo);
         };
-    }, [activo?.id, activo?.codigo, cargarHilo]);
+    }, [ticketId, codigo, cargarHilo]);
 
     const abrirTicket = async (codigo: string) => {
         setMensajes([]);
@@ -215,19 +237,21 @@ export default function SoporteScreen() {
         await cargarHilo(codigo);
     };
 
+    const enviarBot = async (codigo: string, texto: string) => {
+        const r = await enviarMensaje(codigo, { texto, autor: 'bot' });
+        if ('error' in r) mostrar('error', 'Boxy no pudo responder', r.error);
+    };
+
     const empezarConPreset = async (preset: PresetSoporte) => {
-        setEnviando(true);
         const ticket = await crearTicket({ asunto: preset.asunto, categoria: preset.categoria });
         if (!ticket) {
-            setEnviando(false);
             mostrar('error', 'No se pudo abrir la consulta', 'Probá de nuevo en unos segundos.');
             return;
         }
 
-        await enviarMensaje(ticket.codigo, { texto: preset.respuesta, autor: 'bot' });
-        if (preset.derivaDirecto) await escalarTicket(ticket.codigo);
+        await enviarBot(ticket.codigo, preset.respuesta);
+        if (preset.derivaDirecto) await derivar(ticket.codigo);
 
-        setEnviando(false);
         intentosRef.current = 0;
         envioRef.current = null;
         await cargarLista();
@@ -274,8 +298,8 @@ export default function SoporteScreen() {
         if (r.tipo === 'resuelto') intentosRef.current = 0;
         else intentosRef.current += 1;
 
-        await enviarMensaje(ticket.codigo, { texto: r.respuesta, autor: 'bot' });
-        if (r.tipo === 'derivar') await escalarTicket(ticket.codigo);
+        await enviarBot(ticket.codigo, r.respuesta);
+        if (r.tipo === 'derivar') await derivar(ticket.codigo);
     };
 
     const enviar = async () => {
@@ -283,7 +307,6 @@ export default function SoporteScreen() {
         const limpio = texto.trim();
         if (!limpio && !adjunto) return;
 
-        setEnviando(true);
         const r = await enviarMensaje(activo.codigo, {
             texto: limpio || undefined,
             adjunto: adjunto
@@ -292,7 +315,6 @@ export default function SoporteScreen() {
         });
 
         if ('error' in r) {
-            setEnviando(false);
             mostrar('error', 'No se pudo enviar', r.error);
             return;
         }
@@ -304,7 +326,6 @@ export default function SoporteScreen() {
             await responderComoBot(activo, limpio);
         }
 
-        setEnviando(false);
         await cargarHilo(activo.codigo);
     };
 
@@ -314,12 +335,18 @@ export default function SoporteScreen() {
             mostrar('exito', 'Consulta resuelta', 'Gracias por avisarnos.');
             await cargarLista();
             await cargarHilo(activo.codigo);
-        }
+        } else mostrar('error', 'No se pudo resolver la consulta', 'Probá nuevamente.');
+    };
+
+    const derivar = async (codigo: string) => {
+        const ok = await escalarTicket(codigo);
+        if (!ok) mostrar('error', 'No se pudo derivar la consulta', 'Probá nuevamente.');
+        return ok;
     };
 
     const pedirPersona = async () => {
         if (!activo) return;
-        if (await escalarTicket(activo.codigo)) {
+        if (await derivar(activo.codigo)) {
             await cargarHilo(activo.codigo);
         }
     };
@@ -327,8 +354,8 @@ export default function SoporteScreen() {
     if (!activo) {
         return (
             <SafeAreaView style={tema.estilo(styles.safeArea)}>
-                <View style={tema.estilo(styles.header)}>
-                    {/* Para salir de Soporte está la flecha del encabezado. */}
+                <View style={[tema.estilo(styles.header), styles.contenido, { alignSelf: "center" }]}>
+                    {!esAdmin && <BoxyMark size={46} />}
                     <View style={tema.estilo(styles.headerTextos)}>
                         <Text style={tema.estilo(styles.kicker)}>Soporte</Text>
                         <Text style={tema.estilo(styles.titulo)}>{esAdmin ? 'Consultas del equipo' : 'Centro de ayuda'}</Text>
@@ -345,18 +372,20 @@ export default function SoporteScreen() {
                                     del equipo y siguen conversando en el mismo hilo.
                                 </Text>
 
-                                {PRESETS.map((p) => (
-                                    <TouchableOpacity
-                                        key={p.categoria}
-                                        style={tema.estilo([styles.preset, enviando && styles.deshabilitado])}
-                                        disabled={enviando}
-                                        onPress={() => void empezarConPreset(p)}
-                                    >
-                                        <Text style={tema.estilo(styles.presetTexto)}>{p.etiqueta}</Text>
-                                        <Text style={tema.estilo(styles.presetFlecha)}>→</Text>
-                                    </TouchableOpacity>
-                                ))}
-
+                                <View style={styles.categorias}>
+                                    {PRESETS.map((p) => (
+                                        <Accion
+                                            key={p.categoria}
+                                            style={styles.preset}
+                                            disabled={enviando}
+                                            onPress={() => void ejecutar(() => empezarConPreset(p))}
+                                        >
+                                            <View style={tema.estilo(styles.simbolo)}><Icono nombre={iconos[p.categoria]} color={COLORS.accent} /></View>
+                                            <Text style={tema.estilo(styles.presetTexto)}>{p.etiqueta}</Text>
+                                            <Icono nombre="chevron" color={COLORS.mutedStrong} />
+                                        </Accion>
+                                    ))}
+                                </View>
                                 <View style={tema.estilo(styles.separador)} />
                             </>
                         )}
@@ -365,33 +394,39 @@ export default function SoporteScreen() {
                             {esAdmin ? 'Consultas abiertas' : 'Tus consultas'}
                         </Text>
 
-                        {cargando ? (
+                        {errorHilo && <Text accessibilityRole="alert" style={tema.estilo(styles.vacio)}>No pudimos abrir la consulta. Volvé a seleccionarla.</Text>}
+                        {errorLista && (
+                            <Accion style={styles.botonTexto} disabled={cargando} onPress={cargarLista}>
+                                <Text style={tema.estilo(styles.botonTextoTexto)}>No pudimos actualizar. Reintentar</Text>
+                            </Accion>
+                        )}
+                        {(cargando || enviando) && (
                             <ActivityIndicator color={tema.color(COLORS.accent)} style={tema.estilo({ marginTop: 20 })} />
-                        ) : tickets.length === 0 ? (
+                        )}
+                        {!cargando && !enviando && !errorLista && !tickets.length && (
                             <Text style={tema.estilo(styles.vacio)}>
                                 {esAdmin
                                     ? 'No hay consultas abiertas ahora mismo.'
                                     : 'Todavía no abriste ninguna consulta.'}
                             </Text>
-                        ) : (
-                            tickets.map((t) => (
-                                <TouchableOpacity
+                        )}
+                        {!cargando && !enviando && tickets.map((t) => (
+                                <Accion
                                     key={t.codigo}
-                                    style={tema.estilo(styles.ticketFila)}
-                                    onPress={() => void abrirTicket(t.codigo)}
+                                    style={styles.ticketFila}
+                                    onPress={() => void ejecutar(() => abrirTicket(t.codigo))}
                                 >
                                     <View style={tema.estilo(styles.ticketTop)}>
                                         <Text style={tema.estilo(styles.ticketAsunto)}>{t.asunto}</Text>
                                         <Badge estado={t.estado} />
                                     </View>
                                     <Text style={tema.estilo(styles.ticketMeta)}>
-                                        {t.codigo}
+                                        {t.codigo} · {etiquetaDia(t.ultimoMensajeEn)} · {horaMensaje(t.ultimoMensajeEn)}
                                         {esAdmin && t.usuarioNombre ? ` · ${t.usuarioNombre}` : ''}
                                         {t.envioCodigo ? ` · ${t.envioCodigo}` : ''}
                                     </Text>
-                                </TouchableOpacity>
-                            ))
-                        )}
+                                </Accion>
+                        ))}
                     </View>
                 </ScrollView>
 
@@ -400,131 +435,108 @@ export default function SoporteScreen() {
         );
     }
 
+    const actualizacion = enVivo ? 'Conectado en tiempo real' : 'Actualizando cada pocos segundos';
     const cerrada = activo.estado === 'cerrado';
     const preset = presetDe(activo.categoria);
 
     return (
         <SafeAreaView style={tema.estilo(styles.safeArea)}>
-            <View style={tema.estilo(styles.header)}>
-                <TouchableOpacity
-                    style={tema.estilo(styles.volver)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Volver a tus consultas"
-                    onPress={() => {
-                        setActivo(null);
-                        void cargarLista();
-                    }}
-                >
-                    <Text style={tema.estilo(styles.volverTexto)}>‹</Text>
-                </TouchableOpacity>
-                <View style={tema.estilo(styles.headerTextos)}>
-                    <Text style={tema.estilo(styles.kicker)}>{activo.codigo}</Text>
-                    <Text style={tema.estilo(styles.titulo)}>{activo.asunto}</Text>
+            <View style={styles.marco}>
+                <View style={tema.estilo(styles.header)}>
+                    <Accion disabled={enviando}
+                        style={styles.volver}
+                        accessibilityRole="button"
+                        accessibilityLabel="Volver a tus consultas"
+                        onPress={() => {
+                            ultimoAplicado.current = ++secuencia.current;
+                            setEnVivo(false);
+                            setErrorHilo(false);
+                            setTexto('');
+                            setAdjunto(null);
+                            setActivo(null);
+                            void cargarLista();
+                        }}
+                    >
+                        <Text style={tema.estilo(styles.volverTexto)}>‹</Text>
+                    </Accion>
+                    <View style={tema.estilo(styles.headerTextos)}>
+                        <Text style={tema.estilo(styles.kicker)}>{activo.codigo}</Text>
+                        <Text style={tema.estilo(styles.titulo)}>{activo.asunto}</Text>
+                    </View>
+                    <Badge estado={activo.estado} />
                 </View>
-                <Badge estado={activo.estado} />
-            </View>
 
-            <View style={tema.estilo(styles.barraEstado)}>
-                <View style={tema.estilo([styles.badgePunto, { backgroundColor: enVivo ? COLORS.green : COLORS.muted }])} />
-                <Text style={tema.estilo(styles.barraEstadoTexto)}>
-                    {enVivo ? 'Conectado en tiempo real' : 'Actualizando cada pocos segundos'}
-                    {activo.adminNombre ? ` · Te atiende ${activo.adminNombre}` : ''}
-                </Text>
-            </View>
+                <View style={tema.estilo(styles.barraEstado)}>
+                    <View style={tema.estilo([styles.badgePunto, { backgroundColor: enVivo ? COLORS.green : COLORS.muted }])} />
+                    <Text style={tema.estilo(styles.barraEstadoTexto)}>
+                        {errorHilo ? 'No se pudo actualizar' : actualizacion}
+                        {activo.adminNombre ? ` · Te atiende ${activo.adminNombre}` : ''}
+                    </Text>
+                    {errorHilo && <Accion style={styles.botonTexto} onPress={() => cargarHilo(activo.codigo)}>
+                        <Text style={tema.estilo(styles.botonTextoTexto)}>Reintentar</Text>
+                    </Accion>}
+                </View>
 
-            <KeyboardAvoidingView
-                style={tema.estilo(styles.flex)}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            >
-                <ScrollView
-                    ref={scrollRef}
-                    contentContainerStyle={styles.chat}
-                    onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+                <KeyboardAvoidingView
+                    style={tema.estilo(styles.flex)}
+                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 >
-                    {mensajes.map((m) => (
-                        <Burbuja
-                            key={m.id}
-                            mensaje={m}
-                            propio={esAdmin ? m.autor === 'admin' : m.autor === 'usuario'}
-                        />
-                    ))}
+                    <Hilo ultimo={mensajes[mensajes.length - 1]?.id}>
+                        {!mensajes.length && <Text style={tema.estilo(styles.vacio)}>Todavía no hay mensajes.</Text>}
+                        {mensajes.map((m, i) => (
+                            <React.Fragment key={m.id}>
+                                {(!i || etiquetaDia(m.creadoEn) !== etiquetaDia(mensajes[i - 1].creadoEn)) &&
+                                    <Fecha texto={etiquetaDia(m.creadoEn)} />}
+                                <Burbuja mensaje={m} propio={esAdmin ? m.autor === 'admin' : m.autor === 'usuario'} />
+                            </React.Fragment>
+                        ))}
 
-                    {!esAdmin && activo.estado === 'bot' && (
-                        <View style={tema.estilo(styles.accionesFila)}>
-                            <TouchableOpacity style={tema.estilo(styles.botonTexto)} onPress={() => void pedirPersona()}>
-                                <Text style={tema.estilo(styles.botonTextoTexto)}>Hablar con una persona</Text>
-                            </TouchableOpacity>
-                        </View>
-                    )}
-
-                    {activo.estado !== 'resuelto' && activo.estado !== 'cerrado' && (
-                        <View style={tema.estilo(styles.accionesFila)}>
-                            <TouchableOpacity style={tema.estilo(styles.botonTexto)} onPress={() => void marcarResuelta()}>
-                                <Text style={tema.estilo(styles.botonTextoTexto)}>
-                                    {esAdmin ? 'Marcar como resuelta' : 'Ya se resolvió'}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    )}
-                </ScrollView>
-
-                {cerrada ? (
-                    <View style={tema.estilo(styles.composer)}>
-                        <Text style={tema.estilo(styles.vacio)}>Esta consulta está cerrada. Abrí una nueva si necesitás algo.</Text>
-                    </View>
-                ) : (
-                    <View style={tema.estilo(styles.composer)}>
-                        {adjunto ? (
-                            <View style={tema.estilo(styles.adjuntoPreview)}>
-                                <View style={tema.estilo({ flex: 1, minWidth: 0 })}>
-                                    <Text style={tema.estilo(styles.adjuntoNombre)} numberOfLines={1}>
-                                        {adjunto.nombre}
-                                    </Text>
-                                    <Text style={tema.estilo(styles.adjuntoPeso)}>{pesoLegible(adjunto.bytes)}</Text>
-                                </View>
-                                <TouchableOpacity onPress={() => setAdjunto(null)}>
-                                    <Text style={tema.estilo(styles.quitar)}>✕</Text>
-                                </TouchableOpacity>
+                        {!esAdmin && activo.estado === 'bot' && (
+                            <View style={tema.estilo(styles.accionesFila)}>
+                                <Accion style={styles.botonTexto} disabled={enviando} onPress={() => void ejecutar(pedirPersona)}>
+                                    <Text style={tema.estilo(styles.botonTextoTexto)}>Hablar con una persona</Text>
+                                </Accion>
                             </View>
-                        ) : null}
+                        )}
 
-                        <View style={tema.estilo(styles.composerFila)}>
-                            <TouchableOpacity style={tema.estilo(styles.botonIcono)} onPress={() => void elegirAdjunto()}>
-                                <Text style={tema.estilo(styles.botonIconoTexto)}>📎</Text>
-                            </TouchableOpacity>
+                        {activo.estado !== 'resuelto' && activo.estado !== 'cerrado' && (
+                            <View style={tema.estilo(styles.accionesFila)}>
+                                <Accion style={styles.botonTexto} disabled={enviando} onPress={() => void ejecutar(marcarResuelta)}>
+                                    <Text style={tema.estilo(styles.botonTextoTexto)}>
+                                        {esAdmin ? 'Marcar como resuelta' : 'Ya se resolvió'}
+                                    </Text>
+                                </Accion>
+                            </View>
+                        )}
+                    </Hilo>
 
-                            <TextInput
-                                style={tema.estilo(styles.entrada)}
-                                placeholder={
-                                    preset.pideAdjunto
-                                        ? 'Contanos qué pasó, o adjuntá el comprobante'
-                                        : 'Escribí tu mensaje…'
-                                }
-                                placeholderTextColor={tema.color("#A3A3A3")}
-                                value={texto}
-                                onChangeText={setTexto}
-                                multiline
-                                editable={!enviando}
-                                accessibilityLabel="Tu mensaje"
-                                onSubmitEditing={() => void enviar()}
-                                onKeyPress={(e) => enterEnvia(e, () => void enviar(), Platform.OS)}
-                            />
-
-                            <TouchableOpacity
-                                style={tema.estilo([
-                                    styles.botonIcono,
-                                    styles.enviar,
-                                    (enviando || (!texto.trim() && !adjunto)) && styles.deshabilitado,
-                                ])}
-                                disabled={enviando || (!texto.trim() && !adjunto)}
-                                onPress={() => void enviar()}
-                            >
-                                <Text style={tema.estilo(styles.enviarTexto)}>➜</Text>
-                            </TouchableOpacity>
+                    {cerrada ? (
+                        <View style={tema.estilo(styles.composer)}>
+                            <Text style={tema.estilo(styles.vacio)}>Esta consulta está cerrada. Abrí una nueva si necesitás algo.</Text>
                         </View>
-                    </View>
-                )}
-            </KeyboardAvoidingView>
+                    ) : (
+                        <View style={tema.estilo(styles.composer)}>
+                            {adjunto ? (
+                                <View style={tema.estilo(styles.adjuntoPreview)}>
+                                    <View style={tema.estilo({ flex: 1, minWidth: 0 })}>
+                                        <Text style={tema.estilo(styles.adjuntoNombre)} numberOfLines={1}>
+                                            {adjunto.nombre}
+                                        </Text>
+                                        <Text style={tema.estilo(styles.adjuntoPeso)}>{pesoLegible(adjunto.bytes)}</Text>
+                                    </View>
+                                    <Accion disabled={enviando} accessibilityLabel="Quitar adjunto" style={styles.volver} onPress={() => setAdjunto(null)}>
+                                        <Text style={tema.estilo(styles.quitar)}>✕</Text>
+                                    </Accion>
+                                </View>
+                            ) : null}
+
+                            <Entrada texto={texto} cambiar={setTexto} enviando={enviando} adjunto={!!adjunto}
+                                elegir={() => void ejecutar(elegirAdjunto)} enviar={() => void ejecutar(enviar)}
+                                placeholder={preset.pideAdjunto ? 'Mensaje o comprobante' : 'Escribí tu mensaje…'} />
+                        </View>
+                    )}
+                </KeyboardAvoidingView>
+            </View>
 
             <ToastStack toasts={toasts} onCerrar={cerrar} />
         </SafeAreaView>

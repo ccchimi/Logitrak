@@ -1,7 +1,8 @@
 import { useTema } from "../../hooks/useTema";
 import React from "react";
-import { Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { Platform, Text, useWindowDimensions, View } from "react-native";
 import { styles } from "../../styles/SolicitudEnvioStyles";
+import { CampoChat, Accion } from "../Conversacion";
 import Icono from "../Icono";
 import { BOT_META } from "../../services/botLogistica";
 import {
@@ -68,7 +69,7 @@ export default function ComposerBoxy({
       {sugerencias.length ? (
         <View style={tema.estilo(styles.sugerencias)} accessibilityLabel="Direcciones sugeridas por Boxy">
           {sugerencias.map((s) => (
-            <TouchableOpacity
+            <Accion
               key={s}
               style={tema.estilo(styles.sugerenciaBoton)}
               accessibilityRole="button"
@@ -77,15 +78,17 @@ export default function ComposerBoxy({
               onPress={() => onElegirSugerencia(s)}
             >
               <Text style={tema.estilo(styles.sugerenciaTexto)}>{s}</Text>
-            </TouchableOpacity>
+            </Accion>
           ))}
         </View>
       ) : null}
 
       <View style={tema.estilo(styles.inputRow)}>
-        <TextInput
+        <CampoChat
+          submitBehavior="submit"
+          blurOnSubmit={Platform.OS === "web" ? true : undefined}
           accessibilityLabel="Tu respuesta a Boxy"
-          style={tema.estilo(styles.textInput)}
+          style={styles.textInput}
           placeholder={
             confirmacion
               ? "sí / no, o escribilo de nuevo"
@@ -102,13 +105,13 @@ export default function ComposerBoxy({
           onSubmitEditing={onEnter}
         />
 
-        <TouchableOpacity
-          style={tema.estilo([
+        <Accion
+          style={[
             styles.sendButton,
             envioDeshabilitado
               ? styles.sendButtonDisabled
               : styles.sendButtonActive,
-          ])}
+          ]}
           accessibilityRole="button"
           aria-disabled={envioDeshabilitado}
           accessibilityLabel="Enviar mensaje a Boxy"
@@ -120,28 +123,28 @@ export default function ComposerBoxy({
             size={20}
             color={tema.color(envioDeshabilitado ? "#BFCAC2" : "#1D2321")}
           />
-        </TouchableOpacity>
+        </Accion>
       </View>
 
       {correccion ? (
-        <TouchableOpacity
+        <Accion
           style={tema.estilo([styles.skipButton, styles.cancelarCorreccion])}
           accessibilityRole="button"
           disabled={deshabilitado}
           onPress={onCancelarCorreccion}
         >
           <Text style={tema.estilo(styles.skipButtonText)}>Cancelar corrección</Text>
-        </TouchableOpacity>
+        </Accion>
       ) : null}
 
       {mostrarSaltear ? (
-        <TouchableOpacity
+        <Accion
           style={tema.estilo(styles.skipButton)}
           disabled={deshabilitado}
           onPress={onSaltear}
         >
           <Text style={tema.estilo(styles.skipButtonText)}>Saltar este dato</Text>
-        </TouchableOpacity>
+        </Accion>
       ) : null}
     </View>
   );

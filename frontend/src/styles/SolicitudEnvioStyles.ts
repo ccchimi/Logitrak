@@ -1,4 +1,4 @@
-import { DISENO } from "../theme/diseno";
+import { DISENO, RADIOS } from "../theme/diseno";
 import { Platform, StyleSheet } from "react-native";
 import { TEMA } from "../theme/colores";
 
@@ -24,11 +24,11 @@ const shadow = Platform.select({
   ios: {
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.28,
-    shadowRadius: 20,
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
   },
   android: {
-    elevation: 6,
+    elevation: 4,
   },
   default: {},
 });
@@ -44,6 +44,7 @@ export const styles = StyleSheet.create({
   },
 
   container: {
+    maxWidth: 920, width: "100%", alignSelf: "center",
     flex: 1,
     backgroundColor: COLORS.black,
   },
@@ -60,7 +61,7 @@ export const styles = StyleSheet.create({
 
   headerCard: {
     backgroundColor: COLORS.blackSoft,
-    borderRadius: 28,
+    borderRadius: RADIOS.tarjeta,
     padding: 18,
     marginBottom: 14,
     borderWidth: 1,
@@ -78,7 +79,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: COLORS.blackSoft,
-    borderRadius: 18,
+    borderRadius: RADIOS.contenedor,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -145,7 +146,7 @@ export const styles = StyleSheet.create({
     position: "absolute",
     width: 56,
     height: 56,
-    borderRadius: 16,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: "rgba(255, 214, 0, 0.06)",
     borderWidth: 1,
     borderColor: "rgba(255, 214, 0, 0.22)",
@@ -159,7 +160,7 @@ export const styles = StyleSheet.create({
   boxyAuraCore: {
     width: 42,
     height: 42,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: "rgba(255, 215, 0, 0.12)",
     borderWidth: 1,
     borderColor: "rgba(255, 215, 0, 0.45)",
@@ -173,7 +174,7 @@ export const styles = StyleSheet.create({
   userAvatar: {
     minWidth: 42,
     minHeight: 42,
-    borderRadius: 21,
+    borderRadius: RADIOS.imagen,
     backgroundColor: COLORS.blackCard,
     alignItems: "center",
     justifyContent: "center",
@@ -200,7 +201,7 @@ export const styles = StyleSheet.create({
   messageRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginBottom: 34,
+    marginBottom: 16,
   },
 
   botRow: {
@@ -241,13 +242,13 @@ export const styles = StyleSheet.create({
 
   botMessageText: {
     color: COLORS.white,
-    fontSize: 15,
-    fontFamily: DISENO.cuerpo,
+    fontSize: 16,
+    fontFamily: "DMSans_400Regular",
     lineHeight: 23,
-    backgroundColor: "#343C3B",
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
+    backgroundColor: COLORS.blackSoft,
+    borderRadius: RADIOS.mensaje,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
 
   // Respuesta que se puede corregir tocándola (US-02): área de al menos 44 × 44.
@@ -275,15 +276,15 @@ export const styles = StyleSheet.create({
   },
 
   userMessageText: {
-    fontSize: 15,
-    fontFamily: DISENO.cuerpo,
+    fontSize: 16,
+    fontFamily: "DMSans_400Regular",
     lineHeight: 23,
     textAlign: "right",
-    backgroundColor: "#C8BCD2",
-    color: "#232927",
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
+    backgroundColor: COLORS.accentSoft,
+    color: COLORS.white,
+    borderRadius: RADIOS.mensaje,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
 
   thinkingText: {
@@ -297,7 +298,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     marginTop: 14,
     backgroundColor: COLORS.blackSoft,
-    borderRadius: 22,
+    borderRadius: RADIOS.tarjeta,
     padding: 16,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
@@ -326,7 +327,7 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.5,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
     overflow: "hidden",
   },
 
@@ -355,7 +356,7 @@ export const styles = StyleSheet.create({
 
   metaItem: {
     backgroundColor: COLORS.blackCard,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderWidth: 1,
@@ -390,7 +391,7 @@ export const styles = StyleSheet.create({
 
   desgloseBox: {
     backgroundColor: COLORS.blackCard,
-    borderRadius: 14,
+    borderRadius: RADIOS.contenedor,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderWidth: 1,
@@ -493,7 +494,7 @@ export const styles = StyleSheet.create({
   botonConfirmar: {
     backgroundColor: COLORS.success,
     minHeight: 48,
-    borderRadius: 15,
+    borderRadius: RADIOS.boton,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 14,
@@ -508,8 +509,8 @@ export const styles = StyleSheet.create({
   },
 
   composerShell: {
-    backgroundColor: "#3B3B3B",
-    borderRadius: 22,
+    backgroundColor: COLORS.blackSoft,
+    borderRadius: RADIOS.contenedor,
     marginHorizontal: 42,
     marginBottom: 30,
     borderTopWidth: 0,
@@ -544,7 +545,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.accentSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
     overflow: "hidden",
   },
 
@@ -558,22 +559,23 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 52,
     // Más oscuro que el cuadro, con borde: que se vea dónde se escribe.
-    backgroundColor: "#2A2A2A",
-    borderRadius: 18,
+    backgroundColor: COLORS.blackCard,
+    paddingVertical: 12,
+    borderRadius: RADIOS.input,
     paddingHorizontal: 16,
     color: COLORS.white,
     fontSize: 15,
     fontFamily: DISENO.cuerpo,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
-    marginRight: 10,
+    marginRight: 8,
   },
 
   sendButton: {
     flexShrink: 0,
     width: 52,
     height: 52,
-    borderRadius: 18,
+    borderRadius: RADIOS.boton,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -603,7 +605,7 @@ export const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 44,
     justifyContent: "center",
-    borderRadius: 14,
+    borderRadius: RADIOS.boton,
     borderWidth: 1,
     borderColor: COLORS.accent,
     backgroundColor: COLORS.accentSoft,
@@ -637,8 +639,8 @@ export const styles = StyleSheet.create({
   },
 
   finalActions: {
-    backgroundColor: "#3B3B3B",
-    borderRadius: 22,
+    backgroundColor: COLORS.blackSoft,
+    borderRadius: RADIOS.contenedor,
     marginHorizontal: 42,
     marginBottom: 30,
     borderTopWidth: 0,
@@ -650,7 +652,7 @@ export const styles = StyleSheet.create({
 
   restartButton: {
     minHeight: 50,
-    borderRadius: 16,
+    borderRadius: RADIOS.boton,
     backgroundColor: COLORS.accent,
     alignItems: "center",
     justifyContent: "center",
@@ -680,7 +682,7 @@ export const styles = StyleSheet.create({
   backButton: {
     width: 42,
     height: 42,
-    borderRadius: 14,
+    borderRadius: RADIOS.boton,
     backgroundColor: COLORS.blackCard,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
