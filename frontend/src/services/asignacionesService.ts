@@ -121,12 +121,16 @@ export async function completarAsignacion(
     };
 }
 
-export async function listarAsignaciones(): Promise<AsignacionRegistro[]> {
+export async function consultarHistorialChofer(): Promise<AsignacionRegistro[] | null> {
     const r = await llamarApi<{ exito: true; asignaciones: AsignacionRegistro[] }>(
         '/api/asignaciones',
         { metodo: 'GET', conAuth: true }
     );
-    return r.exito ? r.asignaciones ?? [] : [];
+    return r.exito && Array.isArray(r.asignaciones) ? r.asignaciones : null;
+}
+
+export async function listarAsignaciones(): Promise<AsignacionRegistro[]> {
+    return (await consultarHistorialChofer()) ?? [];
 }
 
 export interface PuntoGps {
