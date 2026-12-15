@@ -1,3 +1,4 @@
+import { FORMA, RADIOS } from "../theme/diseno";
 import React, { useEffect, useRef } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
@@ -47,7 +48,7 @@ export default function Interruptor({
     >
       <View
         pointerEvents="none"
-        style={[s.pista, { backgroundColor: value ? "#8E7600" : "#717B74" }]}
+        style={[s.pista, { backgroundColor: value ? "#8E7600" : "#757575" }]}
       >
         <Animated.View
           style={[s.perilla, { transform: [{ translateX: posicion }] }]}
@@ -63,16 +64,16 @@ const s = StyleSheet.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: RADIOS.navegacion,
   },
-  pista: { width: 46, height: 26, borderRadius: 13 },
+  pista: { width: 46, height: 26, borderRadius: FORMA.selector },
   perilla: {
     position: "absolute",
     top: 3,
     left: 3,
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: FORMA.selector,
     backgroundColor: "white",
   },
 });

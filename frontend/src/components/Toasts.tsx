@@ -1,3 +1,4 @@
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import { useTema } from "../hooks/useTema";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -42,6 +43,14 @@ export function useToasts() {
   const mostrar = useCallback(
     (tipo: TipoToast, titulo: string, detalle?: string) => {
       const id = proximoId++;
+      const timers = timersRef.current;
+      if (timers.size >= 3) {
+        const primero = timers.keys().next().value;
+        if (primero !== undefined) {
+          clearTimeout(timers.get(primero));
+          timers.delete(primero);
+        }
+      }
       setToasts((prev) => [...prev.slice(-2), { id, tipo, titulo, detalle }]);
       timersRef.current.set(
         id,
@@ -72,7 +81,7 @@ const ICONOS: Record<TipoToast, string> = {
 
 const ACENTOS: Record<TipoToast, string> = {
   exito: "#10B981",
-  info: "#FFD700",
+  info: D.amarillo,
   alerta: "#F59E0B",
   error: "#EF4444",
 };
@@ -89,10 +98,14 @@ function ToastCard({
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reducido) {
+      anim.setValue(1);
+      return;
+    }
     const entrada = Animated.timing(anim, {
       toValue: 1,
-      duration: reducido ? 0 : 220,
-      easing: Easing.out(Easing.back(1.4)),
+      duration: 190,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
     entrada.start();
@@ -103,7 +116,7 @@ function ToastCard({
 
   return (
     <Animated.View
-      accessibilityLiveRegion="polite"
+      accessibilityLiveRegion={toast.tipo === "error" ? "assertive" : "polite"}
       style={tema.estilo([
         estilos.card,
         {
@@ -112,20 +125,20 @@ function ToastCard({
             {
               translateY: anim.interpolate({
                 inputRange: [0, 1],
-                outputRange: [-16, 0],
+                outputRange: [-8, 0],
               }),
             },
           ],
         },
       ])}
     >
-      <View
+      <View aria-hidden
         style={tema.estilo([
           estilos.icono,
           { backgroundColor: `${acento}22`, borderColor: `${acento}55` },
         ])}
       >
-        <Text style={tema.estilo([estilos.iconoTexto, { color: acento }])}>
+        <Text style={[estilos.iconoTexto, { color: toast.tipo === "error" ? tema.colores.error : toast.tipo === "exito" ? tema.colores.exito : tema.colores.acento }]}>
           {ICONOS[toast.tipo]}
         </Text>
       </View>
@@ -192,23 +205,23 @@ const estilos = StyleSheet.create({
     gap: 12,
     width: "100%",
     maxWidth: 440,
-    backgroundColor: "rgba(14, 14, 14, 0.96)",
+    backgroundColor: D.superficie,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.14)",
-    borderRadius: 16,
+    borderRadius: RADIOS.flotante,
     paddingVertical: 12,
     paddingHorizontal: 14,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 18,
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
     elevation: 10,
   },
 
   icono: {
     minWidth: 32,
     minHeight: 32,
-    borderRadius: 10,
+    borderRadius: RADIOS.contenedor,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -228,7 +241,7 @@ const estilos = StyleSheet.create({
   },
 
   detalle: {
-    color: "rgba(255, 255, 255, 0.6)",
+    color: D.secundario,
     fontSize: 13,
     lineHeight: 20,
     fontFamily: "DMSans_400Regular",
@@ -236,7 +249,7 @@ const estilos = StyleSheet.create({
   },
 
   cerrar: {
-    color: "rgba(255, 255, 255, 0.45)",
+    color: D.texto,
     fontSize: 13,
     fontWeight: "900",
     paddingHorizontal: 2,

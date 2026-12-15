@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import Icono from "./Icono";
 import Transicion from "./Transicion";
 import BoxyMark from "./BoxyMark";
@@ -27,8 +27,9 @@ export function BannerBoxy({
 }) {
   const tema = useTema();
   const mobile = useWindowDimensions().width < 900;
+  const esChofer = balance !== undefined;
   const frase = useFraseDashboard(
-    balance !== undefined ? "chofer" : "cliente",
+    esChofer ? "chofer" : "cliente",
     nombre,
   );
   return (
@@ -41,19 +42,15 @@ export function BannerBoxy({
       style={tema.estilo([s.banner, mobile && { marginRight: 0 }])}
     >
       <LinearGradient
-        colors={tema.degradado(["#3C2900", "#847000"])}
+        colors={tema.degradado(["#3C2900", "#776400"])}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={tema.estilo([
           s.bannerInner,
-          mobile && {
-            paddingHorizontal: 12,
-            paddingVertical: balance ? 12 : 24,
-            minHeight: balance ? 0 : 242,
-          },
+          mobile && (esChofer ? s.bannerChofer : s.bannerCliente),
         ])}
       >
-        {balance && mobile ? (
+        {esChofer && mobile ? (
           <View style={tema.estilo({ gap: 14 })}>
             <View style={tema.estilo(s.bannerRow)}>
               <View style={tema.estilo({ flex: 1, minWidth: 0 })}>
@@ -103,20 +100,25 @@ export function BannerBoxy({
             <BoxyMark size={mobile ? 65 : 100} />
           </View>
         )}
-        {!balance && (
-          <View
-            style={tema.estilo([
-              s.bannerInput,
-              mobile && { height: 46, marginTop: 40, marginBottom: 30 },
-            ])}
-          >
-            <Text style={tema.estilo(s.bannerHint)}>MENSAJE PARA BOXY</Text>
-          </View>
-        )}
+        <MensajeBoxy mobile={mobile} oculto={esChofer} />
       </LinearGradient>
     </Pressable>
   );
 }
+function MensajeBoxy({ mobile, oculto }: { mobile: boolean; oculto: boolean }) {
+  const tema = useTema();
+  if (oculto) return null;
+  return (
+    <View style={tema.estilo([
+      s.bannerInput,
+      tema.claro && { backgroundColor: "#FFFFFF" },
+      mobile && { minHeight: 46, marginTop: 40, marginBottom: 30 },
+    ])}>
+      <Text style={tema.estilo(s.bannerHint)}>MENSAJE PARA BOXY</Text>
+    </View>
+  );
+}
+
 export function BuscadorCanva({
   value,
   onChange,
@@ -140,7 +142,7 @@ export function BuscadorCanva({
           placeholderTextColor={tema.color("#A3A3A3")}
           style={tema.estilo(s.input)}
         />
-        <Icono nombre="search" size={18} color={tema.color("#858585")} />
+        <Icono nombre="search" size={18} color={tema.colores.secundario} />
       </View>
       <Pressable
         accessibilityRole="button"
@@ -205,7 +207,7 @@ export function NoticiasCanva() {
       </Transicion>
       <View style={tema.estilo(s.dotsRow)}>
         <Text style={tema.estilo(s.newsLabel)}>Noticias y consejos</Text>
-        <View style={tema.estilo({ flexDirection: "row", gap: 7 })}>
+        <View style={tema.estilo({ flexDirection: "row", gap: 4 })}>
           {NOTICIAS.map((item, i) => (
             <Pressable
               key={item.id}
@@ -216,7 +218,7 @@ export function NoticiasCanva() {
               onPress={() => setN(i)}
               style={tema.estilo([
                 s.dot,
-                { borderColor: n === i ? D.amarillo : "#68746B" },
+                { borderBottomColor: n === i ? tema.colores.acento : "#858585", borderBottomWidth: n === i ? 4 : 1 },
               ])}
             />
           ))}
@@ -228,7 +230,7 @@ export function NoticiasCanva() {
 const s = StyleSheet.create({
   banner: {
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: RADIOS.tarjeta,
     overflow: "hidden",
     borderColor: "#8C811C",
     marginRight: 16,
@@ -238,6 +240,8 @@ const s = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 14,
   },
+  bannerChofer: { paddingHorizontal: 12, paddingVertical: 12 },
+  bannerCliente: { paddingHorizontal: 12, paddingVertical: 24, minHeight: 242 },
   bannerInner: { paddingHorizontal: 28, paddingVertical: 26 },
   bannerRow: {
     flexDirection: "row",
@@ -254,9 +258,9 @@ const s = StyleSheet.create({
     maxWidth: 430,
   },
   bannerInput: {
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.17)",
-    height: 48,
+    borderRadius: RADIOS.input,
+    backgroundColor: "rgba(0,0,0,0.32)",
+    minHeight: 48,
     justifyContent: "center",
     paddingHorizontal: 16,
     marginTop: 16,
@@ -265,7 +269,7 @@ const s = StyleSheet.create({
     fontFamily: D.cuerpo,
     fontSize: 13,
     letterSpacing: 3,
-    color: "#A5A18D",
+    color: "#FFF",
   },
   balance: { fontFamily: D.cuerpo, fontSize: 42, color: "#FFF" },
   balanceLabel: { fontFamily: D.cuerpo, fontSize: 18, color: "#FFF" },
@@ -278,11 +282,11 @@ const s = StyleSheet.create({
   search: {
     flex: 1,
     backgroundColor: "#242424",
-    borderRadius: 14,
+    borderRadius: RADIOS.input,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 18,
-    height: 52,
+    minHeight: 52,
   },
   input: {
     flex: 1,
@@ -294,7 +298,7 @@ const s = StyleSheet.create({
   filter: {
     height: 48,
     width: 48,
-    borderRadius: 10,
+    borderRadius: RADIOS.navegacion,
     backgroundColor: "#414141",
     alignItems: "center",
     justifyContent: "center",
@@ -303,7 +307,7 @@ const s = StyleSheet.create({
   newsCard: {
     borderWidth: 1,
     borderColor: "#8188ED",
-    borderRadius: 12,
+    borderRadius: RADIOS.tarjeta,
     overflow: "hidden",
     backgroundColor: "#131339",
   },
@@ -329,17 +333,18 @@ const s = StyleSheet.create({
     fontFamily: D.cuerpo,
     color: "#BABACF",
     fontSize: 13,
-    padding: 18,
+    padding: 20,
     paddingTop: 0,
   },
   dotsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 8,
     marginTop: 12,
   },
-  dot: { width: 44, height: 44, borderRadius: 22, borderWidth: 6 },
+  dot: { width: 44, height: 44, borderRadius: RADIOS.navegacion },
   newsLabel: {
     fontFamily: D.cuerpo,
     color: "#FFF",

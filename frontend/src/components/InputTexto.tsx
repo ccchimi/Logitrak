@@ -1,3 +1,4 @@
+import { RADIOS } from "../theme/diseno";
 import { useTema } from "../hooks/useTema";
 import React from 'react';
 import { View, TextInput, Text, StyleSheet } from 'react-native';
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
         width: '100%',
         height: 50,
         backgroundColor: TEMA.colores.superficie,
-        borderRadius: 8,
+        borderRadius: RADIOS.input,
         paddingHorizontal: 15,
         borderWidth: 1,
         borderColor: TEMA.colores.borde,

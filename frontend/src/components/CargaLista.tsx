@@ -1,28 +1,44 @@
 import { useTema } from "../hooks/useTema";
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { DISENO as D } from "../theme/diseno";
-export default function CargaLista() {
+import React, { useEffect, useRef } from "react";
+import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { DISENO as D, RADIOS } from "../theme/diseno";
+export default function CargaLista({ etiqueta = "Cargando envíos" }: { etiqueta?: string }) {
   const tema = useTema();
+  const reducido = useMovimientoReducido();
+  const opacidad = useRef(new Animated.Value(1)).current;
+  const relleno = { backgroundColor: tema.claro ? tema.colores.borde : D.campo };
+  useEffect(() => {
+    opacidad.setValue(1);
+    if (reducido) return;
+    const pulso = Animated.loop(Animated.sequence([0.6, 1].map(toValue =>
+      Animated.timing(opacidad, { toValue, duration: 850, useNativeDriver: true, isInteraction: false }),
+    )));
+    pulso.start();
+    return () => pulso.stop();
+  }, [opacidad, reducido]);
+
   return (
     <View
       accessibilityRole="progressbar"
-      aria-label="Cargando envíos"
+      aria-label={etiqueta}
       aria-busy
       style={tema.estilo({ gap: 14 })}
     >
       <Text accessibilityLiveRegion="polite" style={tema.estilo(s.text)}>
-        Cargando envíos…
+        {etiqueta}…
       </Text>
-      {[0, 1, 2].map((i) => (
-        <View key={i} accessible={false} style={tema.estilo(s.row)}>
-          <View style={tema.estilo(s.icon)} />
-          <View style={tema.estilo(s.lines)}>
-            <View style={tema.estilo(s.line)} />
-            <View style={tema.estilo([s.line, { width: "40%", height: 10 }])} />
+      <Animated.View aria-hidden style={{ gap: 14, opacity: opacidad }}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={[s.row, { backgroundColor: tema.colores.superficie }]}>
+            <View style={[s.icon, relleno]} />
+            <View style={s.lines}>
+              <View style={[s.line, relleno]} />
+              <View style={[s.line, relleno, { width: "40%", height: 10 }]} />
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
+      </Animated.View>
     </View>
   );
 }
@@ -32,15 +48,13 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 16,
     padding: 18,
-    backgroundColor: "#29312B",
-    borderRadius: 12,
+    borderRadius: RADIOS.tarjeta,
   },
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#455047" },
+  icon: { width: 36, height: 36, borderRadius: RADIOS.contenedor },
   lines: { flex: 1, justifyContent: "center", gap: 10 },
   line: {
     height: 14,
     width: "80%",
-    backgroundColor: "#455047",
-    borderRadius: 5,
+    borderRadius: RADIOS.contenedor,
   },
 });

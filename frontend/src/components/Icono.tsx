@@ -19,6 +19,7 @@ const GLIFOS = {
   language: "\ue894",
   notifications: "\ue7f4",
   camara: "\ue412",
+  adjuntar: "\ue226",
   moon: "\ue3a9",
   truck: "\ue558",
   logout: "\ue9ba",
@@ -49,6 +50,8 @@ export default function Icono({
   return (
     <Text
       accessible={false}
+      aria-hidden
+      allowFontScaling={false}
       style={tema.estilo({
         fontFamily: "MaterialIcons",
         fontSize: size,

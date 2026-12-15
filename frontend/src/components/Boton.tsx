@@ -1,7 +1,7 @@
 import { useTema } from "../hooks/useTema";
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import Icono, { NombreIcono } from "./Icono";
 export default function Boton({
   texto,
@@ -22,9 +22,14 @@ export default function Boton({
 }) {
   const tema = useTema();
   const [hover, setHover] = useState(false);
+  const [foco, setFoco] = useState(false);
+  const habilitado = !disabled && !ocupado;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={texto}
+      onFocus={() => setFoco(true)}
+      onBlur={() => setFoco(false)}
       aria-busy={!!ocupado}
       aria-disabled={!!disabled || !!ocupado}
       accessibilityState={{
@@ -41,10 +46,14 @@ export default function Boton({
           secundario && s.secondary,
           (disabled || ocupado) && s.disabled,
         ]),
+        habilitado && hover && !peligro && {
+          backgroundColor: secundario ? tema.colores.campo : "#FFE744",
+        },
         peligro && {
-          backgroundColor: pressed ? "#7F1D1D" : hover ? "#921B28" : "#B42332",
+          backgroundColor: pressed ? "#7F1D1D" : hover && habilitado ? "#921B28" : "#B42332",
           borderColor: "#B42332",
         },
+        habilitado && foco && { borderColor: secundario ? tema.colores.acento : peligro ? D.texto : D.fondo },
         pressed && !peligro && { opacity: 0.8 },
       ]}
     >
@@ -82,19 +91,19 @@ export default function Boton({
 }
 const s = StyleSheet.create({
   base: {
-    minHeight: 50,
-    paddingHorizontal: 22,
-    paddingVertical: 13,
-    borderRadius: 12,
+    minHeight: 48,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: RADIOS.boton,
     backgroundColor: D.amarillo,
     borderWidth: 1,
     borderColor: D.amarillo,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
-  secondary: { backgroundColor: "transparent", borderColor: "#637067" },
+  secondary: { backgroundColor: "transparent", borderColor: "#787878" },
   disabled: { opacity: 0.55 },
   text: {
     fontFamily: D.titulo,
