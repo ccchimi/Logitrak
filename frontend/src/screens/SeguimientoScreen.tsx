@@ -13,12 +13,14 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import Icono from "../components/Icono";
 import { styles } from "../styles/SeguimientoStyles";
-import { formatearARS } from "../helpers/formato";
+import { importeExacto } from "../helpers/formato";
 import MapaSeguimiento from "../components/MapaSeguimiento";
-import { ToastStack, useToasts } from "../components/Toasts";
+import Boton from "../components/Boton";
+import { estadoVisible } from "../services/viajesService";
+import { useToasts } from "../components/Toasts";
 import { analizarDireccion } from "../services/botLogistica";
 import {
   ORIGEN,
@@ -26,7 +28,7 @@ import {
   geocodificarDireccion,
   type PuntoRuta,
 } from "../services/seguimientoService";
-import { obtenerEnvio } from "../services/enviosService";
+import { obtenerEnvio, type Envio } from "../services/enviosService";
 import { escucharEnvio, type SuscripcionEnvio } from "../services/realtimeEnvios";
 import { detalleUbicacion, type UbicacionChofer } from "../helpers/ubicacion";
 
@@ -61,13 +63,14 @@ const ETAPA_POR_ESTADO: Record<string, number> = {
 const SONDEO_CON_REALTIME_MS = 60000;
 const SONDEO_SIN_REALTIME_MS = 10000;
 
-async function resolverPuntoNativo(texto: string): Promise<PuntoRuta | null> {
+async function resolverPuntoNativo(texto: string): Promise<(PuntoRuta & { aproximado?: boolean }) | null> {
   const punto = await geocodificarDireccion(texto);
   if (punto) return punto;
 
   const analisis = analizarDireccion(texto);
   if (analisis.localidad) {
     return {
+      aproximado: true,
       latitude: analisis.localidad.lat,
       longitude: analisis.localidad.lng,
       direccion: texto,
@@ -78,30 +81,24 @@ async function resolverPuntoNativo(texto: string): Promise<PuntoRuta | null> {
 
 export default function SeguimientoScreen({ navigation, route }: any) {
   const tema = useTema();
-  const { width } = useWindowDimensions();
-  const esDesktop = width >= 1000;
+  const { width, height } = useWindowDimensions();
+  const esDesktop = width >= 1000 || (width >= 640 && height < 500);
   const { toasts, mostrar, cerrar } = useToasts();
 
   const envioCodigo: string | null = route?.params?.envioCodigo ?? null;
   // Al abrir un envío real solo con su código (desde el panel), las
   // direcciones y los datos salen del propio envío y no de la demostración.
-  const [delEnvio, setDelEnvio] = useState<{
-    codigo: string;
-    origen: string;
-    destino: string;
-    producto: string | null;
-    vehiculo: string | null;
-    precio: number | null;
-  } | null>(null);
+  const [delEnvio, setDelEnvio] = useState<Envio | null>(null);
+  const [estado, setEstado] = useState("");
+  const [fallo, setFallo] = useState(false);
+  const [intento, reintentar] = useState(0);
   const propio = delEnvio?.codigo === envioCodigo ? delEnvio : null;
-  const origenTxt: string | undefined = route?.params?.origen ?? propio?.origen;
-  const destinoTxt: string | undefined = route?.params?.destino ?? propio?.destino;
-  const producto: string =
-    route?.params?.producto ?? propio?.producto ?? "Paquete protegido logitrak.";
-  const vehiculo: string =
-    route?.params?.vehiculo ?? propio?.vehiculo ?? "Unidad asignada por Boxy";
-  const precio: number | undefined = route?.params?.precio ?? propio?.precio ?? undefined;
-  const referencia: string = route?.params?.referencia ?? "TRK-EN-VIVO";
+  const origenTxt = propio?.origen ?? route?.params?.origen;
+  const destinoTxt = propio?.destino ?? route?.params?.destino;
+  const producto = propio?.descripcionCarga ?? route?.params?.producto;
+  const vehiculo = propio?.vehiculoNombre ?? route?.params?.vehiculo;
+  const precio = propio?.precio ?? route?.params?.precio;
+  const referencia = envioCodigo ?? route?.params?.referencia ?? "Demostración";
   const [ahora, setAhora] = useState(Date.now);
   const [sla, setSla] = useState<{
     codigo: string | null;
@@ -125,10 +122,10 @@ export default function SeguimientoScreen({ navigation, route }: any) {
 
   const slaAvisadoRef = useRef(false);
   const reducido = useMovimientoReducido();
-  const liveAnim = useRef(new Animated.Value(0.4)).current;
+  const [liveAnim] = useState(() => new Animated.Value(0.4));
 
   useEffect(() => {
-    if (reducido) {
+    if (reducido || !viajeEnCurso) {
       liveAnim.setValue(1);
       return;
     }
@@ -150,24 +147,25 @@ export default function SeguimientoScreen({ navigation, route }: any) {
     );
     loop.start();
     return () => loop.stop();
-  }, [liveAnim, reducido]);
+  }, [liveAnim, reducido, viajeEnCurso]);
 
   useEffect(() => {
-    mostrar(
-      "exito",
-      "Seguimiento iniciado",
-      `Orden ${referencia} confirmada en la red.`,
-    );
-
     slaAvisadoRef.current = false;
     const inicio = Date.now();
     setAhora(inicio);
     setSla(envioCodigo ? null : {
       codigo: null, vence: inicio + SLA_DEMO_SEG * 1000, total: SLA_DEMO_SEG, entregado: null,
     });
+  }, [envioCodigo, referencia]);
+
+  const plazo = sla?.codigo === envioCodigo ? sla : null;
+  const necesitaReloj = !!(viajeEnCurso && ubicacionChofer) ||
+    !!(plazo && plazo.entregado === null && ahora <= plazo.vence);
+  useEffect(() => {
+    if (!necesitaReloj) return;
     const intervalo = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(intervalo);
-  }, [envioCodigo, referencia, mostrar]);
+  }, [necesitaReloj]);
 
   useEffect(() => {
     if (!envioCodigo) return;
@@ -182,37 +180,48 @@ export default function SeguimientoScreen({ navigation, route }: any) {
       intervalo = setInterval(() => void sondear(), ms);
     };
 
-    const sondear = async () => {
-      const datos = await obtenerEnvio(envioCodigo);
-      if (!activo || !datos) return;
+    let consultando = false;
+    let cambioPendiente = false;
+    let enRuta = false;
+    let versionGPS = 0;
+    const sondear = async (porEvento = false) => {
+      if (!activo) return;
+      if (consultando) {
+        if (porEvento) cambioPendiente = true;
+        return;
+      }
+      consultando = true;
+      const gps = versionGPS;
+      const datos = await obtenerEnvio(envioCodigo).catch(() => null);
+      consultando = false;
+      if (!activo) return;
+      if (cambioPendiente) {
+        cambioPendiente = false;
+        void sondear();
+      }
+      setFallo(!datos);
+      if (!datos) return;
 
       const { envio, eventos } = datos;
-      setDelEnvio((previo) =>
-        previo?.codigo === envio.codigo
-          ? previo
-          : {
-              codigo: envio.codigo,
-              origen: envio.origen,
-              destino: envio.destino,
-              producto: envio.descripcionCarga ?? null,
-              vehiculo: envio.vehiculoNombre ?? null,
-              precio: typeof envio.precio === "number" ? envio.precio : null,
-            },
-      );
+      setAhora(Date.now());
+      setDelEnvio(envio);
+      setEstado(estadoVisible(envio, datos.pagos));
       const enCurso = envio.estado === "asignado" || envio.estado === "en_viaje";
       setViajeEnCurso(enCurso);
-      setUbicacionChofer(enCurso ? datos.ubicacionChofer ?? null : null);
+      enRuta = enCurso;
+      if (!enCurso) setUbicacionChofer(null);
+      else if (gps === versionGPS) setUbicacionChofer(datos.ubicacionChofer ?? null);
 
       if (!escuchando) {
         escuchando = true;
         void escucharEnvio(
           envio.id,
-          () => void sondear(),
+          () => void sondear(true),
           (conectado) => {
             if (activo) programar(conectado ? SONDEO_CON_REALTIME_MS : SONDEO_SIN_REALTIME_MS);
           },
           (u) => {
-            if (activo) setUbicacionChofer(u);
+            if (activo && enRuta) { versionGPS++; setAhora(Date.now()); setUbicacionChofer(u); }
           },
         ).then((s) => {
           if (activo) suscripcion = s;
@@ -231,7 +240,7 @@ export default function SeguimientoScreen({ navigation, route }: any) {
       const nuevaEtapa = ETAPA_POR_ESTADO[envio.estado] ?? 0;
       setEtapa(nuevaEtapa);
 
-      if (envio.choferNombre) {
+      if (!envio.choferNombre) { setChofer(null); setChoferDetalle(null); } else {
         setChofer(envio.choferNombre);
         setChoferDetalle(
           [envio.choferVehiculo, envio.choferCodigo]
@@ -268,9 +277,8 @@ export default function SeguimientoScreen({ navigation, route }: any) {
       if (intervalo) clearInterval(intervalo);
       suscripcion?.cerrar();
     };
-  }, [envioCodigo, mostrar]);
+  }, [envioCodigo, mostrar, intento]);
 
-  const plazo = sla?.codigo === envioCodigo ? sla : null;
   const tiempoRestante = plazo
     ? Math.max(0, Math.ceil((plazo.vence - (plazo.entregado ?? ahora)) / 1000))
     : null;
@@ -298,21 +306,15 @@ export default function SeguimientoScreen({ navigation, route }: any) {
         return;
       }
 
-      if (Platform.OS === "web") {
-        if (activo) {
-          setOrigenPunto({ latitude: 0, longitude: 0, direccion: origenTxt });
-          setDestinoPunto({ latitude: 0, longitude: 0, direccion: destinoTxt });
-          setBuscando(false);
-        }
-        return;
-      }
-
-      const [o, d] = await Promise.all([
-        resolverPuntoNativo(origenTxt),
-        resolverPuntoNativo(destinoTxt),
-      ]);
+      const resolver = (direccion: string) => Platform.OS === "web"
+        ? { latitude: 0, longitude: 0, direccion }
+        : resolverPuntoNativo(direccion).catch(() => null);
+      const [o, d] = await Promise.all([resolver(origenTxt), resolver(destinoTxt)]);
       if (!activo) return;
 
+      if ((o && "aproximado" in o) || (d && "aproximado" in d)) {
+        mostrar("alerta", "Ubicación aproximada", "Una dirección se ubicó por localidad, sin la altura exacta.");
+      }
       setOrigenPunto(o);
       setDestinoPunto(d);
 
@@ -329,7 +331,7 @@ export default function SeguimientoScreen({ navigation, route }: any) {
     return () => {
       activo = false;
     };
-  }, [origenTxt, destinoTxt, envioCodigo]);
+  }, [origenTxt, destinoTxt, envioCodigo, intento, mostrar]);
 
   const formatearTiempo = (segundosTotales: number) => {
     const minutos = Math.floor(segundosTotales / 60);
@@ -337,8 +339,47 @@ export default function SeguimientoScreen({ navigation, route }: any) {
     return `${minutos.toString().padStart(2, "0")}:${segundos.toString().padStart(2, "0")}`;
   };
 
+  const estadoConsulta = fallo ? "Sin conexión" : "Consultando envío…";
+  const puntoReal = viajeEnCurso && propio ? ubicacionChofer ?? null : null;
+  const etiquetaPlazo = plazo?.entregado ? "Retiro dentro del plazo" : "Tiempo para el retiro";
+  const etapaVisible = !envioCodigo || ["Buscando chofer", "Chofer asignado", "En viaje", "Entregado"].includes(estado);
+  const aviso = toasts[toasts.length - 1];
   const slaVencido = plazo && (plazo.entregado ?? ahora) > plazo.vence;
   const progresoSla = plazo && tiempoRestante !== null ? Math.min(1, tiempoRestante / plazo.total) : 0;
+
+  function renderMapa() {
+    if (fallo && !propio) return (
+      <View style={tema.estilo(styles.estadoMapa)}>
+        <Text accessibilityRole="alert" style={tema.estilo(styles.estadoMapaError)}>No pudimos consultar el envío.</Text>
+        <Boton texto="Reintentar" onPress={() => { setFallo(false); reintentar(i => i + 1); }} />
+      </View>
+    );
+    if (buscando) return (
+      <View style={tema.estilo(styles.estadoMapa)}>
+        <ActivityIndicator color={tema.color(D.amarillo)} />
+        <Text style={tema.estilo(styles.estadoMapaTexto)}>Localizando direcciones…</Text>
+      </View>
+    );
+    if (origenPunto && destinoPunto) return (
+      <MapaSeguimiento
+        origen={origenPunto}
+        destino={destinoPunto}
+        chofer={chofer ?? "Chofer logitrak"}
+        ubicacionChofer={envioCodigo ? puntoReal : undefined}
+        onEvento={(e) => { if (e.tipo !== "exito") mostrar(e.tipo, e.titulo, e.detalle); }}
+      />
+    );
+    return (
+      <View style={tema.estilo(styles.estadoMapa)}>
+        <Text style={tema.estilo(styles.estadoMapaError)}>
+          {geoError ?? "No pudimos ubicar las direcciones."}
+        </Text>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.goBack()}>
+          <Text style={tema.estilo(styles.botonVolverTexto)}>Corregir dirección</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View
@@ -347,78 +388,78 @@ export default function SeguimientoScreen({ navigation, route }: any) {
         { flexDirection: esDesktop ? "row-reverse" : "column" },
       ])}
     >
-      <View style={tema.estilo(esDesktop ? { flex: 1 } : { height: "57%" })}>
-        {buscando ? (
-          <View style={tema.estilo(styles.estadoMapa)}>
-            <ActivityIndicator color={tema.color(D.amarillo)} />
-            <Text style={tema.estilo(styles.estadoMapaTexto)}>Localizando direcciones…</Text>
-          </View>
-        ) : origenPunto && destinoPunto ? (
-          <MapaSeguimiento
-            origen={origenPunto}
-            destino={destinoPunto}
-            chofer={chofer ?? "Chofer logitrak"}
-            ubicacionChofer={ubicacionChofer}
-            onEvento={(e) => mostrar(e.tipo, e.titulo, e.detalle)}
-          />
-        ) : (
-          <View style={tema.estilo(styles.estadoMapa)}>
-            <Text style={tema.estilo(styles.estadoMapaError)}>
-              {geoError ?? "No pudimos ubicar las direcciones."}
-            </Text>
-            <TouchableOpacity onPress={() => navigation.goBack()}>
-              <Text style={tema.estilo(styles.botonVolverTexto)}>Corregir dirección</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+      <View style={tema.estilo(esDesktop ? { flex: 1 } : { height: "48%" })}>
+        {renderMapa()}
       </View>
       <ScrollView
-        style={tema.estilo(esDesktop ? { width: "40%", maxWidth: 510 } : { flex: 1 })}
+        style={tema.estilo(esDesktop ? { width: "42%", maxWidth: 510 } : { flex: 1 })}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
+        {fallo && propio && <Text accessibilityRole="alert" style={[tema.estilo(layout.aviso), { color: tema.colores.error }]}>
+          No se pudo actualizar. Mostramos los últimos datos disponibles.
+        </Text>}
+        {aviso && (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${aviso.titulo}. ${aviso.detalle ?? ""}. Cerrar aviso`}
+            onPress={() => cerrar(aviso.id)} style={tema.estilo(layout.aviso)}>
+            <Text accessibilityLiveRegion="polite" style={tema.estilo(layout.value)}>{aviso.titulo} · Cerrar</Text>
+            <Text style={tema.estilo(layout.muted)}>{aviso.detalle}</Text>
+          </TouchableOpacity>
+        )}
         <View style={tema.estilo(layout.driver)}>
           <View style={tema.estilo(layout.avatar)}>
-            <Icono nombre="person" color={tema.color(D.fondo)} size={28} />
+            <Icono nombre="person" color={D.fondo} size={28} />
           </View>
           <View style={tema.estilo({ flex: 1 })}>
             <Text style={tema.estilo(layout.title)}>
-              {etapa === 3 ? "Envío entregado" : "Envío en curso"}
+              {envioCodigo ? estado || estadoConsulta : "Demostración"}
             </Text>
             <Text style={tema.estilo(layout.value)}>
-              {chofer ?? "Buscando transportista…"}
+              {chofer ?? referencia}
             </Text>
-            <Text style={tema.estilo(layout.muted)}>{choferDetalle ?? referencia}</Text>
+            <Text style={tema.estilo(layout.muted)}>{chofer ? choferDetalle ?? referencia : null}</Text>
             {envioCodigo && viajeEnCurso ? (
-              <Text accessibilityLiveRegion="polite" style={tema.estilo([layout.muted, { color: ubicacionChofer ? "#10B981" : "#BBB" }])}>
+              <Text style={[layout.muted, { color: tema.colores.secundario }]}>
                 {ubicacionChofer ? detalleUbicacion(ubicacionChofer, ahora) : "Esperando la ubicación del chofer…"}
               </Text>
             ) : null}
           </View>
         </View>
+        <View style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
+          {etapaVisible && (
+            <View style={{ flexDirection: "row", gap: 5, marginVertical: 12 }}>
+              {ETAPAS.map((paso, i) => (
+                <Animated.View key={paso.titulo} style={{ flex: 1, height: 5, borderRadius: RADIOS.progreso,
+                  backgroundColor: i <= etapa ? tema.colores.acento : tema.colores.borde,
+                  opacity: i === etapa && viajeEnCurso ? liveAnim : 1 }} />
+              ))}
+            </View>
+          )}
+          {etapaVisible && <Text style={tema.estilo(layout.muted)}>{ETAPAS[etapa].detalle}</Text>}
+          {envioCodigo && <Boton texto={etapa === 3 ? "Ver entrega y comprobantes" : "Ver detalle del envío"}
+            onPress={() => navigation.navigate("DetalleEnvio", { codigo: envioCodigo })} />}
+        </View>
         {[
-          ["Inicio", origenTxt ?? ORIGEN.direccion],
-          ["Destino", destinoTxt ?? DESTINO.direccion],
+          ["Retiro", origenTxt ?? (envioCodigo ? "—" : ORIGEN.direccion)],
+          ["Entrega", destinoTxt ?? (envioCodigo ? "—" : DESTINO.direccion)],
         ].map(([label, value]) => (
           <View key={label} style={tema.estilo(layout.address)}>
             <Icono nombre="pin" color={tema.color("#BBB")} size={26} />
             <View style={tema.estilo({ flex: 1 })}>
-              <Text style={tema.estilo(layout.value)}>{value}</Text>
               <Text style={tema.estilo(layout.muted)}>{label}</Text>
+              <Text style={tema.estilo(layout.value)}>{value}</Text>
             </View>
           </View>
         ))}
         <View style={tema.estilo(layout.details)}>
-          <Text style={tema.estilo(layout.title)}>{ETAPAS[etapa].titulo}</Text>
-          <Text style={tema.estilo(layout.muted)}>{ETAPAS[etapa].detalle}</Text>
-          <Text style={tema.estilo(layout.muted)}>
-            {producto} · {vehiculo}
-          </Text>
+          <Text style={tema.estilo(layout.title)}>Datos del envío</Text>
+          <Text style={tema.estilo(layout.muted)}>{[producto, vehiculo].filter(Boolean).join(" · ")}</Text>
           {typeof precio === "number" && (
-            <Text style={tema.estilo(layout.value)}>{formatearARS(precio)}</Text>
+            <Text style={tema.estilo(layout.value)}>Cotización · {importeExacto(precio)}</Text>
           )}
+          {plazo && <>
           <View style={tema.estilo(layout.sla)}>
             <Text style={tema.estilo(layout.muted)}>
-              {slaVencido ? "SLA excedido" : "Promesa de retiro"}
+              {slaVencido ? "SLA excedido" : etiquetaPlazo}
             </Text>
             <Text style={tema.estilo(layout.value)}>{tiempoRestante === null ? "—" : formatearTiempo(tiempoRestante)}</Text>
           </View>
@@ -431,7 +472,8 @@ export default function SeguimientoScreen({ navigation, route }: any) {
               })}
             />
           </View>
-          <TouchableOpacity
+          </>}
+          <TouchableOpacity accessibilityRole="button"
             style={tema.estilo({ paddingVertical: 20 })}
             onPress={() => navigation.navigate("Home", undefined, { pop: true })}
           >
@@ -443,45 +485,46 @@ export default function SeguimientoScreen({ navigation, route }: any) {
           </TouchableOpacity>
         </View>
       </ScrollView>
-      <ToastStack toasts={toasts} onCerrar={cerrar} topOffset={16} />
+
     </View>
   );
 }
 const layout = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#202020" },
+  root: { flex: 1, backgroundColor: D.fondo },
+  aviso: { padding: 12, margin: 12, borderRadius: RADIOS.contenedor, backgroundColor: D.tarjeta },
   driver: {
     flexDirection: "row",
     gap: 18,
-    padding: 28,
+    padding: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#818181",
+    borderBottomColor: D.borde,
     alignItems: "center",
   },
   avatar: {
     width: 50,
     height: 50,
-    borderRadius: 25,
+    borderRadius: RADIOS.imagen,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#ADC5BC",
+    backgroundColor: D.amarillo,
   },
   title: { fontFamily: D.titulo, fontSize: 17, color: "#FFF", marginBottom: 8 },
   value: { fontFamily: D.cuerpo, fontSize: 14, color: "#FFF", lineHeight: 22 },
   muted: {
     fontFamily: D.cuerpo,
-    fontSize: 11,
-    color: "#A3A3A3",
-    lineHeight: 18,
+    fontSize: 13,
+    color: D.secundario,
+    lineHeight: 20,
   },
   address: {
     flexDirection: "row",
     alignItems: "center",
     gap: 24,
-    padding: 28,
+    padding: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#818181",
+    borderBottomColor: D.borde,
   },
-  details: { padding: 28 },
+  details: { padding: 18 },
   sla: {
     flexDirection: "row",
     justifyContent: "space-between",

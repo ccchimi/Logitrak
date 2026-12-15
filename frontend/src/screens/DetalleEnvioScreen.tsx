@@ -1,6 +1,9 @@
 import { useTema } from "../hooks/useTema";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { importeExacto } from "../helpers/formato";
+import ProximoPaso from "../components/envio/ProximoPaso";
+import { estadoVisible } from "../services/viajesService";
 import Confirmacion from "../components/Confirmacion";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -31,7 +34,7 @@ import {
   TarjetaRecorrido,
 } from "../components/envio/DatosDelEnvio";
 import type { Puntaje } from "../helpers/valoraciones";
-import { accionesDelEnvio, NOMBRE_ESTADO, NOMBRE_ESTADO_PAGO, pesos } from "../helpers/detalleEnvio";
+import { accionesDelEnvio, NOMBRE_ESTADO_PAGO } from "../helpers/detalleEnvio";
 import { COLORS, ESTADO_ENVIO_COLOR, ESTADO_PAGO_COLOR, styles } from "../styles/DetalleEnvioStyles";
 
 export default function DetalleEnvioScreen({ navigation, route }: any) {
@@ -53,8 +56,11 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
   const esAdmin = puede("envios.ver_todos");
   const puedeReembolsar = puede("envios.reembolsar");
 
+  const consulta = useRef(0);
   const cargar = useCallback(async () => {
-    const d = await obtenerEnvio(codigo);
+    const id = ++consulta.current;
+    const d = await obtenerEnvio(codigo).catch(() => null);
+    if (id !== consulta.current) return;
     setDatos(d);
     setCargando(false);
   }, [codigo]);
@@ -80,15 +86,26 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
     if (r.exito) void cargar();
   };
 
+  const descargaActiva = useRef(false);
   const descargarComprobante = async () => {
-    if (descargando) return;
+    if (descargaActiva.current) return;
+    descargaActiva.current = true;
     setDescargando(true);
-    const r = await obtenerComprobante(codigo);
-    const guardado = r.exito ? await guardarPdf(r.archivo, r.pdfBase64) : null;
-    setDescargando(false);
-    if (!r.exito) mostrar("error", "No se pudo generar el comprobante", r.error);
-    else if (guardado && !guardado.exito && !guardado.cancelado) mostrar("error", "No se pudo guardar", guardado.error);
-    else if (guardado?.exito) mostrar("exito", "Comprobante listo", guardado.mensaje);
+    try {
+      const r = await obtenerComprobante(codigo);
+      if (!r.exito) {
+        mostrar("error", "No se pudo generar el comprobante", r.error);
+        return;
+      }
+      const guardado = await guardarPdf(r.archivo, r.pdfBase64);
+      if (guardado.exito) mostrar("exito", "Comprobante listo", guardado.mensaje);
+      else if (!guardado.cancelado) mostrar("error", "No se pudo guardar", guardado.error);
+    } catch {
+      mostrar("error", "No se pudo descargar el PDF", "Volvé a intentarlo en unos segundos.");
+    } finally {
+      descargaActiva.current = false;
+      setDescargando(false);
+    }
   };
 
   const confirmarDevolucion = async () => {
@@ -145,8 +162,12 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
             No pudimos cargar este envío. Puede que no exista o que no tengas
             acceso.
           </Text>
-          <TouchableOpacity
-            style={tema.estilo([styles.boton, styles.botonNeutro, { marginTop: 18 }])}
+          <TouchableOpacity accessibilityRole="button" style={tema.estilo([styles.boton, styles.botonPrimario, { flexGrow: 0, marginTop: 18 }])}
+            onPress={() => { setCargando(true); void cargar(); }}>
+            <Text style={tema.estilo(styles.botonPrimarioTexto)}>Reintentar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo([styles.boton, styles.botonNeutro, { marginTop: 18, flexGrow: 0 }])}
             onPress={() => navigation.goBack()}
           >
             <Text style={tema.estilo(styles.botonNeutroTexto)}>Volver</Text>
@@ -162,11 +183,12 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
     ? eventos.filter((ev) => ev.titulo !== "Envío archivado por un administrador")
     : eventos;
   const pagoAprobado = pagos.find((p) => p.estado === "aprobado") ?? null;
+  const estado = estadoVisible(envio, pagos);
   const estaPago = envio.estadoPago === "pagado";
 
   return (
     <SafeAreaView style={tema.estilo(styles.safeArea)}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={tema.estilo(styles.contenido)}>
           <View style={tema.estilo(styles.header)}>
             {/* En el teléfono la flecha para volver ya está en el encabezado. */}
@@ -189,72 +211,82 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
           <View style={tema.estilo(styles.badgesFila)}>
             <Badge
               color={tema.color(ESTADO_ENVIO_COLOR[envio.estado] ?? COLORS.muted)}
-              texto={NOMBRE_ESTADO[envio.estado] ?? envio.estado}
+              texto={estado}
             />
-            <Badge
-              color={tema.color(ESTADO_PAGO_COLOR[envio.estadoPago] ?? COLORS.muted)}
-              texto={NOMBRE_ESTADO_PAGO[envio.estadoPago] ?? envio.estadoPago}
-            />
+            {envio.estado !== "pendiente" || estaPago ? (
+              <Badge
+                color={tema.color(ESTADO_PAGO_COLOR[envio.estadoPago] ?? COLORS.muted)}
+                texto={NOMBRE_ESTADO_PAGO[envio.estadoPago] ?? envio.estadoPago}
+              />
+            ) : null}
             {!esAdmin && envio.archivadoEn ? (
               <Badge color={tema.color(COLORS.muted)} texto="Archivado" />
             ) : null}
           </View>
 
-          {entrega ? <TarjetaPin entrega={entrega} /> : null}
-          <TarjetaRecorrido envio={envio} esEquipo={esAdmin} />
-          <TarjetaCarga envio={envio} />
-          <TarjetaChofer envio={envio} reputacion={reputacionChofer} />
-          {chat ? (
-            <TarjetaChat
-              chat={chat}
-              esCliente={esCliente}
-              esEquipo={esAdmin}
-              onAbrir={() => navigation.navigate("ChatEnvio", { codigo: envio.codigo })}
-            />
-          ) : null}
-          {entrega ? <TarjetaComprobanteEntrega entrega={entrega} /> : null}
-
-          <TarjetaValoracion
-            valoracion={valoracion}
-            puedeCalificar={puedeCalificar}
-            esCliente={esCliente}
-            ocupado={valorando}
-            onEnviar={(p, c) => void enviarValoracion(p, c)}
-          />
-
-          <Tarjeta titulo={pagos.length === 1 ? "Cómo se pagó" : `Pagos (${pagos.length})`}>
-            {pagos.length === 0 ? (
-              <Text style={tema.estilo(styles.vacio)}>
-                Este envío todavía no registra pagos.
-              </Text>
-            ) : (
-              pagos.map((p) => (
-                <TarjetaPago
-                  key={p.codigo}
-                  pago={p}
-                  onRegistrarDevolucion={puedeGestionarPagos ? () => setDevolucionManual(p) : undefined}
+          <ProximoPaso datos={datos} usuarioId={obtenerUsuarioSesion()?.id} navigation={navigation}
+            faltaValorar={puedeCalificar && !valoracion} />
+          <View style={escritorio ? { flexDirection: "row", gap: 20 } : undefined}>
+            <View style={escritorio ? { flex: 1.1, minWidth: 0 } : undefined}>
+              {entrega ? <TarjetaPin entrega={entrega} onSoporte={() => navigation.navigate("Soporte")} /> : null}
+              <TarjetaRecorrido envio={envio} esEquipo={esAdmin} />
+              <TarjetaChofer envio={envio} reputacion={reputacionChofer} />
+              {chat ? (
+                <TarjetaChat
+                  chat={chat}
+                  esCliente={esCliente}
+                  esEquipo={esAdmin}
+                  onAbrir={() => navigation.navigate("ChatEnvio", { codigo: envio.codigo })}
                 />
-              ))
-            )}
-            {(esCliente || esAdmin) && pagos.some((p) => p.estado === "aprobado" || p.estado === "reembolsado") && (
-              <TouchableOpacity
-                style={tema.estilo([styles.boton, styles.botonNeutro, { marginTop: 14 }, descargando && styles.botonDeshabilitado])}
-                onPress={() => void descargarComprobante()}
-                disabled={descargando}
-                accessibilityRole="button"
-                accessibilityLabel={`Descargar el comprobante del envío ${envio.codigo} en PDF`}
-              >
-                {descargando ? (
-                  <ActivityIndicator color={tema.color(COLORS.accent)} />
+              ) : null}
+              <TarjetaCarga envio={envio} />
+              {entrega ? <TarjetaComprobanteEntrega entrega={entrega} /> : null}
+
+              <TarjetaValoracion
+                valoracion={valoracion}
+                puedeCalificar={puedeCalificar}
+                esCliente={esCliente}
+                ocupado={valorando}
+                onEnviar={(p, c) => void enviarValoracion(p, c)}
+              />
+            </View>
+            <View style={escritorio ? { flex: 1, minWidth: 0 } : undefined}>
+              <Tarjeta titulo={pagos.length === 1 ? "Detalle del pago" : `Pagos (${pagos.length})`}>
+                {pagos.length === 0 ? (
+                  <Text style={tema.estilo(styles.vacio)}>
+                    Este envío todavía no registra pagos.
+                  </Text>
                 ) : (
-                  <Text style={tema.estilo(styles.botonNeutroTexto)}>Descargar comprobante (PDF)</Text>
+                  pagos.map((p) => (
+                    <TarjetaPago
+                      key={p.codigo}
+                      pago={p}
+                      onRegistrarDevolucion={puedeGestionarPagos ? () => setDevolucionManual(p) : undefined}
+                    />
+                  ))
                 )}
-              </TouchableOpacity>
-            )}
-          </Tarjeta>
+                {(esCliente || esAdmin) && pagos.some((p) => p.estado === "aprobado" || p.estado === "reembolsado") && (
+                  <TouchableOpacity
+                    style={tema.estilo([styles.boton, styles.botonNeutro, { marginTop: 14 }, descargando && styles.botonDeshabilitado])}
+                    onPress={() => void descargarComprobante()}
+                    accessibilityState={{ busy: descargando, disabled: descargando }}
+                    disabled={descargando}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Descargar el comprobante del envío ${envio.codigo} en PDF`}
+                  >
+                    {descargando ? (
+                      <ActivityIndicator color={tema.color(COLORS.accent)} />
+                    ) : (
+                      <Text style={tema.estilo(styles.botonNeutroTexto)}>Descargar comprobante de pago (PDF)</Text>
+                    )}
+                  </TouchableOpacity>
+                )}
+              </Tarjeta>
 
-          <HistorialEnvio eventos={eventosVisibles} />
+              <HistorialEnvio eventos={eventosVisibles} />
 
+            </View>
+          </View>
           {puedeCancelar && (
             <View style={tema.estilo(styles.tarjeta)}>
               <Text style={tema.estilo(styles.tarjetaTitulo)}>¿Cambiaste de planes?</Text>
@@ -308,7 +340,7 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
         textoCancelar="Todavía no"
         detalle={
           devolucionManual
-            ? `Confirmá solo si ya devolviste ${pesos(devolucionManual.monto, devolucionManual.moneda)} desde el panel de la pasarela. El pago ${devolucionManual.codigo} va a figurar como devuelto y le avisamos al cliente.`
+            ? `Confirmá solo si ya devolviste ${importeExacto(devolucionManual.monto)} ${devolucionManual.moneda} desde el panel de la pasarela. El pago ${devolucionManual.codigo} va a figurar como devuelto y le avisamos al cliente.`
             : ""
         }
         onCancelar={() => {

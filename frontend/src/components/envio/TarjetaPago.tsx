@@ -3,7 +3,8 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
 import { COLORS, ESTADO_PAGO_COLOR, styles } from "../../styles/DetalleEnvioStyles";
 import type { PagoDeEnvio } from "../../services/enviosService";
-import { fechaLarga, NOMBRE_ESTADO_PAGO_DETALLE, NOMBRE_METODO, pesos } from "../../helpers/detalleEnvio";
+import { fechaLarga, NOMBRE_ESTADO_PAGO_DETALLE, NOMBRE_METODO } from "../../helpers/detalleEnvio";
+import { importeExacto } from "../../helpers/formato";
 import { Badge, Dato } from "./Piezas";
 
 function textoTarjeta(pago: PagoDeEnvio): string | null {
@@ -21,7 +22,7 @@ export default function TarjetaPago({ pago, onRegistrarDevolucion }: { pago: Pag
   return (
     <View style={tema.estilo(styles.pagoCaja)}>
       <View style={tema.estilo(styles.pagoTop)}>
-        <Text style={tema.estilo(styles.pagoMonto)}>{pesos(pago.monto, pago.moneda)}</Text>
+        <Text style={tema.estilo(styles.pagoMonto)}>{importeExacto(pago.monto)} {pago.moneda}</Text>
         <Badge color={tema.color(color)} texto={NOMBRE_ESTADO_PAGO_DETALLE[pago.estado] ?? pago.estado} />
       </View>
 
@@ -30,7 +31,7 @@ export default function TarjetaPago({ pago, onRegistrarDevolucion }: { pago: Pag
       <Dato etiqueta="Comprobante" valor={pago.comprobante} />
       <Dato etiqueta="Referencia" valor={pago.codigo} />
       <Dato etiqueta="ID en la pasarela" valor={pago.pagoExtId} />
-      <Dato etiqueta="Entorno" valor={pago.modoProc === "real" ? "Pasarela real" : "Sandbox"} />
+      <Dato etiqueta="Entorno" valor={pago.modoProc === "real" ? "Pasarela real" : "Simulación (sandbox)"} />
       <Dato etiqueta="Pagado el" valor={pago.pagadoEn ? fechaLarga(pago.pagadoEn) : null} />
       <Dato etiqueta="Devuelto el" valor={pago.reembolsadoEn ? fechaLarga(pago.reembolsadoEn) : null} />
 

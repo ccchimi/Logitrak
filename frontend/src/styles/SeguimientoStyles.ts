@@ -1,4 +1,4 @@
-import { DISENO } from '../theme/diseno';
+import { DISENO, FORMA, RADIOS } from '../theme/diseno';
 import { Platform, StyleSheet } from 'react-native';
 
 export const COLORS = {
@@ -31,8 +31,8 @@ const panelShadow = Platform.select({
     ios: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: -10 },
-        shadowOpacity: 0.45,
-        shadowRadius: 24,
+        shadowOpacity: 0.16,
+        shadowRadius: 12,
     },
     android: { elevation: 16 },
     default: {},
@@ -42,10 +42,10 @@ const chipShadow = Platform.select({
     ios: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.4,
+        shadowOpacity: 0.16,
         shadowRadius: 14,
     },
-    android: { elevation: 8 },
+    android: { elevation: 4 },
     default: {},
 });
 
@@ -72,7 +72,7 @@ export const styles = StyleSheet.create({
     backButton: {
         width: 44,
         height: 44,
-        borderRadius: 14,
+        borderRadius: RADIOS.boton,
         backgroundColor: 'rgba(14, 14, 14, 0.92)',
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
@@ -95,7 +95,7 @@ export const styles = StyleSheet.create({
         backgroundColor: 'rgba(14, 14, 14, 0.92)',
         borderWidth: 1,
         borderColor: COLORS.borderAccent,
-        borderRadius: 999,
+        borderRadius: RADIOS.etiqueta,
         paddingHorizontal: 16,
         paddingVertical: 10,
         ...chipShadow,
@@ -104,7 +104,7 @@ export const styles = StyleSheet.create({
     liveDot: {
         width: 9,
         height: 9,
-        borderRadius: 5,
+        borderRadius: FORMA.punto,
         backgroundColor: COLORS.red,
     },
 
@@ -120,7 +120,7 @@ export const styles = StyleSheet.create({
         backgroundColor: 'rgba(14, 14, 14, 0.92)',
         borderWidth: 1,
         borderColor: COLORS.borderStrong,
-        borderRadius: 999,
+        borderRadius: RADIOS.etiqueta,
         paddingHorizontal: 14,
         paddingVertical: 10,
         ...chipShadow,
@@ -161,7 +161,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.accent,
         paddingHorizontal: 22,
         paddingVertical: 12,
-        borderRadius: 12,
+        borderRadius: RADIOS.boton,
     },
 
     botonCorregirTexto: {
@@ -176,8 +176,7 @@ export const styles = StyleSheet.create({
         right: 0,
         bottom: 0,
         backgroundColor: 'rgba(14, 14, 14, 0.97)',
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
+        borderRadius: RADIOS.flotante,
         borderWidth: 1,
         borderBottomWidth: 0,
         borderColor: COLORS.borderStrong,
@@ -193,10 +192,6 @@ export const styles = StyleSheet.create({
         right: 20,
         width: 384,
         maxWidth: '38%',
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        borderBottomLeftRadius: 24,
-        borderBottomRightRadius: 24,
         borderWidth: 1,
         borderBottomWidth: 1,
         maxHeight: '82%',
@@ -206,7 +201,7 @@ export const styles = StyleSheet.create({
     panelHandle: {
         width: 44,
         height: 5,
-        borderRadius: 999,
+        borderRadius: RADIOS.contenedor,
         backgroundColor: COLORS.borderStrong,
     },
 
@@ -266,7 +261,7 @@ export const styles = StyleSheet.create({
     stepSegmento: {
         flex: 1,
         height: 5,
-        borderRadius: 999,
+        borderRadius: RADIOS.progreso,
         backgroundColor: COLORS.card,
     },
 
@@ -306,7 +301,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.surface,
         borderWidth: 1,
         borderColor: COLORS.border,
-        borderRadius: 16,
+        borderRadius: RADIOS.tarjeta,
         padding: 12,
         marginBottom: 12,
     },
@@ -314,7 +309,7 @@ export const styles = StyleSheet.create({
     choferAvatar: {
         width: 44,
         height: 44,
-        borderRadius: 14,
+        borderRadius: RADIOS.imagen,
         backgroundColor: COLORS.accentSoft,
         borderWidth: 1,
         borderColor: COLORS.borderAccent,
@@ -348,7 +343,7 @@ export const styles = StyleSheet.create({
         backgroundColor: 'rgba(16, 185, 129, 0.1)',
         borderWidth: 1,
         borderColor: 'rgba(16, 185, 129, 0.35)',
-        borderRadius: 999,
+        borderRadius: RADIOS.etiqueta,
         paddingHorizontal: 10,
         paddingVertical: 5,
     },
@@ -356,7 +351,7 @@ export const styles = StyleSheet.create({
     choferEstadoDot: {
         width: 7,
         height: 7,
-        borderRadius: 4,
+        borderRadius: FORMA.punto,
         backgroundColor: COLORS.green,
     },
 
@@ -370,7 +365,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.surface,
         borderWidth: 1,
         borderColor: COLORS.border,
-        borderRadius: 16,
+        borderRadius: RADIOS.tarjeta,
         padding: 14,
         marginBottom: 12,
     },
@@ -425,14 +420,14 @@ export const styles = StyleSheet.create({
     rutaDotOrigen: {
         width: 9,
         height: 9,
-        borderRadius: 5,
+        borderRadius: RADIOS.contenedor,
         backgroundColor: COLORS.accent,
     },
 
     rutaDotDestino: {
         width: 9,
         height: 9,
-        borderRadius: 5,
+        borderRadius: RADIOS.contenedor,
         backgroundColor: COLORS.green,
     },
 
@@ -470,7 +465,7 @@ export const styles = StyleSheet.create({
         backgroundColor: COLORS.accentSoft,
         borderWidth: 1,
         borderColor: COLORS.borderAccent,
-        borderRadius: 16,
+        borderRadius: RADIOS.tarjeta,
         paddingVertical: 12,
         paddingHorizontal: 16,
         marginBottom: 14,
@@ -509,7 +504,7 @@ export const styles = StyleSheet.create({
 
     slaBarTrack: {
         height: 4,
-        borderRadius: 999,
+        borderRadius: RADIOS.progreso,
         backgroundColor: COLORS.card,
         overflow: 'hidden',
         marginBottom: 14,
@@ -517,14 +512,14 @@ export const styles = StyleSheet.create({
 
     slaBarFill: {
         height: 4,
-        borderRadius: 999,
+        borderRadius: RADIOS.progreso,
         backgroundColor: COLORS.accent,
     },
 
     botonVolver: {
         backgroundColor: COLORS.accent,
         minHeight: 50,
-        borderRadius: 14,
+        borderRadius: RADIOS.boton,
         justifyContent: 'center',
         alignItems: 'center',
     },

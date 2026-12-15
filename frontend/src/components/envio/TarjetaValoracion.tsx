@@ -1,3 +1,4 @@
+import { RADIOS } from "../../theme/diseno";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Boton from "../Boton";
@@ -79,16 +80,16 @@ export default function TarjetaValoracion({ valoracion, puedeCalificar, esClient
               accessibilityState={{ checked: puntaje === p, disabled: ocupado }}
               aria-checked={puntaje === p}
               disabled={ocupado}
-              hitSlop={6}
+              hitSlop={1}
               onPress={() => setPuntaje(p)}
-              style={tema.estilo(s.estrellaBoton)}
+              style={({ pressed }) => [s.estrellaBoton, pressed && { opacity: 0.65 }]}
             >
-              <Text style={tema.estilo([s.estrella, { color: activa ? COLORS.accent : COLORS.borderStrong }])}>★</Text>
+              <Text style={tema.estilo([s.estrella, { color: activa ? COLORS.accent : COLORS.muted }])}>★</Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={tema.estilo(s.etiqueta)}>{puntaje ? ETIQUETA_PUNTAJE[puntaje] : "Tocá una estrella"}</Text>
+      <Text accessibilityLiveRegion="polite" style={tema.estilo(s.etiqueta)}>{puntaje ? ETIQUETA_PUNTAJE[puntaje] : "Tocá una estrella"}</Text>
 
       <TextInput
         style={tema.estilo(s.input)}
@@ -118,15 +119,15 @@ export default function TarjetaValoracion({ valoracion, puedeCalificar, esClient
 const s = StyleSheet.create({
   destacada: { borderColor: COLORS.borderAccent },
   ayuda: { textAlign: "left", marginBottom: 12 },
-  fila: { flexDirection: "row", gap: 6, marginBottom: 4 },
-  estrellaBoton: { padding: 2 },
+  fila: { flexDirection: "row", flexWrap: "wrap", gap: 3, marginBottom: 4 },
+  estrellaBoton: { minWidth: 44, minHeight: 46, alignItems: "center" },
   estrella: { fontSize: 36, lineHeight: 42 },
   estrellasFijas: { letterSpacing: 4, lineHeight: 38 },
   etiqueta: { color: COLORS.mutedStrong, fontFamily: FONTS.text, fontSize: 13.5, marginBottom: 12 },
   comentario: { color: COLORS.white, fontFamily: FONTS.text, fontSize: 14, lineHeight: 21, fontStyle: "italic" },
   input: {
     minHeight: 84,
-    borderRadius: 12,
+    borderRadius: RADIOS.input,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
     backgroundColor: COLORS.card,

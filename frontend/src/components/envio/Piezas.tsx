@@ -8,7 +8,7 @@ import { styles } from "../../styles/DetalleEnvioStyles";
 export function Badge({ color, texto }: { color: string; texto: string }) {
   const tema = useTema();
   return (
-    <View style={tema.estilo([styles.badge, { backgroundColor: `${color}22` }])}>
+    <View style={tema.estilo([styles.badge, { backgroundColor: color.startsWith("#") ? `${color}22` : color.replace("0.55", "0.12") }])}>
       <View style={tema.estilo([styles.badgePunto, { backgroundColor: color }])} />
       <Text style={tema.estilo([styles.badgeTexto, { color }])}>{texto}</Text>
     </View>
@@ -38,7 +38,7 @@ export function Tarjeta({ titulo, children, estilo }: { titulo: string; children
   const tema = useTema();
   return (
     <View style={tema.estilo([styles.tarjeta, estilo])}>
-      <Text style={tema.estilo(styles.tarjetaTitulo)}>{titulo}</Text>
+      <Text accessibilityRole="header" style={tema.estilo(styles.tarjetaTitulo)}>{titulo}</Text>
       {children}
     </View>
   );

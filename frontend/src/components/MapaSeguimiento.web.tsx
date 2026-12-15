@@ -1,6 +1,9 @@
+import { RADIOS } from "../theme/diseno";
+import ControlesMapa from './envio/ControlesMapa';
+import { useMovimientoReducido } from '../hooks/useMovimientoReducido';
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { analizarDireccion } from '../services/botLogistica';
 import { calcularRumbo, type Coordenada, type PuntoRuta } from '../services/seguimientoService';
 import { ubicacionVieja, type UbicacionChofer } from '../helpers/ubicacion';
@@ -148,9 +151,9 @@ function moverChofer(m: MarcadoresChofer, u: UbicacionChofer | null) {
         m.flecha.setIcon({
             path: m.maps.SymbolPath.FORWARD_CLOSED_ARROW,
             scale: 4,
-            fillColor: '#FFD700',
+            fillColor: '#FFDE00',
             fillOpacity: 1,
-            strokeColor: '#FFD700',
+            strokeColor: '#FFDE00',
             strokeWeight: 1,
             rotation: rumbo,
         });
@@ -169,19 +172,22 @@ function moverChofer(m: MarcadoresChofer, u: UbicacionChofer | null) {
 }
 
 export default function MapaSeguimiento({ origen, destino, chofer, onEvento, compacto = false, ubicacionChofer }: Props) {
+    const reducido = useMovimientoReducido();
     const enVivo = ubicacionChofer !== undefined;
+    const nombre = enVivo ? "Chofer" : chofer;
     const choferRef = useRef<MarcadoresChofer | null>(null);
     const ubicacionRef = useRef(ubicacionChofer);
-    ubicacionRef.current = ubicacionChofer;
+    useEffect(() => { ubicacionRef.current = ubicacionChofer; }, [ubicacionChofer]);
   const tema = useTema();
+    const centrarRuta = useRef<() => void>(() => {});
     const mapaRef = useRef<any>(null);
     const temaActual = useRef(tema.claro);
-    temaActual.current = tema.claro;
+    useEffect(() => { temaActual.current = tema.claro; }, [tema.claro]);
     useEffect(() => { mapaRef.current?.setOptions({ styles: tema.claro ? [] : ESTILO_NOCTURNO }); }, [tema.claro]);
     const contenedorRef = useRef<HTMLDivElement | null>(null);
     const limpiezaRef = useRef<(() => void) | null>(null);
     const eventoRef = useRef(onEvento);
-    eventoRef.current = onEvento;
+    useEffect(() => { eventoRef.current = onEvento; }, [onEvento]);
 
     const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
     const [mensajeError, setMensajeError] = useState('');
@@ -201,7 +207,7 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
 
         // El usuario ve un mensaje que entiende; el detalle técnico (qué clave
         // falta o fue rechazada) queda en la consola para quien mantiene la app.
-        const NO_DISPONIBLE = 'El mapa no está disponible en este momento. El estado del envío se sigue actualizando abajo.';
+        const NO_DISPONIBLE = 'El mapa no está disponible en este momento. El estado del envío se sigue actualizando.';
         if (!WEB_MAPS_KEY) {
             console.warn('Mapa: falta EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY en el entorno de la Web App.');
             fallar(NO_DISPONIBLE);
@@ -278,7 +284,7 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                 map: mapa,
                 position: { lat: puntoOrigen.lat, lng: puntoOrigen.lng },
                 title: `Retiro: ${puntoOrigen.etiqueta}`,
-                icon: crearPin('#FFD700'),
+                icon: crearPin('#FFDE00'),
             });
 
             const marcadorDestino = new maps.Marker({
@@ -288,12 +294,14 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                 icon: crearPin('#10B981'),
             });
 
-            const infoOrigen = new maps.InfoWindow({
-                content: `<div style="color:#111;font-family:sans-serif;font-size:13px"><b>Retiro</b><br/>${puntoOrigen.etiqueta}</div>`,
-            });
-            const infoDestino = new maps.InfoWindow({
-                content: `<div style="color:#111;font-family:sans-serif;font-size:13px"><b>Entrega</b><br/>${puntoDestino.etiqueta}</div>`,
-            });
+            const informacion = (titulo: string, direccion: string) => {
+                const content = document.createElement('div');
+                content.style.color = '#111';
+                content.textContent = titulo + ' · ' + direccion;
+                return new maps.InfoWindow({ content });
+            };
+            const infoOrigen = informacion('Retiro', puntoOrigen.etiqueta);
+            const infoDestino = informacion('Entrega', puntoDestino.etiqueta);
             marcadorOrigen.addListener('click', () => infoOrigen.open({ map: mapa, anchor: marcadorOrigen }));
             marcadorDestino.addListener('click', () => infoDestino.open({ map: mapa, anchor: marcadorDestino }));
 
@@ -337,29 +345,30 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                 map: mapa,
                 path: ruta.map((p) => ({ lat: p.latitude, lng: p.longitude })),
                 geodesic: !esRutaReal,
-                strokeColor: '#FFD700',
+                strokeColor: '#FFDE00',
                 strokeOpacity: 0.9,
                 strokeWeight: 4,
             });
 
             const limites = new maps.LatLngBounds();
             ruta.forEach((p) => limites.extend({ lat: p.latitude, lng: p.longitude }));
-            mapa.fitBounds(
+            centrarRuta.current = () => mapa.fitBounds(
                 limites,
-                compacto ? { top: 26, right: 22, bottom: 26, left: 22 } : { top: 80, right: 60, bottom: 120, left: 60 }
+                compacto ? { top: 26, right: 22, bottom: 26, left: 22 } : { top: 46, right: 44, bottom: 34, left: 32 }
             );
 
+            centrarRuta.current();
             const marcadorChofer = new maps.Marker({
                 map: enVivo ? null : mapa,
                 position: { lat: ruta[0].latitude, lng: ruta[0].longitude },
-                title: chofer,
+                title: nombre,
                 zIndex: 60,
                 icon: {
                     path: maps.SymbolPath.CIRCLE,
                     scale: 15,
                     fillColor: '#0E0E0E',
                     fillOpacity: 1,
-                    strokeColor: '#FFD700',
+                    strokeColor: '#FFDE00',
                     strokeWeight: 2.5,
                 },
                 label: { text: '\u25CF', fontSize: '16px' },
@@ -373,9 +382,9 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                 icon: {
                     path: maps.SymbolPath.FORWARD_CLOSED_ARROW,
                     scale: 4,
-                    fillColor: '#FFD700',
+                    fillColor: '#FFDE00',
                     fillOpacity: 1,
-                    strokeColor: '#FFD700',
+                    strokeColor: '#FFDE00',
                     strokeWeight: 1,
                     rotation: 0,
                 },
@@ -386,7 +395,7 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
 
             let indice = 0;
             const paso = Math.max(1, Math.floor(ruta.length / 120));
-            const intervalo = enVivo ? null : setInterval(() => {
+            const intervalo = enVivo || reducido ? null : setInterval(() => {
                 indice = indice + paso >= ruta.length ? 0 : indice + paso;
                 const actual = ruta[indice];
                 const siguiente = ruta[Math.min(indice + paso, ruta.length - 1)];
@@ -401,9 +410,9 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                 flecha.setIcon({
                     path: maps.SymbolPath.FORWARD_CLOSED_ARROW,
                     scale: 4,
-                    fillColor: '#FFD700',
+                    fillColor: '#FFDE00',
                     fillOpacity: 1,
-                    strokeColor: '#FFD700',
+                    strokeColor: '#FFDE00',
                     strokeWeight: 1,
                     rotation: rumbo,
                 });
@@ -427,25 +436,26 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
             limpiezaRef.current?.();
             limpiezaRef.current = null;
         };
-    }, [origen.direccion, destino.direccion, origen.latitude, destino.latitude, compacto, enVivo]);
+    }, [origen, destino, compacto, enVivo, reducido, nombre]);
 
     useEffect(() => {
         if (enVivo && choferRef.current) moverChofer(choferRef.current, ubicacionChofer ?? null);
     }, [enVivo, ubicacionChofer]);
 
     return (
+        <>
         <View style={tema.estilo(estilos.contenedor)}>
-            <div ref={contenedorRef} style={tema.estilo({ width: '100%', height: '100%' })} />
+            <div ref={contenedorRef} aria-label="Mapa del recorrido" style={{ width: '100%', height: '100%' }} />
 
             {estado === 'cargando' && (
                 <View style={tema.estilo(estilos.overlay)}>
-                    <ActivityIndicator color={tema.color("#FFD700")} size={compacto ? 'small' : 'large'} />
-                    {!compacto && <Text style={tema.estilo(estilos.overlayTexto)}>Cargando mapa satelital…</Text>}
+                    <ActivityIndicator color={tema.color("#FFDE00")} size={compacto ? 'small' : 'large'} />
+                    {!compacto && <Text style={tema.estilo(estilos.overlayTexto)}>Cargando mapa…</Text>}
                 </View>
             )}
 
             {estado === 'error' && (
-                <View style={tema.estilo(estilos.overlay)}>
+                <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={tema.estilo([estilos.overlay, { position: 'relative', flexGrow: 1 }])}>
                     <Text style={tema.estilo(estilos.errorIcono)}>—</Text>
                     <Text style={tema.estilo(estilos.errorTitulo)}>No pudimos mostrar el mapa</Text>
                     <Text style={tema.estilo(estilos.errorTexto)}>{mensajeError}</Text>
@@ -455,9 +465,14 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                         <Text style={tema.estilo(estilos.rutaFlecha)}>↓</Text>
                         <Text style={tema.estilo(estilos.rutaPunto)}>Entrega: {destino.direccion}</Text>
                     </View>
-                </View>
+                </ScrollView>
             )}
         </View>
+        {!compacto && estado === 'listo' && <ControlesMapa
+            ruta={() => centrarRuta.current()}
+            chofer={ubicacionChofer ? () => mapaRef.current?.setCenter({ lat: ubicacionChofer.lat, lng: ubicacionChofer.lng }) : undefined}
+        />}
+        </>
     );
 }
 
@@ -509,7 +524,7 @@ const estilos = StyleSheet.create({
         borderColor: 'rgba(255, 215, 0, 0.3)',
         paddingVertical: 16,
         paddingHorizontal: 24,
-        borderRadius: 16,
+        borderRadius: RADIOS.contenedor,
     },
 
     rutaPunto: {
@@ -521,7 +536,7 @@ const estilos = StyleSheet.create({
 
     rutaFlecha: {
         fontSize: 18,
-        color: '#FFD700',
+        color: '#FFDE00',
         marginVertical: 4,
     },
 });

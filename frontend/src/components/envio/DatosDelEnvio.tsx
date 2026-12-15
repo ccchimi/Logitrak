@@ -1,3 +1,4 @@
+import { RADIOS } from "../../theme/diseno";
 import React from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
@@ -9,27 +10,29 @@ import { Dato, Tarjeta } from "./Piezas";
 
 // Tarjetas informativas del detalle de un envío.
 
-export function TarjetaPin({ entrega }: { entrega: EntregaEnvio }) {
+export function TarjetaPin({ entrega, onSoporte }: { entrega: EntregaEnvio; onSoporte: () => void }) {
   const tema = useTema();
+  if (entrega.pinBloqueado) return (
+    <Tarjeta titulo="PIN bloqueado">
+      <Text accessibilityRole="alert" style={tema.estilo(styles.vacio)}>Se agotaron los intentos. Indicá el código del envío a soporte para pedir el desbloqueo.</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={onSoporte} style={tema.estilo([styles.boton, styles.botonPrimario, { marginTop: 12 }])}>
+        <Text style={tema.estilo(styles.botonPrimarioTexto)}>Contactar a soporte</Text>
+      </TouchableOpacity>
+    </Tarjeta>
+  );
   if (!entrega.pin) return null;
   return (
     <Tarjeta titulo="PIN de entrega" estilo={{ borderColor: "#FFDE00", borderWidth: 1 }}>
       <Text
-        style={tema.estilo({ fontFamily: "Poppins_700Bold", fontSize: 36, letterSpacing: 12, color: "#FFDE00", marginVertical: 6 })}
+        style={tema.estilo({ fontFamily: "Poppins_700Bold", fontSize: 36, letterSpacing: 6, textAlign: "center", color: "#FFDE00", marginVertical: 6 })}
         accessibilityLabel={`PIN de entrega ${entrega.pin.split("").join(" ")}`}
         selectable
       >
         {entrega.pin}
       </Text>
       <Text style={tema.estilo(styles.vacio)}>
-        Pasáselo solo a quien va a recibir el paquete: el chofer lo necesita para cerrar la entrega. Nadie de Logitrak
-        te lo va a pedir.
+        Compartilo solo con quien recibe el paquete. Debe dárselo al chofer al recibir la carga.
       </Text>
-      {entrega.pinBloqueado ? (
-        <Text style={tema.estilo([styles.vacio, { color: "#FF8A80", marginTop: 6 }])}>
-          Se ingresó mal demasiadas veces y quedó bloqueado. Escribinos a soporte para desbloquearlo.
-        </Text>
-      ) : null}
     </Tarjeta>
   );
 }
@@ -112,17 +115,25 @@ export function TarjetaChat({ chat, esCliente, esEquipo, onAbrir }: PropsChat) {
 
 export function TarjetaComprobanteEntrega({ entrega }: { entrega: EntregaEnvio }) {
   const tema = useTema();
+  const [fallo, setFallo] = React.useState<string | null>(null);
   if (!entrega.conFoto) return null;
   return (
     <Tarjeta titulo="Comprobante de entrega">
-      {entrega.fotoUrl ? (
+      {fallo && fallo === entrega.fotoUrl && (
+        <TouchableOpacity accessibilityRole="button" onPress={() => setFallo(null)} style={tema.estilo(styles.boton)}>
+          <Text style={tema.estilo(styles.botonNeutroTexto)}>No se pudo cargar la foto. Reintentar</Text>
+        </TouchableOpacity>
+      )}
+      {entrega.fotoUrl && fallo !== entrega.fotoUrl && (
         <Image
           source={{ uri: entrega.fotoUrl }}
-          style={{ width: "100%", height: 240, borderRadius: 12 }}
-          resizeMode="cover"
+          style={{ width: "100%", height: 240, borderRadius: RADIOS.imagen }}
+          resizeMode="contain"
+          onError={() => setFallo(entrega.fotoUrl)}
           accessibilityLabel="Foto de comprobante de la entrega"
         />
-      ) : (
+      )}
+      {!entrega.fotoUrl && (
         <Text style={tema.estilo(styles.vacio)}>El chofer sacó la foto de comprobante al entregar.</Text>
       )}
       <Text style={tema.estilo([styles.vacio, { marginTop: 8 }])}>Entregado con el PIN del receptor.</Text>
@@ -132,9 +143,10 @@ export function TarjetaComprobanteEntrega({ entrega }: { entrega: EntregaEnvio }
 
 export function HistorialEnvio({ eventos }: { eventos: EventoEnvio[] }) {
   const tema = useTema();
-  if (eventos.length === 0) return null;
+
   return (
     <Tarjeta titulo="Historial">
+      {!eventos.length && <Text style={tema.estilo(styles.vacio)}>Todavía no hay eventos registrados.</Text>}
       {eventos.map((ev, i) => (
         <View key={ev.id} style={tema.estilo(styles.evento)}>
           <View style={tema.estilo(styles.eventoLinea)}>

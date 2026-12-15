@@ -1,9 +1,7 @@
 import { useTema } from "../hooks/useTema";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -12,7 +10,9 @@ import {
   View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
+import Dialogo from "./Dialogo";
+import Boton from "./Boton";
 import Icono from "./Icono";
 import { completarAsignacion } from "../services/asignacionesService";
 
@@ -27,6 +27,7 @@ export default function EntregaModal({ visible, asignacionCodigo, onCerrar, onEn
   const tema = useTema();
   const [pin, setPin] = useState("");
   const [foto, setFoto] = useState<{ uri: string; base64: string } | null>(null);
+  const pendiente = useRef(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bloqueado, setBloqueado] = useState(false);
@@ -61,94 +62,79 @@ export default function EntregaModal({ visible, asignacionCodigo, onCerrar, onEn
     }
   };
 
+  const listo = !!asignacionCodigo && pin.length === 4 && !!foto && !enviando && !bloqueado;
   const confirmar = async () => {
-    if (!asignacionCodigo || pin.length !== 4 || !foto) return;
+    if (!listo || pendiente.current || !asignacionCodigo || !foto) return;
+    pendiente.current = true;
     setEnviando(true);
     setError(null);
-    const r = await completarAsignacion(asignacionCodigo, { pin, foto: foto.base64 });
-    setEnviando(false);
-    if (r.exito) {
-      onEntregado();
+    try {
+      const r = await completarAsignacion(asignacionCodigo, { pin, foto: foto.base64 });
+      if (!r.exito) {
+        setError(r.error);
+        if (r.codigo === "pin_bloqueado") setBloqueado(true);
+        if (r.codigo === "pin_incorrecto") setPin("");
+        return;
+      }
+    } catch {
+      setError("No pudimos confirmar la entrega. Revisá el estado del envío antes de reintentar.");
       return;
+    } finally {
+      pendiente.current = false;
+      setEnviando(false);
     }
-    setError(r.error);
-    if (r.codigo === "pin_bloqueado") setBloqueado(true);
-    if (r.codigo === "pin_incorrecto") setPin("");
+    onEntregado();
   };
 
-  const listo = pin.length === 4 && !!foto && !enviando && !bloqueado;
-
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar}>
-      <View style={tema.estilo(s.fondo)}>
-        <View style={tema.estilo(s.caja)}>
-          <Text style={tema.estilo(s.titulo)}>Cerrar la entrega</Text>
-          <Text style={tema.estilo(s.texto)}>
-            Pedile a quien recibe el PIN de 4 dígitos y sacale una foto al paquete entregado.
-          </Text>
+    <Dialogo titulo="Cerrar la entrega" visible={visible} ocupado={enviando} alCerrar={onCerrar}>
+      <Text accessibilityRole="header" style={tema.estilo(s.titulo)}>Cerrar la entrega</Text>
+      <Text style={tema.estilo(s.texto)}>
+        Pedile a quien recibe el PIN de 4 dígitos y sacale una foto al paquete entregado.
+      </Text>
 
-          <Text style={tema.estilo(s.etiqueta)}>PIN del receptor</Text>
-          <TextInput
-            value={pin}
-            onChangeText={(t) => setPin(t.replace(/\D/g, "").slice(0, 4))}
-            keyboardType="number-pad"
-            maxLength={4}
-            editable={!bloqueado && !enviando}
-            placeholder="••••"
-            placeholderTextColor={tema.color("#7C847F")}
-            accessibilityLabel="PIN de entrega de 4 dígitos"
-            style={tema.estilo(s.pin)}
-          />
+      <Text style={tema.estilo(s.etiqueta)}>PIN del receptor</Text>
+      <TextInput
+        value={pin}
+        onChangeText={(t) => setPin(t.replace(/\D/g, "").slice(0, 4))}
+        keyboardType="number-pad"
+        maxLength={4}
+        editable={!bloqueado && !enviando}
+        placeholder="••••"
+        placeholderTextColor={tema.claro ? tema.colores.secundario : "#DFE6E1"}
+        accessibilityLabel="PIN de entrega de 4 dígitos"
+        style={[s.pin, { backgroundColor: tema.colores.campo, color: tema.colores.texto }]}
+      />
 
-          <Text style={tema.estilo(s.etiqueta)}>Foto de comprobante</Text>
-          {foto ? (
-            <View style={tema.estilo(s.previa)}>
-              <Image source={{ uri: foto.uri }} style={s.imagen} resizeMode="cover" accessibilityLabel="Foto de comprobante" />
-              <Pressable onPress={() => void sacarFoto()} accessibilityRole="button" style={tema.estilo(s.linkBoton)}>
-                <Text style={tema.estilo(s.link)}>Sacar otra</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={tema.estilo({ gap: 8 })}>
-              <Pressable onPress={() => void sacarFoto()} accessibilityRole="button" accessibilityLabel="Sacar foto" style={tema.estilo(s.botonFoto)}>
-                <Icono nombre="camara" size={22} color={tema.color(D.amarillo)} />
-                <Text style={tema.estilo(s.botonFotoTexto)}>Sacar foto</Text>
-              </Pressable>
-              <Pressable onPress={() => void sacarFoto(true)} accessibilityRole="button" style={tema.estilo(s.linkBoton)}>
-                <Text style={tema.estilo(s.link)}>Elegir de la galería</Text>
-              </Pressable>
-            </View>
-          )}
-
-          {error && <Text style={tema.estilo(s.error)} accessibilityLiveRegion="polite">{error}</Text>}
-
-          <View style={tema.estilo(s.acciones)}>
-            <Pressable onPress={onCerrar} disabled={enviando} accessibilityRole="button" style={tema.estilo(s.cancelar)}>
-              <Text style={tema.estilo(s.cancelarTexto)}>Volver</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void confirmar()}
-              disabled={!listo}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !listo }}
-              style={tema.estilo([s.confirmar, !listo && { opacity: 0.45 }])}
-            >
-              {enviando ? (
-                <ActivityIndicator color={tema.color("#1D2321")} />
-              ) : (
-                <Text style={tema.estilo(s.confirmarTexto)}>Confirmar entrega</Text>
-              )}
-            </Pressable>
-          </View>
+      <Text style={tema.estilo(s.etiqueta)}>Foto de comprobante</Text>
+      {foto ? (
+        <View style={tema.estilo(s.previa)}>
+          <Image source={{ uri: foto.uri }} style={s.imagen} resizeMode="cover" accessibilityLabel="Foto de comprobante" />
+          <Pressable disabled={enviando || bloqueado} onPress={() => void sacarFoto()} accessibilityRole="button" style={tema.estilo(s.linkBoton)}>
+            <Text style={tema.estilo(s.link)}>Sacar otra</Text>
+          </Pressable>
         </View>
-      </View>
-    </Modal>
+      ) : (
+        <View style={tema.estilo({ gap: 8 })}>
+          <Pressable disabled={enviando || bloqueado} onPress={() => void sacarFoto()} accessibilityRole="button" accessibilityLabel="Sacar foto" style={tema.estilo(s.botonFoto)}>
+            <Icono nombre="camara" size={22} color={tema.color(D.amarillo)} />
+            <Text style={tema.estilo(s.botonFotoTexto)}>Sacar foto</Text>
+          </Pressable>
+          <Pressable disabled={enviando || bloqueado} onPress={() => void sacarFoto(true)} accessibilityRole="button" style={tema.estilo(s.linkBoton)}>
+            <Text style={tema.estilo(s.link)}>Elegir de la galería</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {error && <Text accessibilityRole="alert" style={tema.estilo(s.error)} accessibilityLiveRegion="polite">{error}</Text>}
+
+      <Boton texto="Volver" secundario disabled={enviando} onPress={onCerrar} />
+      <Boton texto="Confirmar entrega" ocupado={enviando} disabled={!listo} onPress={confirmar} />
+    </Dialogo>
   );
 }
 
 const s = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "center", alignItems: "center", padding: 18 },
-  caja: { width: "100%", maxWidth: 440, backgroundColor: D.superficie, borderRadius: 18, borderWidth: 1, borderColor: D.borde, padding: 22, gap: 10 },
   titulo: { fontFamily: D.titulo, fontSize: 19, color: D.texto },
   texto: { fontFamily: D.cuerpo, fontSize: 14, lineHeight: 20, color: D.secundario },
   etiqueta: { fontFamily: D.medio, fontSize: 13, color: D.texto, marginTop: 6 },
@@ -157,9 +143,7 @@ const s = StyleSheet.create({
     fontSize: 30,
     letterSpacing: 14,
     textAlign: "center",
-    color: D.texto,
-    backgroundColor: D.campo,
-    borderRadius: 12,
+    borderRadius: RADIOS.input,
     paddingVertical: 10,
   },
   botonFoto: {
@@ -168,19 +152,14 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
     minHeight: 52,
-    borderRadius: 12,
+    borderRadius: RADIOS.boton,
     borderWidth: 1,
     borderColor: D.amarillo,
   },
   botonFotoTexto: { fontFamily: D.medio, fontSize: 15, color: D.amarillo },
   previa: { gap: 6, alignItems: "flex-start" },
-  imagen: { width: "100%", height: 180, borderRadius: 12 },
-  linkBoton: { minHeight: 40, justifyContent: "center" },
+  imagen: { width: "100%", height: 180, borderRadius: RADIOS.imagen },
+  linkBoton: { minHeight: 44, justifyContent: "center" },
   link: { fontFamily: D.medio, fontSize: 13, color: D.amarillo },
   error: { fontFamily: D.cuerpo, fontSize: 13, color: "#FF8A80", lineHeight: 18 },
-  acciones: { flexDirection: "row", gap: 12, marginTop: 8 },
-  cancelar: { flex: 1, minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: D.borde, alignItems: "center", justifyContent: "center" },
-  cancelarTexto: { fontFamily: D.medio, color: D.texto, fontSize: 15 },
-  confirmar: { flex: 1.4, minHeight: 50, borderRadius: 12, backgroundColor: D.amarillo, alignItems: "center", justifyContent: "center" },
-  confirmarTexto: { fontFamily: D.titulo, color: "#1D2321", fontSize: 15 },
 });

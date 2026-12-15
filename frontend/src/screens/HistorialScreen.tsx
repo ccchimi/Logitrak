@@ -1,3 +1,4 @@
+import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -125,7 +126,7 @@ export default function HistorialScreen({ navigation }: any) {
             accessibilityRole="button"
             accessibilityLabel="Volver"
           >
-            <Text style={tema.estilo(styles.backButtonText)}>←</Text>
+            <Icono nombre="back" color={tema.colores.texto} size={22} />
           </TouchableOpacity>
         ) : null}
 

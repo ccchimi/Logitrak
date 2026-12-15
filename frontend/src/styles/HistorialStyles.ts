@@ -1,4 +1,4 @@
-import { DISENO } from "../theme/diseno";
+import { DISENO, FORMA, RADIOS } from "../theme/diseno";
 import { Platform, StyleSheet } from "react-native";
 
 export const COLORS = {
@@ -30,10 +30,10 @@ const cardShadow = Platform.select({
   ios: {
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
   },
-  android: { elevation: 6 },
+  android: { elevation: 4 },
   default: {},
 });
 
@@ -66,7 +66,7 @@ export const styles = StyleSheet.create({
   backButton: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: RADIOS.boton,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
@@ -110,7 +110,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     paddingVertical: 14,
     paddingHorizontal: 14,
     ...cardShadow,
@@ -143,7 +143,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 20,
+    borderRadius: RADIOS.tarjeta,
     padding: 18,
     marginBottom: 14,
     ...cardShadow,
@@ -165,7 +165,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.cardDeep,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -184,7 +184,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.cardDeep,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     paddingVertical: 10,
     paddingHorizontal: 12,
     marginTop: 12,
@@ -194,7 +194,7 @@ export const styles = StyleSheet.create({
   rutaDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: COLORS.accent,
   },
 
@@ -215,7 +215,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.accentSoft,
     borderWidth: 1,
     borderColor: COLORS.borderAccent,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
     paddingHorizontal: 12,
     paddingVertical: 6,
     flexShrink: 1,
@@ -244,7 +244,7 @@ export const styles = StyleSheet.create({
   estadoDot: {
     width: 7,
     height: 7,
-    borderRadius: 4,
+    borderRadius: FORMA.punto,
     backgroundColor: COLORS.green,
   },
 
@@ -259,7 +259,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
-    borderRadius: 12,
+    borderRadius: RADIOS.input,
     paddingHorizontal: 14,
     paddingVertical: 11,
     color: COLORS.white,
@@ -271,7 +271,7 @@ export const styles = StyleSheet.create({
   cargarMas: {
     borderWidth: 1,
     borderColor: COLORS.borderAccent,
-    borderRadius: 999,
+    borderRadius: RADIOS.boton,
     paddingHorizontal: 22,
     paddingVertical: 11,
     minHeight: 44,

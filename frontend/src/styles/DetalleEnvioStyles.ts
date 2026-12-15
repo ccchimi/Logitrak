@@ -1,3 +1,4 @@
+import { FORMA, RADIOS } from "../theme/diseno";
 import { StyleSheet } from "react-native";
 import { COLORS, FONTS } from "./HomeStyles";
 
@@ -13,6 +14,7 @@ export const ESTADO_ENVIO_COLOR: Record<string, string> = {
 
 export const ESTADO_PAGO_COLOR: Record<string, string> = {
   pendiente: COLORS.amber,
+  pagado: COLORS.green,
   aprobado: COLORS.green,
   rechazado: COLORS.red,
   cancelado: COLORS.muted,
@@ -23,7 +25,7 @@ export const ESTADO_PAGO_COLOR: Record<string, string> = {
 export const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.bg },
   scroll: { padding: 20, paddingBottom: 40, alignItems: "center" },
-  contenido: { width: "100%", maxWidth: 860 },
+  contenido: { width: "100%", maxWidth: 1120 },
 
   header: {
     flexDirection: "row",
@@ -34,7 +36,7 @@ export const styles = StyleSheet.create({
   volver: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: RADIOS.boton,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
@@ -59,7 +61,7 @@ export const styles = StyleSheet.create({
 
   tarjeta: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 18,
@@ -84,9 +86,9 @@ export const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 7,
     paddingHorizontal: 12,
-    borderRadius: 999,
+    borderRadius: RADIOS.etiqueta,
   },
-  badgePunto: { width: 7, height: 7, borderRadius: 999 },
+  badgePunto: { width: 7, height: 7, borderRadius: FORMA.punto },
   badgeTexto: { fontSize: 12.5, fontFamily: FONTS.titleBold },
 
   fila: {
@@ -118,7 +120,7 @@ export const styles = StyleSheet.create({
 
   rutaCaja: {
     backgroundColor: COLORS.cardDeep,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
@@ -126,7 +128,7 @@ export const styles = StyleSheet.create({
   },
   rutaEtiqueta: {
     color: COLORS.muted,
-    fontSize: 11.5,
+    fontSize: 13,
     fontFamily: FONTS.textMedium,
     marginBottom: 3,
   },
@@ -139,7 +141,7 @@ export const styles = StyleSheet.create({
 
   pagoCaja: {
     backgroundColor: COLORS.cardDeep,
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
@@ -157,7 +159,7 @@ export const styles = StyleSheet.create({
   avisoReembolso: {
     marginTop: 10,
     padding: 10,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: "rgba(239, 68, 68, 0.10)",
     borderWidth: 1,
     borderColor: "rgba(239, 68, 68, 0.30)",
@@ -174,7 +176,7 @@ export const styles = StyleSheet.create({
   eventoPunto: {
     width: 10,
     height: 10,
-    borderRadius: 999,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: COLORS.accent,
     marginTop: 4,
   },
@@ -198,8 +200,8 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
   eventoFecha: {
-    color: "rgba(255,255,255,0.38)",
-    fontSize: 11.5,
+    color: "rgba(255,255,255,0.72)",
+    fontSize: 13,
     fontFamily: FONTS.text,
     marginTop: 3,
   },
@@ -216,8 +218,9 @@ export const styles = StyleSheet.create({
   boton: {
     flexGrow: 1,
     minWidth: 150,
+    paddingHorizontal: 10,
     paddingVertical: 13,
-    borderRadius: 13,
+    borderRadius: RADIOS.boton,
     alignItems: "center",
     borderWidth: 1,
   },
@@ -253,7 +256,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.cardDeep,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
-    borderRadius: 10,
+    borderRadius: RADIOS.input,
     paddingHorizontal: 12,
     paddingVertical: 10,
     color: COLORS.white,
