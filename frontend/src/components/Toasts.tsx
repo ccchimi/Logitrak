@@ -95,7 +95,7 @@ function ToastCard({
 }) {
   const tema = useTema();
   const reducido = useMovimientoReducido();
-  const anim = useRef(new Animated.Value(0)).current;
+  const [anim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (reducido) {
@@ -113,6 +113,12 @@ function ToastCard({
   }, [anim, reducido]);
 
   const acento = ACENTOS[toast.tipo];
+  const colorIcono = {
+    error: tema.colores.error,
+    exito: tema.colores.exito,
+    info: tema.colores.acento,
+    alerta: tema.colores.acento,
+  }[toast.tipo];
 
   return (
     <Animated.View
@@ -138,7 +144,7 @@ function ToastCard({
           { backgroundColor: `${acento}22`, borderColor: `${acento}55` },
         ])}
       >
-        <Text style={[estilos.iconoTexto, { color: toast.tipo === "error" ? tema.colores.error : toast.tipo === "exito" ? tema.colores.exito : tema.colores.acento }]}>
+        <Text style={[estilos.iconoTexto, { color: colorIcono }]}>
           {ICONOS[toast.tipo]}
         </Text>
       </View>

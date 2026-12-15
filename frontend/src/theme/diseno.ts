@@ -17,7 +17,6 @@ export const DISENO = {
   campo: "#494949",
 };
 
-// Radios decorativos compartidos por web, Android e iOS.
 const esquina = 0;
 export const RADIOS = {
   tarjeta: esquina,
@@ -33,10 +32,9 @@ export const RADIOS = {
   progreso: esquina,
 } as const;
 
-// Formas funcionales independientes de las esquinas decorativas.
 export const FORMA = {
-  punto: 999, // Disponibilidad, estado de pedidos y seguimiento en vivo.
-  selector: 999, // Selección única y piezas móviles del interruptor.
-  guiaFacial: 999, // Óvalo de encuadre de la cámara.
-  marcadorGPS: 18, // Posición del vehículo en el mapa nativo.
+  punto: 999,
+  selector: 999,
+  guiaFacial: 999,
+  marcadorGPS: 18,
 } as const;

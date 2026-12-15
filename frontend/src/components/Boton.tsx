@@ -24,6 +24,10 @@ export default function Boton({
   const [hover, setHover] = useState(false);
   const [foco, setFoco] = useState(false);
   const habilitado = !disabled && !ocupado;
+  const fondoPeligro = hover && habilitado ? "#921B28" : "#B42332";
+  const focoPrimario = peligro ? D.texto : D.fondo;
+  const colorCarga = secundario ? D.amarillo : D.fondo;
+  const colorIcono = secundario ? "#FFF" : D.fondo;
   return (
     <Pressable
       accessibilityRole="button"
@@ -50,27 +54,21 @@ export default function Boton({
           backgroundColor: secundario ? tema.colores.campo : "#FFE744",
         },
         peligro && {
-          backgroundColor: pressed ? "#7F1D1D" : hover && habilitado ? "#921B28" : "#B42332",
+          backgroundColor: pressed ? "#7F1D1D" : fondoPeligro,
           borderColor: "#B42332",
         },
-        habilitado && foco && { borderColor: secundario ? tema.colores.acento : peligro ? D.texto : D.fondo },
+        habilitado && foco && { borderColor: secundario ? tema.colores.acento : focoPrimario },
         pressed && !peligro && { opacity: 0.8 },
       ]}
     >
       {ocupado ? (
-        <ActivityIndicator
-          color={
-            peligro ? "white" : tema.color(secundario ? D.amarillo : D.fondo)
-          }
-        />
+        <ActivityIndicator color={peligro ? "white" : tema.color(colorCarga)} />
       ) : (
         icono && (
           <Icono
             nombre={icono}
             size={20}
-            color={
-              peligro ? "white" : tema.color(secundario ? "#FFF" : D.fondo)
-            }
+            color={peligro ? "white" : tema.color(colorIcono)}
           />
         )
       )}

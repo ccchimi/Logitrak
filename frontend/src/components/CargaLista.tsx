@@ -1,12 +1,12 @@
 import { useTema } from "../hooks/useTema";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { DISENO as D, RADIOS } from "../theme/diseno";
 export default function CargaLista({ etiqueta = "Cargando envíos" }: { etiqueta?: string }) {
   const tema = useTema();
   const reducido = useMovimientoReducido();
-  const opacidad = useRef(new Animated.Value(1)).current;
+  const [opacidad] = useState(() => new Animated.Value(1));
   const relleno = { backgroundColor: tema.claro ? tema.colores.borde : D.campo };
   useEffect(() => {
     opacidad.setValue(1);

@@ -94,7 +94,6 @@ const CampoFormulario = forwardRef<RefTextInput, Props>(function CampoFormulario
 });
 export default CampoFormulario;
 const s = StyleSheet.create({
-  // En web, flex: 0 implica una base de 0%. Los campos apilados necesitan su altura natural.
   group: { minWidth: 0, gap: 8, flexShrink: 0 },
   columna: { flex: 1 },
   label: { color: "#E9EFEB", fontFamily: D.medio, fontSize: 14 },

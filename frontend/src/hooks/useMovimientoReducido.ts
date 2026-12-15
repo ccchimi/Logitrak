@@ -25,7 +25,6 @@ function conectar() {
     return () => consulta.removeListener(leer);
   }
 
-  // Una lectura inicial tardía no debe pisar un cambio del sistema.
   let vigente = true;
   const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", (valor) => {
     vigente = false;
@@ -33,7 +32,7 @@ function conectar() {
   });
   void AccessibilityInfo.isReduceMotionEnabled().then((valor) => {
     if (vigente) actualizar(valor);
-  }).catch(() => { /* Ante la duda conservamos el movimiento reducido. */ });
+  }).catch(() => { });
   return () => {
     vigente = false;
     sub.remove();
