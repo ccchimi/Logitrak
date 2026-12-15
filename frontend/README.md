@@ -97,7 +97,7 @@ La predicción logística del [roadmap](../docs/MODULO-IA-PREDICTIVA.md) es una 
 | `TrabajaConNosotros` | Formulario de postulación por pasos, vehículo, DNI y selfie. En la Web App ofrece "Seguir con el teléfono": `TraspasoTelefono` muestra un QR y recibe el escaneo hecho en el teléfono. |
 | `EscaneoEnTelefono` | Lo que abre el teléfono desde ese QR (`?escanear=<código>`, sin iniciar sesión): el mismo escáner de identidad, y el resultado vuelve a la computadora. `App.tsx` la muestra en lugar de la app cuando la dirección trae el código. |
 | `Chofer` | Ofertas que su vehículo puede llevar (un viaje a la vez), asignación, avances, chat con el cliente, cierre de viaje y la tarjeta "Tu calificación" con su promedio y los últimos comentarios. |
-| `Estadisticas` | Actividad del chofer en los últimos 7, 30 o 365 días: ofertas recibidas, entregas completadas y su porcentaje, ganancias y un gráfico de entregas de la última semana. Se calcula en la app con el historial de asignaciones. |
+| `Estadisticas` | Rendimiento de los últimos 7, 30 o 365 días. El gráfico agrupa entregas por día, bloques de cinco días o mes calendario. La valoración es histórica. |
 | `TodosPedidos` | Todos los pedidos con filtros (estado, cliente, chofer, fechas, "requiere atención"), búsqueda, orden y páginas numeradas, resueltos en el servidor. |
 | `UsuariosAdmin` | Usuarios con filtros, paginación, edición de datos y cambio de roles según permisos. |
 | `Soporte` | Asistente, tickets, conversación y atención del equipo. |
@@ -129,6 +129,23 @@ Con el permiso `usuarios.editar` (solo admin), cada fila de Usuarios abre `compo
 - Desde que el envío está pago, la tarjeta de pagos del detalle tiene "Descargar comprobante (PDF)" (para el cliente y el personal). `obtenerComprobante` lo recibe en base64 y `guardarPdf` (`services/descargas.ts`) lo descarga en la web, lo guarda en la carpeta que se elija en Android o abre la hoja de compartir en iOS.
 - Soporte combina Realtime con consultas periódicas. La bandeja de notificaciones y el push son mecanismos distintos.
 - La Web App dispone de la bandeja de notificaciones, pero `pushService.ts` omite el registro push en web. La configuración de notificaciones nativas está en la guía mobile.
+
+## Estadísticas del chofer
+
+La pantalla usa días locales e incluye hoy hasta la última actualización. En el año móvil, el primer y el último mes pueden ser parciales. El gráfico muestra el intervalo exacto al seleccionar una barra.
+
+- Los viajes realizados son las entregas completadas por fecha de cierre (`respondidaEn`). Las ganancias suman sus importes `pagoChofer` en ARS. Los importes faltantes se indican aparte.
+- Las asignaciones se agrupan por fecha de creación (`generadaEn`) y estado actual. El cumplimiento es el porcentaje de esas asignaciones que se completaron. Un viaje creado antes del período y finalizado dentro de él suma a las ganancias y entregas, pero queda fuera de este porcentaje.
+- `GET /api/asignaciones` devuelve hasta 100 registros ordenados por creación descendente. Al recibir 100 se advierte sobre cobertura parcial en cualquier período. Una asignación antigua pudo cerrarse recientemente. La valoración de `GET /api/asignaciones/reputacion` abarca todo el historial.
+
+### Agregación pendiente en el servidor
+
+Propuesta para el equipo de backend, sin cambios en las consultas actuales del cliente. Incorporar una operación de resumen autenticada para el chofer de la sesión. Recibir inicio inclusivo, fin exclusivo, zona horaria y agrupación por día, bloques de cinco días desde el inicio o mes calendario. Devolver rango efectivo, hora de corte y cobertura.
+
+1. Agregar todas las asignaciones antes de cualquier límite. Filtrar por creación para devolver el total y los conteos por estado. Sin asignaciones, devolver cumplimiento nulo.
+2. Consultar por separado las completadas por fecha de cierre, sin restringir su creación. Devolver cantidad de viajes, suma de pagos e importes faltantes por intervalo y en total. Distinguir intervalos sin cobertura de intervalos con cero entregas.
+3. Para contar todas las ofertas recibidas, registrar cada oferta presentada al chofer con identificador único, fecha de presentación, estado y fecha de resolución. Tomar un envío crea una asignación aceptada y no permite reconstruir todas las ofertas anteriores.
+4. Para filtrar la valoración, devolver cantidad y promedio de calificaciones creadas en el rango, con promedio nulo si no hay calificaciones.
 
 ## Mi Perfil, sesión y preferencias
 
@@ -220,7 +237,7 @@ Los perfiles de EAS y la instalación Android/iOS se explican únicamente en la 
 - Los vencimientos de pedidos impagos, ofertas y compensaciones dependen de trabajos del servidor, no de mantener abierta esta aplicación.
 - El email nuevo de Mi Perfil no se confirma con un código, porque no hay proveedor de correo.
 - Los métodos de pago y de cobro no se guardan (pendiente #22).
-- Las estadísticas del chofer se calculan en la app con su historial; con muchos viajes convendría que las calcule el servidor, como el panel del equipo.
+- El historial del chofer tiene un límite de 100 asignaciones. Ver [cálculos y agregación pendiente](#estadísticas-del-chofer).
 - La cobertura de pantallas es baja (34 % de toda la app): las pruebas renderizadas cubren el ingreso, la cotización con Boxy, el pago, la entrega, la postulación con el teléfono y la descarga de datos, no todas las pantallas.
 
 Ver [pendientes](../docs/pendientes-logitrak.md), [plan de pruebas](../docs/qa/plan-de-pruebas-cotizador.md), [mantenimiento](../docs/qa/plan-de-mantenimiento.md) y [roadmap](../docs/ROADMAP.md). Los prototipos (5 y 6), los casos de uso (4) y el diseño de la app (12 y 13) están en [análisis y diseño](../docs/seminario/README.md).
