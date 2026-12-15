@@ -14,7 +14,7 @@ type PropsCampo = React.ComponentProps<typeof TextInput> & {
 function CampoClave({ etiqueta, alto, ...resto }: PropsCampo) {
   const tema = useTema();
   return (
-    <View style={tema.estilo([styles.inputContainer, { height: alto }])}>
+    <View style={tema.estilo([styles.inputContainer, { minHeight: alto }])}>
       <TextInput
         style={tema.estilo(styles.input)}
         accessibilityLabel={etiqueta}

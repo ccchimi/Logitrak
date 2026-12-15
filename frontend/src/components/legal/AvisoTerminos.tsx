@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Modal, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import Dialogo from "../Dialogo";
+import { Text } from "react-native";
 import Boton from "../Boton";
 import CasillaAceptacion from "./CasillaAceptacion";
 import { useTema } from "../../hooks/useTema";
@@ -34,6 +35,7 @@ export default function AvisoTerminos({
   const tema = useTema();
   const [usuario, setUsuario] = useState<UsuarioSesion | null>(() => obtenerUsuarioSesion());
   const [acepta, setAcepta] = useState(false);
+  const pendiente = useRef(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,54 +44,38 @@ export default function AvisoTerminos({
   if (!faltaAceptar(usuario)) return null;
 
   const aceptar = async () => {
-    if (!acepta || guardando) return;
+    if (!acepta || pendiente.current) return;
+    pendiente.current = true;
     setGuardando(true);
     setError("");
-    const r = await aceptarTerminosVigentes(VERSION_LEGAL);
-    setGuardando(false);
-    if (!r.exito) setError(r.error);
+    try {
+      const r = await aceptarTerminosVigentes(VERSION_LEGAL);
+      if (!r.exito) setError(r.error);
+    } catch {
+      setError("No pudimos guardar tu aceptación. Volvé a intentar.");
+    } finally {
+      pendiente.current = false;
+      setGuardando(false);
+    }
   };
 
+  const titulo = usuario?.terminosVersion ? "Actualizamos los términos" : "Términos y privacidad";
   return (
-    <Modal transparent animationType="fade" visible={!leyendo} onRequestClose={() => undefined}>
-      <View
-        style={tema.estilo({
-          flex: 1,
-          backgroundColor: "rgba(0,0,0,0.65)",
-          justifyContent: "center",
-          padding: 16,
-        })}
-      >
-        <View
-          accessibilityViewIsModal
-          style={tema.estilo({
-            width: "100%",
-            maxWidth: 480,
-            alignSelf: "center",
-            backgroundColor: D.superficie,
-            borderRadius: 18,
-            borderWidth: 1,
-            borderColor: D.borde,
-            padding: 20,
-            gap: 12,
-          })}
-        >
-          <Text accessibilityRole="header" style={tema.estilo({ color: D.texto, fontFamily: D.titulo, fontSize: 20 })}>
-            {usuario?.terminosVersion ? "Actualizamos los términos" : "Términos y privacidad"}
-          </Text>
-          <Text style={tema.estilo({ color: D.secundario, fontFamily: D.cuerpo, fontSize: 15, lineHeight: 22 })}>
-            Para seguir usando Logitrak, leé y aceptá los términos y condiciones y la política de privacidad.
-          </Text>
-          <CasillaAceptacion aceptado={acepta} alCambiar={setAcepta} alAbrir={alAbrir} />
-          {error ? (
-            <Text accessibilityRole="alert" style={tema.estilo({ color: "#FF9E9E", fontFamily: D.medio, fontSize: 14 })}>
-              {error}
-            </Text>
-          ) : null}
-          <Boton texto="Aceptar y seguir" disabled={!acepta} ocupado={guardando} onPress={() => void aceptar()} />
-          <Boton texto="Ahora no, cerrar sesión" secundario onPress={alCerrarSesion} />
-        </View>
-      </View>
-    </Modal>
+    <Dialogo visible={!leyendo} titulo={titulo} ancho={480} alCerrar={() => undefined}>
+      <Text accessibilityRole="header" style={tema.estilo({ color: D.texto, fontFamily: D.titulo, fontSize: 20 })}>
+        {titulo}
+      </Text>
+      <Text style={tema.estilo({ color: D.secundario, fontFamily: D.cuerpo, fontSize: 15, lineHeight: 22 })}>
+        Para seguir usando Logitrak, leé y aceptá los términos y condiciones y la política de privacidad.
+      </Text>
+      <CasillaAceptacion aceptado={acepta} alCambiar={setAcepta} alAbrir={alAbrir} />
+      {error ? (
+        <Text accessibilityRole="alert" style={tema.estilo({ color: "#FF9E9E", fontFamily: D.medio, fontSize: 14 })}>
+          {error}
+        </Text>
+      ) : null}
+      <Boton texto="Aceptar y seguir" disabled={!acepta} ocupado={guardando} onPress={() => void aceptar()} />
+      <Boton texto="Ahora no, cerrar sesión" secundario disabled={guardando} onPress={alCerrarSesion} />
+    </Dialogo>
   );
 }

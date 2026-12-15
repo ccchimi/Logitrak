@@ -1,7 +1,8 @@
+import { useEnvioUnico } from "../hooks/useEnvioUnico";
+import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
@@ -28,10 +29,16 @@ export default function RegistroScreen({ navigation }: any) {
   const { caja } = tamanosAuth(width >= 900 ? width * 0.56 : width);
 
   const [error, setError] = useState("");
+  const { cargando, ejecutar } = useEnvioUnico(setError);
   const [exito, setExito] = useState("");
-  const [cargando, setCargando] = useState(false);
   const [acepta, setAcepta] = useState(false);
   const [faltaAceptar, setFaltaAceptar] = useState(false);
+
+  useEffect(() => {
+    if (!exito) return;
+    const timer = setTimeout(() => navigation.navigate("Login"), 1400);
+    return () => clearTimeout(timer);
+  }, [exito, navigation]);
 
   const manejarRegistro = async () => {
     if (cargando || exito) return;
@@ -40,17 +47,15 @@ export default function RegistroScreen({ navigation }: any) {
       setError("Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.");
       return;
     }
-    setCargando(true);
-
-    const resultado = await registrarUsuario({
+    const resultado = await ejecutar(() => registrarUsuario({
       nombreCompleto: nombreRef.current,
       usuario: usuarioRef.current,
       contrasena: contrasenaRef.current,
       confirmacion: confirmacionRef.current,
       aceptaTerminos: true,
       versionTerminos: VERSION_LEGAL,
-    });
-    setCargando(false);
+    }));
+    if (!resultado) return;
 
     if (!resultado.exito) {
       setExito("");
@@ -60,8 +65,6 @@ export default function RegistroScreen({ navigation }: any) {
 
     setError("");
     setExito(resultado.mensaje);
-
-    setTimeout(() => navigation.navigate("Login"), 1400);
   };
 
   const campoTexto = (
@@ -73,7 +76,7 @@ export default function RegistroScreen({ navigation }: any) {
   ) => (
     <View style={tema.estilo(styles.formGroup)}>
       <Text style={tema.estilo(styles.label)}>{label}</Text>
-      <View style={tema.estilo([styles.inputContainer, { height: 54 }])}>
+      <View style={tema.estilo([styles.inputContainer, { minHeight: 54 }])}>
         <TextInput
           style={tema.estilo([styles.input, { fontSize: 16, letterSpacing: 0.5 }])}
           accessibilityLabel={label}
@@ -97,10 +100,7 @@ export default function RegistroScreen({ navigation }: any) {
 
   return (
     <AuthFrame variante="registro">
-      <KeyboardAvoidingView
-        style={tema.estilo(styles.keyboardAvoiding)}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View style={styles.keyboardAvoiding}>
         <ScrollView
           contentContainerStyle={styles.authScroll}
           keyboardShouldPersistTaps="handled"
@@ -117,10 +117,10 @@ export default function RegistroScreen({ navigation }: any) {
             <View
               style={tema.estilo([
                 styles.loginBox,
-                { width: caja, paddingTop: width >= 900 ? 90 : 22 },
+                { width: "100%", maxWidth: caja, paddingTop: width >= 900 ? 90 : 62 },
               ])}
             >
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={tema.estilo([
                   styles.closeButton,
                   width >= 900 && { left: 14, right: "auto" },
@@ -129,7 +129,7 @@ export default function RegistroScreen({ navigation }: any) {
                 accessibilityLabel="Volver al login"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Text style={tema.estilo(styles.closeButtonText)}>✕</Text>
+                <Icono nombre="close" color={tema.colores.texto} size={22} />
               </TouchableOpacity>
 
               <Text
@@ -143,7 +143,7 @@ export default function RegistroScreen({ navigation }: any) {
 
               <Text style={tema.estilo(styles.subtitulo)}>Crea tu nueva cuenta</Text>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={tema.estilo({ marginBottom: 24, alignItems: "center" })}
                 onPress={() => navigation.navigate("Login")}
               >
@@ -204,7 +204,7 @@ export default function RegistroScreen({ navigation }: any) {
                 alAbrir={(documento) => navigation.navigate("Legal", { documento })}
               />
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 activeOpacity={0.85}
                 style={tema.estilo([
                   styles.buttonShadow,
@@ -228,7 +228,7 @@ export default function RegistroScreen({ navigation }: any) {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </AuthFrame>
   );
 }

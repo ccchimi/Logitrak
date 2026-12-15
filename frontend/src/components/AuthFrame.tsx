@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 
 const vehiculos = require("../../assets/illustrations/vehiculos-acceso.png");
 
@@ -74,10 +74,11 @@ export default function AuthFrame({
     >
       <View
         pointerEvents="none"
+        aria-hidden
         style={[
           desktop ? s.visual : s.mobileVisual,
           desktop && pago && s.visualMetodos,
-          !desktop && acceso && { height: Math.min(234, height * 0.28) },
+          !desktop && { height: Math.min(234, height * (height < 500 ? 0.18 : 0.28)) },
         ]}
       >
         {acceso ? (
@@ -107,10 +108,8 @@ export default function AuthFrame({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={tema.estilo([
           s.form,
-          desktop ? { width: "57%" } : s.mobileForm,
+          desktop && { width: "57%" },
           acceso && !desktop && { overflow: "hidden" },
-          registro &&
-            desktop && { borderTopLeftRadius: 0, borderTopRightRadius: 80 },
         ])}
       >
         {desktop && !pago && (
@@ -169,13 +168,8 @@ const s = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     backgroundColor: D.superficie,
-    borderTopLeftRadius: 80,
+    borderRadius: RADIOS.contenedor,
   },
   mobileVisual: { height: 234, overflow: "hidden" },
-  mobileArt: { width: "100%", height: 234, top: 0, left: 0 },
-  mobileForm: {
-    marginTop: -2,
-    borderTopLeftRadius: 70,
-    borderTopRightRadius: 70,
-  },
+  mobileArt: { width: "100%", height: "100%", top: 0, left: 0 },
 });

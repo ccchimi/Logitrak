@@ -4,7 +4,7 @@ import PaginaLegal, { Parrafo } from "../components/legal/PaginaLegal";
 import CampoFormulario from "../components/CampoFormulario";
 import Boton from "../components/Boton";
 import { useTema } from "../hooks/useTema";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, RADIOS } from "../theme/diseno";
 import { codigoEnvioValido, contactoValido, normalizarCodigoEnvio } from "../helpers/paginasPublicas";
 import { enviarArrepentimiento } from "../services/legalService";
 
@@ -60,7 +60,7 @@ export function Arrepentimiento({ alVolver }: { alVolver: () => void }) {
           accessibilityLiveRegion="polite"
           style={tema.estilo({
             backgroundColor: D.profundo,
-            borderRadius: 14,
+            borderRadius: RADIOS.tarjeta,
             borderWidth: 1,
             borderColor: D.amarillo,
             padding: 18,
@@ -91,6 +91,7 @@ export function Arrepentimiento({ alVolver }: { alVolver: () => void }) {
     >
       <View style={{ gap: 16 }}>
         <CampoFormulario
+          apilado
           label="Nombre y apellido"
           obligatorio
           value={nombre}
@@ -100,6 +101,7 @@ export function Arrepentimiento({ alVolver }: { alVolver: () => void }) {
           placeholder="Ej: Laura Méndez"
         />
         <CampoFormulario
+          apilado
           label="Email o teléfono"
           obligatorio
           value={contacto}
@@ -111,6 +113,7 @@ export function Arrepentimiento({ alVolver }: { alVolver: () => void }) {
           placeholder="Ej: laura@mail.com o 11 5555-0000"
         />
         <CampoFormulario
+          apilado
           label="Código del envío"
           value={codigoEnvio}
           onChangeText={setCodigoEnvio}
@@ -120,6 +123,7 @@ export function Arrepentimiento({ alVolver }: { alVolver: () => void }) {
           placeholder="TRK-2026-000123"
         />
         <CampoFormulario
+          apilado
           label="Comentario"
           value={detalle}
           onChangeText={setDetalle}

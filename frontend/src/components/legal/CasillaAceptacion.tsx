@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
-import { DISENO as D } from "../../theme/diseno";
+import { DISENO as D, RADIOS } from "../../theme/diseno";
 import type { ClaveDocumento } from "../../constants/legal";
 
 /** Casilla para aceptar los términos y la política de privacidad al registrarse. */
@@ -39,7 +39,7 @@ export default function CasillaAceptacion({
           {
             width: 26,
             height: 26,
-            borderRadius: 6,
+            borderRadius: RADIOS.contenedor,
             borderWidth: 2,
             borderColor: error ? "#FF9E9E" : D.amarillo,
             alignItems: "center",

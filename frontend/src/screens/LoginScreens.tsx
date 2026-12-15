@@ -1,3 +1,5 @@
+import { useEnvioUnico } from "../hooks/useEnvioUnico";
+import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
 import React, { useRef, useState } from "react";
 import {
@@ -35,7 +37,7 @@ export default function LoginScreens({ navigation }: any) {
   const { caja } = tamanosAuth(width >= 900 ? width * 0.56 : width);
 
   const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(false);
+  const { cargando, ejecutar } = useEnvioUnico(setError);
   // Segundo paso, si la cuenta tiene verificación en dos pasos.
   const [desafio, setDesafio] = useState<{ token: string; nombre: string } | null>(null);
   const [codigo, setCodigo] = useState("");
@@ -72,9 +74,8 @@ export default function LoginScreens({ navigation }: any) {
 
   const manejarIngreso = async () => {
     if (cargando) return;
-    setCargando(true);
-    const resultado = await iniciarSesion(usuarioRef.current, contrasenaRef.current);
-    setCargando(false);
+    const resultado = await ejecutar(() => iniciarSesion(usuarioRef.current, contrasenaRef.current));
+    if (!resultado) return;
     if (!resultado.exito) {
       setError(resultado.error);
       return;
@@ -99,9 +100,8 @@ export default function LoginScreens({ navigation }: any) {
       setError("Ingresá los 6 dígitos de tu app o un código de respaldo.");
       return;
     }
-    setCargando(true);
-    const r = await completarSegundoFactor(desafio.token, normalizarCodigo(codigo));
-    setCargando(false);
+    const r = await ejecutar(() => completarSegundoFactor(desafio.token, normalizarCodigo(codigo)));
+    if (!r) return;
     if (!r.exito) {
       setError(r.error);
       if (r.codigo === "desafio_vencido") {
@@ -115,9 +115,8 @@ export default function LoginScreens({ navigation }: any) {
 
   const guardarContrasenaNueva = async (nueva: string, confirmacion: string) => {
     if (cargando || !cambio) return;
-    setCargando(true);
-    const r = await completarCambioDeContrasena(cambio.token, nueva, confirmacion);
-    setCargando(false);
+    const r = await ejecutar(() => completarCambioDeContrasena(cambio.token, nueva, confirmacion));
+    if (!r) return;
     if (!r.exito) {
       setError(r.error);
       if (r.codigo === "desafio_vencido") setCambio(null);
@@ -139,17 +138,17 @@ export default function LoginScreens({ navigation }: any) {
         <View
           style={tema.estilo([
             styles.loginBox,
-            { width: caja, paddingTop: width >= 900 ? 110 : 22 },
+            { width: "100%", maxWidth: caja, paddingTop: width >= 900 ? 96 : puedeVolver ? 64 : 24 },
           ])}
         >
           {puedeVolver && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={tema.estilo(styles.closeButton)}
               onPress={volverAlInicio}
               accessibilityLabel="Volver al inicio"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={tema.estilo(styles.closeButtonText)}>✕</Text>
+              <Icono nombre="close" color={tema.colores.texto} size={22} />
             </TouchableOpacity>
           )}
 
@@ -165,7 +164,7 @@ export default function LoginScreens({ navigation }: any) {
           <Text
             style={tema.estilo([
               styles.subtitulo,
-              width >= 900 && { fontSize: 50, lineHeight: 60 },
+              width >= 900 && { fontSize: 40, lineHeight: 48 },
             ])}
           >
             Iniciar sesión
@@ -176,16 +175,17 @@ export default function LoginScreens({ navigation }: any) {
               styles.hintText,
               {
                 color: "#FFFFFF",
-                marginBottom: width >= 900 ? 76 : 64,
-                width: width >= 900 ? 300 : 180,
+                marginBottom: width >= 900 ? 40 : 28,
+                maxWidth: "100%",
                 alignSelf: "center",
-                fontSize: width >= 900 ? 24 : 14,
-                lineHeight: width >= 900 ? 32 : 18,
+                fontSize: width >= 900 ? 18 : 14,
+                lineHeight: width >= 900 ? 28 : 20,
               },
             ])}
           >
-            No tenés cuenta todavía?{" "}
+            ¿No tenés cuenta todavía?{" "}
             <Text
+              accessibilityRole="link"
               style={tema.estilo({ textDecorationLine: "underline" })}
               onPress={() => navigation.navigate("Registro")}
             >
@@ -198,7 +198,7 @@ export default function LoginScreens({ navigation }: any) {
             </Text>
           ) : null}
 
-          {cambio ? (
+          {cambio && (
             <CambioContrasenaTemporal
               nombre={cambio.nombre}
               ocupado={cargando}
@@ -208,21 +208,22 @@ export default function LoginScreens({ navigation }: any) {
                 setError("");
               }}
             />
-          ) : desafio ? (
+          )}
+          {!cambio && desafio && (
             <View style={tema.estilo({ gap: 18 })}>
               <Text accessibilityRole="header" style={tema.estilo([styles.hintText, { color: "#FFFFFF", fontSize: 18 }])}>
                 Verificación en dos pasos
               </Text>
-              <Text style={tema.estilo([styles.hintText, { color: "#B9C4BD" }])}>
+              <Text style={tema.estilo([styles.hintText, { color: "#C4C4C4" }])}>
                 {desafio.nombre}, abrí tu app autenticadora (Google Authenticator, Authy…) y escribí el código de 6
                 dígitos de Logitrak. Si no tenés el teléfono, usá un código de respaldo.
               </Text>
-              <View style={tema.estilo([styles.inputContainer, { height: width >= 900 ? 86 : 58 }])}>
+              <View style={tema.estilo([styles.inputContainer, { minHeight: width >= 900 ? 64 : 56 }])}>
                 <TextInput
                   style={tema.estilo([styles.input, { fontSize: 22, letterSpacing: 6, textAlign: "center" }])}
                   accessibilityLabel="Código de verificación"
                   placeholder="000000"
-                  placeholderTextColor={tema.color("#6E7A73")}
+                  placeholderTextColor={tema.color("#C4C4C4")}
                   value={codigo}
                   onChangeText={setCodigo}
                   autoCapitalize="none"
@@ -247,7 +248,7 @@ export default function LoginScreens({ navigation }: any) {
                   colors={tema.degradado([COLORS.accent, COLORS.accent])}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  style={tema.estilo([styles.loginButton, { minHeight: width >= 900 ? 86 : 58 }])}
+                  style={tema.estilo([styles.loginButton, { minHeight: width >= 900 ? 64 : 56 }])}
                 >
                   <Text style={tema.estilo([styles.loginButtonText, { color: COLORS.black, fontFamily: "Poppins_500Medium" }])}>
                     {cargando ? "Verificando…" : "Verificar e ingresar"}
@@ -266,13 +267,14 @@ export default function LoginScreens({ navigation }: any) {
                 <Text style={tema.estilo(styles.linkOlvido)}>Volver a ingresar la contraseña</Text>
               </TouchableOpacity>
             </View>
-          ) : (
+          )}
+          {!cambio && !desafio && (
           <>
           <View style={tema.estilo(styles.formGroup)}>
             <View
               style={tema.estilo([
                 styles.inputContainer,
-                { height: width >= 900 ? 86 : 58 },
+                { minHeight: width >= 900 ? 64 : 56 },
               ])}
             >
               <TextInput
@@ -282,7 +284,7 @@ export default function LoginScreens({ navigation }: any) {
                 ])}
                 accessibilityLabel="Email o usuario"
                 placeholder="EMAIL / USUARIO"
-                placeholderTextColor={tema.color("#B9C4BD")}
+                placeholderTextColor={tema.color("#C4C4C4")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="off"
@@ -303,7 +305,7 @@ export default function LoginScreens({ navigation }: any) {
             <View
               style={tema.estilo([
                 styles.inputContainer,
-                { height: width >= 900 ? 86 : 58 },
+                { minHeight: width >= 900 ? 64 : 56 },
               ])}
             >
               <TextInput
@@ -314,7 +316,7 @@ export default function LoginScreens({ navigation }: any) {
                 ])}
                 accessibilityLabel="Contraseña"
                 placeholder="CONTRASEÑA"
-                placeholderTextColor={tema.color("#B9C4BD")}
+                placeholderTextColor={tema.color("#C4C4C4")}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -345,7 +347,7 @@ export default function LoginScreens({ navigation }: any) {
               end={{ x: 1, y: 0 }}
               style={tema.estilo([
                 styles.loginButton,
-                { minHeight: width >= 900 ? 86 : 58 },
+                { minHeight: width >= 900 ? 64 : 56 },
               ])}
             >
               <Text
@@ -363,14 +365,14 @@ export default function LoginScreens({ navigation }: any) {
             </LinearGradient>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={tema.estilo({ alignItems: "center", marginTop: width >= 900 ? 70 : 60 })}
+          <TouchableOpacity accessibilityRole="button"
+            style={tema.estilo({ alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 16 })}
             onPress={() => navigation.navigate("Recuperar")}
           >
             <Text
               style={tema.estilo([
                 styles.linkOlvido,
-                { textAlign: "center", maxWidth: 180 },
+                { textAlign: "center", maxWidth: "100%" },
               ])}
             >
               ¿Te olvidaste la contraseña?

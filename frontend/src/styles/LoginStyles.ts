@@ -1,4 +1,4 @@
-import { DISENO } from "../theme/diseno";
+import { DISENO, RADIOS } from "../theme/diseno";
 import { Dimensions, StyleSheet } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -66,7 +66,7 @@ export const styles = StyleSheet.create({
     width: 8,
     height: 40,
     backgroundColor: "#2b2b2b",
-    borderRadius: 8,
+    borderRadius: RADIOS.navegacion,
   },
 
   barActive: {
@@ -94,7 +94,7 @@ export const styles = StyleSheet.create({
     right: 14,
     width: 44,
     height: 44,
-    borderRadius: 16,
+    borderRadius: RADIOS.boton,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#484848",
@@ -142,7 +142,7 @@ export const styles = StyleSheet.create({
   },
 
   formGroup: {
-    marginBottom: 10,
+    marginBottom: 12,
   },
 
   label: {
@@ -155,27 +155,29 @@ export const styles = StyleSheet.create({
   inputContainer: {
     position: "relative",
     width: "100%",
-    height: 66,
-    backgroundColor: "#39443D",
+    minHeight: 60,
+    backgroundColor: "#383838",
     borderWidth: 1,
-    borderColor: "#68756B",
-    borderRadius: 12,
+    borderColor: "#999999",
+    borderRadius: RADIOS.input,
     justifyContent: "center",
   },
 
   inputContainerFocused: {
     borderColor: COLORS.accent,
     shadowColor: COLORS.accent,
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
     shadowOffset: { width: 0, height: 0 },
   },
 
   input: {
     width: "100%",
-    height: "100%",
+    flexGrow: 1,
+    minHeight: 48,
+    paddingVertical: 10,
     paddingLeft: 14,
-    paddingRight: 46,
+    paddingRight: 14,
     color: COLORS.white,
     fontFamily: FONTS.text,
     fontSize: 16,
@@ -211,7 +213,7 @@ export const styles = StyleSheet.create({
 
   buttonShadow: {
     width: "100%",
-    borderRadius: 12,
+    borderRadius: RADIOS.boton,
     shadowColor: COLORS.accent,
     shadowOpacity: 0,
     shadowRadius: 18,
@@ -220,9 +222,10 @@ export const styles = StyleSheet.create({
   },
 
   loginButton: {
+    backgroundColor: COLORS.accent,
     width: "100%",
-    paddingVertical: 20,
-    borderRadius: 12,
+    paddingVertical: 16,
+    borderRadius: RADIOS.boton,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -301,7 +304,7 @@ export const styles = StyleSheet.create({
   rolChip: {
     flex: 1,
     height: 50,
-    borderRadius: 12,
+    borderRadius: RADIOS.navegacion,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: "#484848",
@@ -328,7 +331,7 @@ export const styles = StyleSheet.create({
 
   vehiculoChip: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: RADIOS.navegacion,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: "#484848",
@@ -352,7 +355,7 @@ export const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 215, 0, 0.08)",
     borderWidth: 1,
     borderColor: COLORS.borderAccent,
-    borderRadius: 12,
+    borderRadius: RADIOS.navegacion,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 20,
@@ -361,7 +364,7 @@ export const styles = StyleSheet.create({
   cuentaChipAvatar: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: RADIOS.imagen,
     backgroundColor: COLORS.accent,
     alignItems: "center",
     justifyContent: "center",

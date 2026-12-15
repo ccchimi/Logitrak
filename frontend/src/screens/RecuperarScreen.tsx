@@ -1,8 +1,8 @@
+import { useEnvioUnico } from "../hooks/useEnvioUnico";
+import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
 import React, { useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -27,7 +27,7 @@ function Campo({ etiqueta, multilinea = false, ...resto }: PropsCampo) {
   return (
     <View style={tema.estilo(styles.formGroup)}>
       <Text style={tema.estilo(styles.label)}>{etiqueta}</Text>
-      <View style={tema.estilo([styles.inputContainer, multilinea && { height: 96 }])}>
+      <View style={tema.estilo([styles.inputContainer, multilinea && { minHeight: 96 }])}>
         <TextInput
           accessibilityLabel={etiqueta}
           style={tema.estilo([styles.input, multilinea && { textAlignVertical: "top", paddingTop: 12 }])}
@@ -57,8 +57,8 @@ export default function RecuperarScreen({ navigation }: any) {
   const { width } = useWindowDimensions();
   const { caja } = tamanosAuth(width >= 900 ? width * 0.56 : width);
 
-  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+  const { cargando, ejecutar } = useEnvioUnico(setError);
   const [exito, setExito] = useState("");
 
   const enviar = async () => {
@@ -69,9 +69,8 @@ export default function RecuperarScreen({ navigation }: any) {
       setError("Completá tu usuario y un email o teléfono para contactarte.");
       return;
     }
-    setCargando(true);
-    const r = await pedirRecuperacion(usuario, contacto, detalleRef.current);
-    setCargando(false);
+    const r = await ejecutar(() => pedirRecuperacion(usuario, contacto, detalleRef.current));
+    if (!r) return;
     if (!r.exito) {
       setError(r.error);
       return;
@@ -82,24 +81,21 @@ export default function RecuperarScreen({ navigation }: any) {
 
   return (
     <AuthFrame variante="recuperar">
-      <KeyboardAvoidingView
-        style={tema.estilo(styles.keyboardAvoiding)}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View style={styles.keyboardAvoiding}>
         <ScrollView
           contentContainerStyle={styles.authScroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={tema.estilo(styles.authStage)}>
-            <View style={tema.estilo([styles.loginBox, { width: caja }])}>
-              <TouchableOpacity
+            <View style={tema.estilo([styles.loginBox, { width: "100%", maxWidth: caja }])}>
+              <TouchableOpacity accessibilityRole="button"
                 style={tema.estilo(styles.closeButton)}
                 onPress={() => navigation.goBack()}
                 accessibilityLabel="Volver al login"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Text style={tema.estilo(styles.closeButtonText)}>✕</Text>
+                <Icono nombre="close" color={tema.colores.texto} size={22} />
               </TouchableOpacity>
 
               <Text style={tema.estilo(styles.kicker)}>Recuperar acceso</Text>
@@ -178,7 +174,7 @@ export default function RecuperarScreen({ navigation }: any) {
                 </LinearGradient>
               </TouchableOpacity>
 
-              <TouchableOpacity style={tema.estilo(styles.linkCentrado)} onPress={() => navigation.navigate("Login")}>
+              <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.linkCentrado)} onPress={() => navigation.navigate("Login")}>
                 <Text style={tema.estilo(styles.linkOlvido)}>
                   ¿La recordaste? <Text style={tema.estilo(styles.linkCrear)}>Volver al login</Text>
                 </Text>
@@ -193,7 +189,7 @@ export default function RecuperarScreen({ navigation }: any) {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </AuthFrame>
   );
 }
