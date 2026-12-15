@@ -45,11 +45,15 @@ export function actualizarPreferencias(cambios: Partial<Preferencias>) {
   return escritura;
 }
 
+export async function sonidoHabilitado(): Promise<boolean> {
+  await cargarPreferencias();
+  return !preferencias.silencioso;
+}
+
 export async function reproducirSonido(
   reproducir: () => void | Promise<void>,
 ): Promise<boolean> {
-  await cargarPreferencias();
-  if (preferencias.silencioso) return false;
+  if (!(await sonidoHabilitado())) return false;
   await reproducir();
   return true;
 }

@@ -17,7 +17,7 @@ import EliminarCuentaModal from "../components/EliminarCuentaModal";
 import ExportarDatosModal from "../components/ExportarDatosModal";
 import DobleFactorModal, { type AccionDobleFactor } from "../components/DobleFactorModal";
 import { obtenerDobleFactor, type EstadoDobleFactor } from "../services/dobleFactorService";
-import Confirmacion from "../components/Confirmacion";
+import Dialogo, { Acciones } from "../components/perfil/Dialogo";
 import Transicion from "../components/Transicion";
 import AvisoModal, { type Aviso } from "../components/perfil/AvisoModal";
 import { TarjetaInformacion, TarjetaPreferencias, TarjetaSeguridad } from "../components/perfil/Tarjetas";
@@ -40,6 +40,7 @@ export default function PerfilScreen({ navigation }: any) {
   const [mostrarExportar, setMostrarExportar] = useState(false);
   const [dobleFactor, setDobleFactor] = useState<EstadoDobleFactor | null>(null);
   const [accion2fa, setAccion2fa] = useState<AccionDobleFactor | null>(null);
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
   const [confirmarReset, setConfirmarReset] = useState(false);
   const [reseteando, setReseteando] = useState(false);
   const bloqueoReset = useRef(false);
@@ -55,6 +56,7 @@ export default function PerfilScreen({ navigation }: any) {
 
   const cargar = useCallback(async () => {
     setCargando(true);
+    setDobleFactor(null);
     setErrorCarga("");
     try {
       const [p, r] = await Promise.all([obtenerPerfilEditable(), obtenerResumenPerfil()]);
@@ -64,7 +66,9 @@ export default function PerfilScreen({ navigation }: any) {
       // La verificación en dos pasos es solo para el equipo.
       if (esPersonal(p?.rol ?? sesion?.rol)) {
         const df = await obtenerDobleFactor();
-        if (vigente.current && df.exito) setDobleFactor(df.dobleFactor);
+        if (!vigente.current) return;
+        if (df.exito) setDobleFactor(df.dobleFactor);
+        else setErrorCarga("No pudimos consultar la verificación en dos pasos.");
       }
       if (!p || !r) setErrorCarga("No pudimos cargar todos tus datos. Podés volver a intentar.");
     } catch {
@@ -146,16 +150,32 @@ export default function PerfilScreen({ navigation }: any) {
         {/* Apiladas (menos de 1000 px), las columnas no llevan flex: 1, que
             dentro del ScrollView las achicaba y las tarjetas se pisaban. */}
         <View style={[s.columns, ancho < 1000 && { flexDirection: "column" }]}>
-          <TarjetaInformacion
-            perfil={perfil}
-            nombre={nombre}
-            usuario={perfil?.usuario ?? sesion?.usuario ?? ""}
-            rolVisible={NOMBRE_ROL[rol as keyof typeof NOMBRE_ROL] ?? "Cliente"}
-            miembroDesde={resumen?.clienteDesde ?? null}
-            cargando={cargando}
-            estilo={ancho >= 1000 ? [s.column, { alignSelf: "flex-start" }] : s.columnaApilada}
-            onEditar={abrirEditor}
-          />
+          <View style={ancho >= 1000 ? s.column : s.columnaApilada}>
+            <TarjetaInformacion
+              perfil={perfil}
+              nombre={nombre}
+              usuario={perfil?.usuario ?? sesion?.usuario ?? ""}
+              rolVisible={NOMBRE_ROL[rol as keyof typeof NOMBRE_ROL] ?? "Cliente"}
+              miembroDesde={resumen?.clienteDesde ?? null}
+              cargando={cargando}
+              onSoporte={() => navigation.navigate("Soporte")}
+              onEditar={abrirEditor}
+            />
+            <View style={tema.estilo(s.card)}>
+              <Text accessibilityRole="header" style={tema.estilo(s.heading)}>
+                Actividad y ayuda
+              </Text>
+              <Text style={tema.estilo(s.description)}>{textoActividad(resumen)}</Text>
+              <View style={s.links}>
+                <Boton texto="Ver cupones" secundario onPress={() => navigation.navigate("Cuponera")} />
+                <Boton texto="Centro de ayuda" secundario onPress={() => navigation.navigate("Soporte")} />
+                <Boton texto="Descargar mis datos" secundario onPress={() => setMostrarExportar(true)} />
+                {rol === "cliente" && (
+                  <Boton texto="Postularme como chofer" secundario onPress={() => navigation.navigate("TrabajaConNosotros")} />
+                )}
+              </View>
+            </View>
+          </View>
           <View style={ancho >= 1000 ? s.column : s.columnaApilada}>
             <TarjetaPreferencias />
             <TarjetaSeguridad
@@ -163,23 +183,9 @@ export default function PerfilScreen({ navigation }: any) {
               puedeEliminarCuenta={!esPersonal(rol)}
               onEditar={abrirEditor}
               onDobleFactor={abrirDobleFactor}
-              onSalir={salir}
+              onSalir={() => setConfirmarSalida(true)}
               onEliminar={() => setMostrarEliminar(true)}
             />
-          </View>
-        </View>
-        <View style={tema.estilo(s.card)}>
-          <Text accessibilityRole="header" style={tema.estilo(s.heading)}>
-            Actividad y ayuda
-          </Text>
-          <Text style={tema.estilo(s.description)}>{textoActividad(resumen)}</Text>
-          <View style={s.links}>
-            <Boton texto="Ver cupones" secundario onPress={() => navigation.navigate("Cuponera")} />
-            <Boton texto="Centro de ayuda" secundario onPress={() => navigation.navigate("Soporte")} />
-            <Boton texto="Descargar mis datos" secundario onPress={() => setMostrarExportar(true)} />
-            {rol === "cliente" && (
-              <Boton texto="Postularme como chofer" secundario onPress={() => navigation.navigate("TrabajaConNosotros")} />
-            )}
           </View>
         </View>
         {puede("sistema.reiniciar") && (
@@ -224,14 +230,22 @@ export default function PerfilScreen({ navigation }: any) {
         />
       )}
       <AvisoModal aviso={aviso} onCerrar={() => setAviso(null)} />
-      <Confirmacion
-        visible={confirmarReset}
-        titulo="¿Reiniciar la base de datos?"
-        detalle="Se eliminan clientes, choferes, envíos, pagos y cupones. Quedan administradores y flota. Esta acción es irreversible."
-        ocupado={reseteando}
-        onCancelar={() => setConfirmarReset(false)}
-        onConfirmar={() => void ejecutarReset()}
-      />
+      {confirmarSalida && (
+        <Dialogo titulo="¿Cerrar sesión?" icono="logout" onCerrar={() => setConfirmarSalida(false)}>
+          <Text style={tema.estilo(s.description)}>Podés volver a ingresar cuando quieras. Tus datos se conservan.</Text>
+          <Acciones texto="Cerrar sesión" ocupado={false} onCerrar={() => setConfirmarSalida(false)} onConfirmar={salir} />
+        </Dialogo>
+      )}
+      {confirmarReset && (
+        <Dialogo titulo="¿Reiniciar la base de datos?" icono="delete" peligro ocupado={reseteando}
+          onCerrar={() => setConfirmarReset(false)}>
+          <Text style={tema.estilo(s.description)}>
+            Se eliminan clientes, choferes, envíos, pagos y cupones. Quedan administradores y flota. Esta acción es irreversible.
+          </Text>
+          <Acciones texto="Reiniciar base de datos" peligro ocupado={reseteando}
+            onCerrar={() => setConfirmarReset(false)} onConfirmar={ejecutarReset} />
+        </Dialogo>
+      )}
     </SafeAreaView>
   );
 }

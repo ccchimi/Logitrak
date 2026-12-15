@@ -4,6 +4,7 @@ import type * as ModuloNotificaciones from 'expo-notifications';
 import { Platform } from 'react-native';
 import { hayToken, llamarApi, obtenerUsuarioSesion } from './api';
 import { avisarCambio, destinoDeNotificacion } from './notificacionesService';
+import { sonidoHabilitado } from './preferenciasService';
 
 let tokenActual: string | null = null;
 
@@ -17,7 +18,7 @@ if (Notifications) {
         handleNotification: async () => ({
             shouldShowBanner: true,
             shouldShowList: true,
-            shouldPlaySound: true,
+            shouldPlaySound: await sonidoHabilitado(),
             shouldSetBadge: false,
         }),
     });

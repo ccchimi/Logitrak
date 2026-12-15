@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, Text, View, type GestureResponderEvent } from "react-native";
 import { useTema } from "../../hooks/useTema";
 import Icono, { NombreIcono } from "../Icono";
-import type { CampoPerfil } from "../../services/perfilService";
+import { limitacionEdicion, type CampoPerfil } from "../../services/perfilService";
 import { s } from "./estilos";
 
 interface PropsFila {
@@ -37,28 +37,45 @@ interface PropsDato {
   onEditar: (campo: CampoPerfil, evento: GestureResponderEvent) => void;
 }
 
-// Dato de la cuenta que se toca para editarlo. Email y teléfono se agregan o se
-// cambian; el resto se edita.
-export function DatoEditable({ campo, icono, etiqueta, valor, onEditar }: PropsDato) {
+export function DatoPerfil({ campo, icono, etiqueta, valor, onEditar }: PropsDato) {
   const tema = useTema();
-  const esContacto = campo === "email" || campo === "telefono";
-  let accion = "Editar";
-  if (esContacto) accion = valor ? "Cambiar" : "Agregar";
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${accion} ${etiqueta}`}
-      onPress={(evento) => onEditar(campo, evento)}
-      style={({ pressed }) => [tema.estilo(s.row), pressed && { opacity: 0.7 }]}
-    >
+  const [hover, setHover] = React.useState(false);
+  const limitacion = limitacionEdicion(campo);
+  const accion = valor ? "Editar" : "Agregar";
+  const contenido = (
+    <>
       <View style={tema.estilo(s.icon)}>
-        <Icono nombre={icono} size={22} />
+        <Icono nombre={icono} size={20} />
       </View>
       <View style={s.rowText}>
         <Text style={tema.estilo(s.label)}>{etiqueta}</Text>
-        <Text style={tema.estilo(s.value)}>{valor || "Sin registrar"}</Text>
+        <Text selectable={!!limitacion} style={tema.estilo(s.value)}>{valor || "Sin registrar"}</Text>
+        {limitacion && (
+          <Text style={tema.estilo(s.label)}>
+            {campo === "usuario" ? "Solo lectura · Usalo para ingresar" : "Cambio a través de soporte"}
+          </Text>
+        )}
       </View>
-      {esContacto ? <Text style={tema.estilo(s.label)}>{accion}</Text> : <Icono nombre="edit" size={20} />}
+    </>
+  );
+  if (limitacion) return <View style={tema.estilo(s.row)}>{contenido}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={campo === "contrasena" ? "Cambiar mi contraseña" : `${accion} ${etiqueta}, ${valor || "Sin registrar"}`}
+      accessibilityHint="Requiere tu contraseña actual"
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      onPress={(evento) => onEditar(campo, evento)}
+      style={({ pressed }) => [
+        tema.estilo(s.row),
+        (hover || pressed) && { backgroundColor: tema.claro ? tema.colores.campo : "#353535" },
+        pressed && { opacity: 0.75 },
+      ]}
+    >
+      {contenido}
+      {valor ? <Icono nombre="edit" size={19} color={tema.colores.acento} />
+        : <Text style={tema.estilo(s.step)}>Agregar</Text>}
     </Pressable>
   );
 }

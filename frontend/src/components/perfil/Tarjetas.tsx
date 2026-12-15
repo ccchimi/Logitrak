@@ -9,15 +9,15 @@ import type { CampoPerfil, PerfilEditable } from "../../services/perfilService";
 import type { EstadoDobleFactor } from "../../services/dobleFactorService";
 import type { AccionDobleFactor } from "../DobleFactorModal";
 import { contactoDelPerfil, textoDobleFactor } from "../../helpers/perfil";
-import { DatoEditable, FilaPerfil } from "./Filas";
+import { DatoPerfil, FilaPerfil } from "./Filas";
 import { s } from "./estilos";
 
 // Tarjetas de Mi Perfil.
 
-function Tarjeta({ titulo, children, estilo }: { titulo: string; children: React.ReactNode; estilo?: object }) {
+function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const tema = useTema();
   return (
-    <View style={[tema.estilo(s.card), estilo]}>
+    <View style={tema.estilo(s.card)}>
       <Text accessibilityRole="header" style={tema.estilo(s.heading)}>
         {titulo}
       </Text>
@@ -33,38 +33,49 @@ interface PropsInformacion {
   rolVisible: string;
   miembroDesde: number | null;
   cargando: boolean;
-  estilo?: object;
+  onSoporte: () => void;
   onEditar: (campo: CampoPerfil, evento: GestureResponderEvent) => void;
 }
 
-export function TarjetaInformacion({ perfil, nombre, usuario, rolVisible, miembroDesde, cargando, estilo, onEditar }: PropsInformacion) {
+export function TarjetaInformacion({ perfil, nombre, usuario, rolVisible, miembroDesde, cargando, onSoporte, onEditar }: PropsInformacion) {
   const tema = useTema();
   const contacto = contactoDelPerfil(perfil);
   return (
-    <Tarjeta titulo="Información personal" estilo={estilo}>
-      <Text style={tema.estilo(s.description)}>
-        {nombre} · {rolVisible}
-      </Text>
-      {cargando ? (
+    <Tarjeta titulo="Información personal">
+      <View style={[s.identity, { backgroundColor: tema.claro ? tema.colores.campo : "#353535" }]}>
+        <View style={s.avatar}>
+          <Text style={s.initial}>{nombre.trim().slice(0, 1).toUpperCase()}</Text>
+        </View>
+        <View style={s.rowText}>
+          <Text style={tema.estilo(s.value)}>{nombre}</Text>
+          <Text style={tema.estilo(s.label)}>{rolVisible}{miembroDesde ? ` · Miembro desde ${miembroDesde}` : ""}</Text>
+        </View>
+      </View>
+      {cargando && (
         <View style={s.loading}>
           <ActivityIndicator color={tema.colores.acento} />
           <Text style={tema.estilo(s.label)}>Cargando información…</Text>
         </View>
-      ) : (
+      )}
+      {!cargando && perfil && (
         <>
-          <DatoEditable campo="nombreCompleto" icono="person" etiqueta="Nombre completo" valor={nombre} onEditar={onEditar} />
-          <DatoEditable campo="usuario" icono="person" etiqueta="Nombre de usuario" valor={usuario} onEditar={onEditar} />
-          <DatoEditable campo="email" icono="mail" etiqueta="Correo electrónico" valor={contacto.email} onEditar={onEditar} />
-          <DatoEditable campo="telefono" icono="phone" etiqueta="Número de teléfono" valor={contacto.telefono} onEditar={onEditar} />
+          <DatoPerfil campo="nombreCompleto" icono="person" etiqueta="Nombre completo" valor={nombre} onEditar={onEditar} />
+          <DatoPerfil campo="usuario" icono="person" etiqueta="Nombre de usuario" valor={usuario} onEditar={onEditar} />
+          <DatoPerfil campo="email" icono="mail" etiqueta="Correo electrónico" valor={contacto.email} onEditar={onEditar} />
+          <DatoPerfil campo="telefono" icono="phone" etiqueta="Número de teléfono" valor={contacto.telefono} onEditar={onEditar} />
           {perfil?.chofer && (
             <>
-              <DatoEditable campo="domicilio" icono="pin" etiqueta="Domicilio" valor={perfil.chofer.domicilio} onEditar={onEditar} />
-              <DatoEditable campo="vehiculoId" icono="truck" etiqueta="Vehículo" valor={perfil.chofer.vehiculoId ?? ""} onEditar={onEditar} />
+              <Text style={tema.estilo(s.step)}>Ficha de chofer</Text>
+              <DatoPerfil campo="domicilio" icono="pin" etiqueta="Domicilio" valor={perfil.chofer.domicilio} onEditar={onEditar} />
+              <DatoPerfil campo="vehiculoId" icono="truck" etiqueta="Vehículo" valor={perfil.chofer.vehiculoId ?? ""} onEditar={onEditar} />
+              <Boton texto="Consultar a soporte" icono="help" secundario onPress={onSoporte} />
             </>
           )}
         </>
       )}
-      <Text style={tema.estilo(s.footnote)}>Miembro desde {miembroDesde ?? "—"}</Text>
+      {!cargando && !perfil && (
+        <Text style={tema.estilo(s.description)}>Volvé a cargar tu perfil para editar tus datos.</Text>
+      )}
     </Tarjeta>
   );
 }
@@ -81,7 +92,7 @@ export function TarjetaPreferencias() {
           onValueChange={(valor) => void actualizarPreferencias({ tema: valor ? "claro" : "oscuro" })}
         />
       </FilaPerfil>
-      <FilaPerfil icono="notifications" titulo="Modo silencioso" detalle="Silencia los sonidos propios de Logitrak">
+      <FilaPerfil icono="notifications" titulo="Modo silencioso" detalle="Silencia los sonidos mientras usás la app">
         <Interruptor
           etiqueta="Modo silencioso"
           value={preferencias.silencioso}
@@ -89,7 +100,7 @@ export function TarjetaPreferencias() {
         />
       </FilaPerfil>
       <Text style={tema.estilo(s.footnote)}>
-        Las notificaciones visuales siguen activas. Las preferencias se guardan en este dispositivo.
+        Los avisos visuales siguen activos. En segundo plano, el sonido depende del sistema. Estas preferencias se guardan en este dispositivo.
       </Text>
     </Tarjeta>
   );
@@ -109,7 +120,7 @@ export function TarjetaSeguridad({ dobleFactor, puedeEliminarCuenta, onEditar, o
   const df = dobleFactor?.disponible ? textoDobleFactor(dobleFactor) : null;
   return (
     <Tarjeta titulo="Seguridad y cuenta">
-      <DatoEditable campo="contrasena" icono="lock" etiqueta="Contraseña" valor="Cambiar mi contraseña" onEditar={onEditar} />
+      <DatoPerfil campo="contrasena" icono="lock" etiqueta="Contraseña" valor="Cambiar mi contraseña" onEditar={onEditar} />
       {dobleFactor && df && (
         <FilaPerfil
           icono="lock"
@@ -124,20 +135,23 @@ export function TarjetaSeguridad({ dobleFactor, puedeEliminarCuenta, onEditar, o
               )}
             </>
           }
-        >
-          {!dobleFactor.activado && <Boton texto="Activar" secundario onPress={() => onDobleFactor("activar")} />}
-        </FilaPerfil>
+        />
       )}
-      {dobleFactor?.activado && (
+      {df && !dobleFactor?.activado && (
+        <Boton texto="Activar verificación" secundario onPress={() => onDobleFactor("activar")} />
+      )}
+      {df && dobleFactor?.activado && (
         <View style={s.links}>
           <Boton texto="Nuevos códigos de respaldo" secundario onPress={() => onDobleFactor("codigos")} />
           <Boton texto="Desactivar" secundario onPress={() => onDobleFactor("desactivar")} />
         </View>
       )}
       <View style={s.accountActions}>
-        <Boton texto="Cerrar sesión" icono="logout" peligro onPress={onSalir} />
+        <Boton texto="Cerrar sesión" icono="logout" secundario onPress={onSalir} />
         {puedeEliminarCuenta && (
-          <View style={s.deleteAction}>
+          <View style={tema.estilo(s.deleteAction)}>
+            <Text style={tema.estilo(s.warning)}>Eliminación permanente</Text>
+            <Text style={tema.estilo(s.description)}>Si eliminás tu cuenta, perderás el acceso y no podrás recuperarla.</Text>
             <Boton texto="Eliminar cuenta" icono="delete" peligro onPress={onEliminar} />
           </View>
         )}

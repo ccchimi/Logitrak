@@ -1,5 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useState } from "react";
+import { Image, Text, View } from "react-native";
+import { useTema } from "../hooks/useTema";
+import Dialogo, { Acciones, useOperacion } from "./perfil/Dialogo";
+import { s } from "./perfil/estilos";
+import CampoFormulario from "./CampoFormulario";
+import Boton from "./Boton";
 import {
     activarDobleFactor,
     desactivarDobleFactor,
@@ -9,8 +14,8 @@ import {
 } from '../services/dobleFactorService';
 import { guardarArchivo } from '../services/descargas';
 import { codigoCompleto, normalizarCodigo, secretoLegible, textoCodigosRespaldo } from '../helpers/dobleFactor';
-import { DISENO as D } from '../theme/diseno';
-import { useMovimientoReducido } from '../hooks/useMovimientoReducido';
+import { DISENO as D, RADIOS } from '../theme/diseno';
+
 
 export type AccionDobleFactor = 'activar' | 'desactivar' | 'codigos';
 
@@ -30,30 +35,38 @@ const TITULOS: Record<AccionDobleFactor, string> = {
     codigos: 'Nuevos códigos de respaldo',
 };
 
-export default function DobleFactorModal({ accion, usuario, onClose, onCambio }: Props) {
-    const reducido = useMovimientoReducido();
+const ETAPAS: Record<Paso, string> = {
+    contrasena: "1 de 3 · Identidad",
+    qr: "2 de 3 · Vinculá tu app",
+    codigos: "3 de 3 · Respaldo",
+};
+
+const DESCRIPCIONES: Record<AccionDobleFactor, string> = {
+    activar: "Para ingresar vas a usar tu contraseña y un código que cambia cada 30 segundos. Tené a mano una app como Google Authenticator, Microsoft Authenticator o Authy.",
+    desactivar: "Confirmá con tu contraseña y un código. Después solo necesitarás la contraseña para ingresar.",
+    codigos: "Confirmá con tu contraseña y un código. Los códigos de respaldo anteriores dejarán de funcionar.",
+};
+
+const ACCIONES: Record<AccionDobleFactor, string> = {
+    activar: "Continuar",
+    desactivar: "Desactivar",
+    codigos: "Generar códigos",
+};
+
+export default function DobleFactorModal(props: Props) {
+    return props.accion ? <Flujo key={props.accion} {...props} accion={props.accion} /> : null;
+}
+
+function Flujo({ accion, usuario, onClose, onCambio }: Props & { accion: AccionDobleFactor }) {
+    const tema = useTema();
+    const { ocupado, error, setError, ejecutar } = useOperacion();
+    const [descarga, setDescarga] = useState("");
     const [paso, setPaso] = useState<Paso>('contrasena');
     const [contrasena, setContrasena] = useState('');
     const [codigo, setCodigo] = useState('');
     const [qr, setQr] = useState<{ imagen: string; secreto: string } | null>(null);
     const [respaldo, setRespaldo] = useState<string[]>([]);
     const [estadoFinal, setEstadoFinal] = useState<EstadoDobleFactor | null>(null);
-    const [error, setError] = useState('');
-    const [ocupado, setOcupado] = useState(false);
-
-    useEffect(() => {
-        setPaso('contrasena');
-        setContrasena('');
-        setCodigo('');
-        setQr(null);
-        setRespaldo([]);
-        setEstadoFinal(null);
-        setError('');
-        setOcupado(false);
-    }, [accion]);
-
-    if (!accion) return null;
-
     // Los códigos de respaldo se muestran una sola vez: al cerrar, recién ahí se avisa el cambio.
     const cerrar = () => {
         if (ocupado) return;
@@ -76,14 +89,10 @@ export default function DobleFactorModal({ accion, usuario, onClose, onCambio }:
         return normalizarCodigo(codigo);
     };
 
-    const continuar = async () => {
-        if (ocupado) return;
-        setError('');
+    const continuar = () => ejecutar(async () => {
         if (accion === 'activar' && paso === 'contrasena') {
             if (!contrasena) return setError('Ingresá tu contraseña.');
-            setOcupado(true);
             const r = await iniciarDobleFactor(contrasena);
-            setOcupado(false);
             if (!r.exito) return setError(r.error);
             setQr({ imagen: r.qr, secreto: r.secreto });
             setContrasena('');
@@ -92,10 +101,10 @@ export default function DobleFactorModal({ accion, usuario, onClose, onCambio }:
         }
         if (accion === 'activar' && paso === 'qr') {
             if (!/^\d{6}$/.test(normalizarCodigo(codigo))) return setError('Ingresá el código de 6 dígitos que muestra la app.');
-            setOcupado(true);
             const r = await activarDobleFactor(normalizarCodigo(codigo));
-            setOcupado(false);
             if (!r.exito) return setError(r.error);
+            setCodigo('');
+            setQr(null);
             setRespaldo(r.codigosRespaldo);
             setEstadoFinal(r.dobleFactor);
             setPaso('codigos');
@@ -105,232 +114,99 @@ export default function DobleFactorModal({ accion, usuario, onClose, onCambio }:
         if (!contrasena) return setError('Ingresá tu contraseña.');
         const c = conCodigo();
         if (!c) return;
-        setOcupado(true);
         if (accion === 'desactivar') {
             const r = await desactivarDobleFactor(contrasena, c);
-            setOcupado(false);
             if (!r.exito) return setError(r.error);
             onCambio(r.dobleFactor, 'Desactivaste la verificación en dos pasos. Ahora alcanza con la contraseña para ingresar.');
             onClose();
             return;
         }
         const r = await regenerarCodigosRespaldo(contrasena, c);
-        setOcupado(false);
         if (!r.exito) return setError(r.error);
+        setContrasena('');
+        setCodigo('');
+        setQr(null);
         setRespaldo(r.codigosRespaldo);
         setEstadoFinal(r.dobleFactor);
         setPaso('codigos');
-    };
+    });
 
-    const descargarCodigos = async () => {
+    const descargarCodigos = () => ejecutar(async () => {
+        setDescarga('');
         const r = await guardarArchivo('logitrak-codigos-de-respaldo.txt', textoCodigosRespaldo(usuario, respaldo), 'text/plain');
         if (!r.exito) setError(r.error);
-    };
+        else setDescarga(r.mensaje);
+    });
 
-    const campoContrasena = (
-        <>
-            <Text style={estilos.etiqueta}>Contraseña</Text>
-            <TextInput
-                style={estilos.campo}
-                placeholder="Tu contraseña actual"
-                placeholderTextColor="rgba(255,255,255,0.35)"
-                secureTextEntry
-                autoCapitalize="none"
-                value={contrasena}
-                onChangeText={setContrasena}
-                onSubmitEditing={() => void continuar()}
-                accessibilityLabel="Contraseña actual"
-            />
-        </>
-    );
-    const campoCodigo = (soloApp: boolean) => (
-        <>
-            <Text style={estilos.etiqueta}>{soloApp ? 'Código de la app' : 'Código de la app o de respaldo'}</Text>
-            <TextInput
-                style={[estilos.campo, estilos.campoCodigo]}
-                placeholder="000000"
-                placeholderTextColor="rgba(255,255,255,0.35)"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                keyboardType={soloApp ? 'number-pad' : 'default'}
-                maxLength={soloApp ? 7 : 12}
-                value={codigo}
-                onChangeText={setCodigo}
-                onSubmitEditing={() => void continuar()}
-                accessibilityLabel="Código de verificación"
-            />
-        </>
-    );
+    const activar = accion === "activar";
+    const desactivar = accion === "desactivar";
+    const mostrarCodigos = paso === "codigos";
+    const soloApp = paso === "qr";
+    const respaldoEtapa = mostrarCodigos ? "Respaldo" : undefined;
+    const etapa = activar ? ETAPAS[paso] : respaldoEtapa;
 
     return (
-        <Modal visible transparent animationType={reducido ? 'none' : 'fade'} onRequestClose={cerrar}>
-            <View style={estilos.overlay}>
-                <View style={estilos.dialogo} accessibilityViewIsModal>
-                    <ScrollView contentContainerStyle={{ gap: 4 }} keyboardShouldPersistTaps="handled">
-                        <Text accessibilityRole="header" style={estilos.titulo}>{TITULOS[accion]}</Text>
-
-                        {paso === 'contrasena' && accion === 'activar' && (
-                            <>
-                                <Text style={estilos.texto}>
-                                    Además de tu contraseña, para ingresar vas a necesitar un código que cambia cada 30
-                                    segundos en tu teléfono. Así, aunque alguien conozca tu contraseña, no puede entrar.
-                                </Text>
-                                <Text style={estilos.texto}>
-                                    Necesitás una app autenticadora: Google Authenticator, Microsoft Authenticator, Authy o
-                                    la que uses.
-                                </Text>
-                                {campoContrasena}
-                            </>
-                        )}
-
-                        {paso === 'contrasena' && accion !== 'activar' && (
-                            <>
-                                <Text style={estilos.texto}>
-                                    {accion === 'desactivar'
-                                        ? 'Para desactivarla, confirmá con tu contraseña y un código. Tu cuenta va a quedar protegida solo por la contraseña.'
-                                        : 'Confirmá con tu contraseña y un código. Los códigos de respaldo que tenías dejan de servir.'}
-                                </Text>
-                                {campoContrasena}
-                                {campoCodigo(false)}
-                            </>
-                        )}
-
-                        {paso === 'qr' && qr && (
-                            <>
-                                <Text style={estilos.texto}>1. En la app autenticadora, agregá una cuenta y escaneá este código QR.</Text>
-                                <View style={estilos.qrMarco}>
-                                    <Image
-                                        source={{ uri: qr.imagen }}
-                                        style={estilos.qr}
-                                        accessibilityLabel="Código QR para la app autenticadora"
-                                    />
-                                </View>
-                                <Text style={estilos.texto}>Si no podés escanearlo, cargá esta clave a mano (basada en tiempo):</Text>
-                                <Text selectable style={estilos.secreto} accessibilityLabel={`Clave: ${qr.secreto}`}>
-                                    {secretoLegible(qr.secreto)}
-                                </Text>
-                                <Text style={estilos.texto}>2. Escribí el código de 6 dígitos que aparece en la app.</Text>
-                                {campoCodigo(true)}
-                            </>
-                        )}
-
-                        {paso === 'codigos' && (
-                            <>
-                                <Text style={estilos.texto}>
-                                    Guardá estos códigos de respaldo. Cada uno sirve una sola vez para ingresar si perdés o no
-                                    tenés el teléfono. No los vamos a volver a mostrar.
-                                </Text>
-                                <View style={estilos.codigos} accessibilityLabel="Códigos de respaldo">
-                                    {respaldo.map((c) => (
-                                        <Text key={c} selectable style={estilos.codigo}>{c}</Text>
-                                    ))}
-                                </View>
-                                <TouchableOpacity style={estilos.botonSecundario} onPress={() => void descargarCodigos()} accessibilityRole="button">
-                                    <Text style={estilos.botonSecundarioTexto}>Descargar los códigos (.txt)</Text>
-                                </TouchableOpacity>
-                            </>
-                        )}
-
-                        {error ? <Text accessibilityRole="alert" style={estilos.error}>{error}</Text> : null}
-
-                        <View style={estilos.botones}>
-                            {paso === 'codigos' ? (
-                                <TouchableOpacity style={estilos.botonPrincipal} onPress={cerrar} accessibilityRole="button">
-                                    <Text style={estilos.botonPrincipalTexto}>Ya los guardé</Text>
-                                </TouchableOpacity>
-                            ) : (
-                                <>
-                                    <TouchableOpacity style={estilos.botonSecundario} onPress={cerrar} disabled={ocupado} accessibilityRole="button">
-                                        <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={[estilos.botonPrincipal, accion === 'desactivar' && estilos.botonPeligro, ocupado && { opacity: 0.6 }]}
-                                        onPress={() => void continuar()}
-                                        disabled={ocupado}
-                                        accessibilityRole="button"
-                                    >
-                                        {ocupado ? (
-                                            <ActivityIndicator color={D.fondo} />
-                                        ) : (
-                                            <Text style={[estilos.botonPrincipalTexto, accion === 'desactivar' && { color: '#fff' }]}>
-                                                {paso === 'qr' ? 'Activar' : accion === 'activar' ? 'Continuar' : accion === 'desactivar' ? 'Desactivar' : 'Generar'}
-                                            </Text>
-                                        )}
-                                    </TouchableOpacity>
-                                </>
-                            )}
-                        </View>
-                    </ScrollView>
-                </View>
-            </View>
-        </Modal>
+        <Dialogo titulo={mostrarCodigos ? "Códigos de respaldo" : TITULOS[accion]}
+            etapa={etapa} icono="lock" ocupado={ocupado} peligro={desactivar} onCerrar={cerrar}>
+            {paso === "contrasena" && (
+                <>
+                    <Text style={tema.estilo(s.description)}>
+                        {DESCRIPCIONES[accion]}
+                    </Text>
+                    <CampoFormulario label="Contraseña actual" revelarClave autoComplete="current-password"
+                        autoCapitalize="none" autoCorrect={false} editable={!ocupado}
+                        value={contrasena} onChangeText={v => { setContrasena(v); setError(""); }}
+                        onSubmitEditing={activar ? continuar : undefined} />
+                </>
+            )}
+            {soloApp && qr && (
+                <>
+                    <Text style={tema.estilo(s.description)}>Agregá una cuenta en tu app autenticadora y escaneá el QR.</Text>
+                    <View style={{ alignSelf: "center", backgroundColor: "#fff", padding: 10, borderRadius: RADIOS.imagen }}>
+                        <Image source={{ uri: qr.imagen }} style={{ width: 200, height: 200 }}
+                            accessibilityLabel="Código QR para la app autenticadora" />
+                    </View>
+                    <Text style={tema.estilo(s.description)}>También podés ingresar esta clave manualmente y elegir la opción basada en tiempo.</Text>
+                    <Text selectable style={[s.value, { color: tema.colores.acento, textAlign: "center" }]}>
+                        {secretoLegible(qr.secreto)}
+                    </Text>
+                </>
+            )}
+            {!mostrarCodigos && (soloApp || !activar) && (
+                <CampoFormulario apilado label={soloApp ? "Código de 6 dígitos de la app" : "Código de la app o de respaldo"}
+                    autoCapitalize="none" autoCorrect={false} autoComplete="one-time-code" textContentType="oneTimeCode"
+                    keyboardType={soloApp ? "number-pad" : "default"} maxLength={soloApp ? 7 : 12}
+                    editable={!ocupado} value={codigo} onChangeText={v => { setCodigo(v); setError(""); }}
+                    onSubmitEditing={continuar} />
+            )}
+            {mostrarCodigos && (
+                <>
+                    <Text style={tema.estilo(s.description)}>
+                        Guardá estos códigos en un lugar seguro. Cada uno permite ingresar una sola vez si perdés el teléfono. No volveremos a mostrarlos.
+                    </Text>
+                    <View style={s.links}>
+                        {respaldo.map(c => (
+                            <Text key={c} selectable style={tema.estilo([s.value, {
+                                backgroundColor: D.profundo, textAlign: "center", flexGrow: 1,
+                                flexBasis: "45%", padding: 8, borderRadius: RADIOS.contenedor,
+                            }])}>{c}</Text>
+                        ))}
+                    </View>
+                    {respaldo.length ? (
+                        <Boton texto="Descargar los códigos (.txt)" secundario ocupado={ocupado} onPress={descargarCodigos} />
+                    ) : (
+                        <Text accessibilityRole="alert" style={tema.estilo(s.warning)}>No recibimos códigos. Generá nuevos desde Seguridad.</Text>
+                    )}
+                    {!!descarga && <Text role="status" style={tema.estilo(s.success)}>{descarga}</Text>}
+                </>
+            )}
+            {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={tema.estilo(s.warning)}>{error}</Text>}
+            {mostrarCodigos ? (
+                <Boton texto={respaldo.length ? "Ya los guardé" : "Cerrar"} disabled={ocupado} onPress={cerrar} />
+            ) : (
+                <Acciones texto={soloApp ? "Activar" : ACCIONES[accion]}
+                    ocupado={ocupado} peligro={desactivar} onCerrar={cerrar} onConfirmar={continuar} />
+            )}
+        </Dialogo>
     );
 }
-
-const estilos = StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-    dialogo: {
-        width: '100%',
-        maxWidth: 460,
-        maxHeight: '92%',
-        backgroundColor: '#141414',
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: 'rgba(255,214,0,0.3)',
-        padding: 22,
-    },
-    titulo: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 10 },
-    texto: { color: 'rgba(255,255,255,0.7)', fontSize: 14, lineHeight: 20, marginBottom: 10 },
-    etiqueta: { color: '#fff', fontSize: 14, fontWeight: '600', marginBottom: 6 },
-    campo: {
-        backgroundColor: 'rgba(255,255,255,0.06)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.2)',
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        color: '#fff',
-        fontSize: 15,
-        marginBottom: 10,
-    },
-    campoCodigo: { fontSize: 20, letterSpacing: 4, textAlign: 'center' },
-    qrMarco: { alignSelf: 'center', backgroundColor: '#fff', padding: 10, borderRadius: 10, marginBottom: 12 },
-    qr: { width: 200, height: 200 },
-    secreto: {
-        color: D.amarillo,
-        fontFamily: 'monospace',
-        fontSize: 15,
-        letterSpacing: 1,
-        textAlign: 'center',
-        marginBottom: 14,
-    },
-    codigos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-    codigo: {
-        width: '47%',
-        color: '#fff',
-        fontFamily: 'monospace',
-        fontSize: 15,
-        textAlign: 'center',
-        paddingVertical: 8,
-        borderRadius: 6,
-        backgroundColor: 'rgba(255,255,255,0.06)',
-    },
-    error: { color: '#FF6B6B', fontSize: 13, marginBottom: 8 },
-    botones: { flexDirection: 'row', gap: 12, marginTop: 8 },
-    botonSecundario: {
-        flex: 1,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.2)',
-        borderRadius: 8,
-        paddingVertical: 12,
-        paddingHorizontal: 10,
-        alignItems: 'center',
-        minHeight: 44,
-    },
-    botonSecundarioTexto: { color: '#fff', fontWeight: '600' },
-    botonPrincipal: { flex: 1, backgroundColor: D.amarillo, borderRadius: 8, paddingVertical: 12, alignItems: 'center', minHeight: 44 },
-    botonPeligro: { backgroundColor: '#B42318' },
-    botonPrincipalTexto: { color: D.fondo, fontWeight: '700' },
-});

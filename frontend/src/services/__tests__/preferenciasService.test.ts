@@ -73,3 +73,13 @@ test("ignora valores persistidos inválidos", async () => {
     silencioso: false,
   });
 });
+
+test("el sonido en primer plano espera la carga y respeta los cambios sin reiniciar", async () => {
+  const { storage, servicio } = iniciar();
+  storage.leerJson.mockResolvedValue({ silencioso: true });
+  expect(await servicio.sonidoHabilitado()).toBe(false);
+  await servicio.actualizarPreferencias({ silencioso: false });
+  expect(await servicio.sonidoHabilitado()).toBe(true);
+  await servicio.actualizarPreferencias({ silencioso: true });
+  expect(await servicio.sonidoHabilitado()).toBe(false);
+});
