@@ -79,3 +79,27 @@ describe('TraspasoTelefono (pendiente #3)', () => {
         expect(onCancelar).toHaveBeenCalled();
     });
 });
+
+test('no confirma la recepción si el resultado ya se consumió o falta', async () => {
+    const completar = jest.fn();
+    await render(<TraspasoTelefono visible {...props} onCancelar={jest.fn()} onCompletar={completar} />);
+    await screen.findByLabelText(QR);
+    consultar.mockResolvedValueOnce({ exito: true, estado: 'completado', resultado: null });
+    await avisar();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/procesar/);
+    expect(screen.queryByLabelText(QR)).toBeNull();
+    expect(completar).not.toHaveBeenCalled();
+});
+
+test('evita consultas simultáneas y se recupera después de perder la conexión', async () => {
+    await render(<TraspasoTelefono visible {...props} onCancelar={jest.fn()} onCompletar={jest.fn()} />);
+    await screen.findByLabelText(QR);
+    consultar.mockResolvedValueOnce({ exito: false, error: 'Sin conexión.' });
+    await Promise.all([avisar(), avisar()]);
+    expect(consultar).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Sin conexión/);
+    consultar.mockResolvedValueOnce({ exito: true, estado: 'abierto' });
+    await avisar();
+    expect(await screen.findByText(/Enlace abierto/)).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).toBeNull();
+});

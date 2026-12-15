@@ -54,11 +54,11 @@ export async function cancelarTraspaso(id: number): Promise<void> {
 /** En el teléfono: el nombre y el DNI que cargó la computadora. */
 export async function abrirTraspaso(
     codigo: string,
-): Promise<{ exito: true; nombreCompleto: string; dni: string } | Error> {
-    const r = await llamarApi<{ exito: true; traspaso: { nombreCompleto: string; dni: string } }>(
+): Promise<{ exito: true; nombreCompleto: string; dni: string; expiraEn?: string } | Error> {
+    const r = await llamarApi<{ exito: true; traspaso: { nombreCompleto: string; dni: string; expiraEn?: string } }>(
         `/api/identidad/traspasos/codigo/${encodeURIComponent(codigo)}`,
     );
-    return r.exito ? { exito: true, nombreCompleto: r.traspaso.nombreCompleto, dni: r.traspaso.dni } : { exito: false, error: r.error };
+    return r.exito ? { exito: true, nombreCompleto: r.traspaso.nombreCompleto, dni: r.traspaso.dni, expiraEn: r.traspaso.expiraEn } : { exito: false, error: r.error };
 }
 
 export async function enviarResultadoTraspaso(

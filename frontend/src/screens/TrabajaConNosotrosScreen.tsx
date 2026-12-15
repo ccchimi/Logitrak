@@ -32,7 +32,28 @@ import type { RefScrollView } from "../types/refs";
 
 const ULTIMO_PASO = PASOS.length - 1;
 
-export default function TrabajaConNosotrosScreen({ navigation }: any) {
+type Navegacion = {
+  replace: (pantalla: "Chofer") => void;
+  navigate: (pantalla: "Home", datos: undefined, opciones: { pop: boolean }) => void;
+};
+
+function erroresDelPaso(paso: number, datos: DatosChofer, vehiculoId: string | null, escaneo: ResultadoEscaneo | null): ErroresChofer {
+  if (paso === 0) return validarDatosChofer(datos);
+  if (paso === 1 && !vehiculoId) return { vehiculoId: "Elegí un vehículo para continuar." };
+  if (paso === 2 && !escaneo) return { identidad: "Completá el escaneo de DNI y la selfie para continuar." };
+  return {};
+}
+
+function accionPrincipal(paso: number, enviando: boolean) {
+  const ultimo = paso === ULTIMO_PASO;
+  const accion = ultimo ? "Enviar postulación" : "Continuar";
+  return {
+    texto: enviando ? "Enviando postulación…" : accion,
+    icono: ultimo ? "send" : "chevron",
+  } as const;
+}
+
+export default function TrabajaConNosotrosScreen({ navigation }: { navigation: Navegacion }) {
   const tema = useTema();
   const { width } = useWindowDimensions();
   const ancho = width >= 1200;
@@ -54,6 +75,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
   const [vehiculoId, setVehiculoId] = useState<string | null>(null);
   const [mostrarEscaner, setMostrarEscaner] = useState(false);
   const [mostrarTraspaso, setMostrarTraspaso] = useState(false);
+  const [desdeTelefono, setDesdeTelefono] = useState(false);
   const [escaneo, setEscaneo] = useState<ResultadoEscaneo | null>(null);
   const bloqueo = useRef(false);
   const vivo = useRef(true);
@@ -68,20 +90,15 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
     };
   }, []);
 
-  const cargarFlota = async () => {
-    setCargandoFlota(true);
-    try {
-      const lista = await listarVehiculos();
-      if (vivo.current) setFlota(lista);
-    } catch {
-      if (vivo.current) setFlota([]);
-    } finally {
-      if (vivo.current) setCargandoFlota(false);
-    }
-  };
   useEffect(() => {
-    void cargarFlota();
-  }, []);
+    if (!cargandoFlota) return;
+    let activo = true;
+    void listarVehiculos().then(
+      lista => { if (activo) setFlota(lista); },
+      () => { if (activo) setFlota([]); },
+    ).finally(() => { if (activo) setCargandoFlota(false); });
+    return () => { activo = false; };
+  }, [cargandoFlota]);
 
   const cambiarPaso = (nuevo: number) => {
     Keyboard.dismiss();
@@ -89,7 +106,10 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
     setPaso(nuevo);
     scroll.current?.scrollTo({ y: 0, animated: false });
     if (Platform.OS === "web")
-      requestAnimationFrame(() => (encabezado.current as any)?.focus?.());
+      requestAnimationFrame(() => {
+        const titulo = encabezado.current;
+        if (titulo && "focus" in titulo && typeof titulo.focus === "function") titulo.focus();
+      });
   };
 
   const actualizar = (clave: keyof DatosChofer, valor: string) => {
@@ -103,14 +123,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
     setErrores((prev) => ({ ...prev, [clave]: validarDatosChofer(datos)[clave] }));
 
   const validarPaso = () => {
-    const e: ErroresChofer =
-      paso === 0
-        ? validarDatosChofer(datos)
-        : paso === 1 && !vehiculoId
-          ? { vehiculoId: "Elegí un vehículo para continuar." }
-          : paso === 2 && !escaneo
-            ? { identidad: "Completá el escaneo de DNI y la selfie para continuar." }
-            : {};
+    const e = erroresDelPaso(paso, datos, vehiculoId, escaneo);
     setErrores(e);
     const primera =
       ORDEN_CAMPOS.find((clave) => e[clave]) ??
@@ -173,11 +186,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
     }
   };
 
-  const textoPrincipal = enviando
-    ? "Enviando postulación…"
-    : paso === ULTIMO_PASO
-      ? "Enviar postulación"
-      : "Continuar";
+  const principal = accionPrincipal(paso, enviando);
 
   return (
     <KeyboardAvoidingView
@@ -240,7 +249,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
                         vehiculoId={vehiculoId}
                         columnas={columnas}
                         error={errores.vehiculoId}
-                        onReintentar={() => void cargarFlota()}
+                        onReintentar={() => setCargandoFlota(true)}
                         onElegir={(id) => {
                           setVehiculoId(id);
                           setErrores({});
@@ -251,6 +260,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
                       <PasoIdentidad
                         escaneo={escaneo}
                         error={errores.identidad}
+                        desdeTelefono={desdeTelefono}
                         onEscanear={() => setMostrarEscaner(true)}
                         onUsarTelefono={() => setMostrarTraspaso(true)}
                       />
@@ -282,8 +292,8 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
                       }
                     />
                     <Boton
-                      texto={textoPrincipal}
-                      icono={paso === ULTIMO_PASO ? "send" : "chevron"}
+                      texto={principal.texto}
+                      icono={principal.icono}
                       ocupado={enviando}
                       onPress={() => (paso === ULTIMO_PASO ? void enviar() : avanzar())}
                     />
@@ -300,6 +310,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
         dni={datos.dni}
         onCancelar={() => setMostrarEscaner(false)}
         onCompletar={(r) => {
+          setDesdeTelefono(false);
           setEscaneo(r);
           setMostrarEscaner(false);
           setErrores({});
@@ -313,6 +324,7 @@ export default function TrabajaConNosotrosScreen({ navigation }: any) {
           urlBase={urlBaseDeLaApp(window.location)}
           onCancelar={() => setMostrarTraspaso(false)}
           onCompletar={(r) => {
+            setDesdeTelefono(true);
             setEscaneo(r);
             setMostrarTraspaso(false);
             setErrores({});

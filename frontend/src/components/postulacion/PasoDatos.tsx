@@ -49,6 +49,7 @@ export default function PasoDatos({
           inputs.current[clave] = el;
         }}
         label={label}
+        apilado={!columnas || clave === "domicilio"}
         obligatorio
         icono={icono}
         value={datos[clave]}

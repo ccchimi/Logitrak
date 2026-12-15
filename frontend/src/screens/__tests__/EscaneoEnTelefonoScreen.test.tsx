@@ -58,3 +58,27 @@ describe('EscaneoEnTelefonoScreen (pendiente #3)', () => {
         expect(screen.getByRole('button', { name: /Empezar/ })).toBeEnabled();
     });
 });
+
+test('al perder la conexión permite reenviar las mismas capturas sin alterar la prueba de vida', async () => {
+    abrir.mockResolvedValue({ exito: true, nombreCompleto: 'Juan Perez', dni: '30111222' });
+    enviar.mockResolvedValueOnce({ exito: false, error: 'Verificá tu conexión.' })
+        .mockResolvedValueOnce({ exito: false, error: 'El código venció o ya se usó.' });
+    await render(<EscaneoEnTelefonoScreen codigo={CODIGO} />);
+    await fireEvent.press(await screen.findByText('Empezar'));
+    await fireEvent.press(screen.getByText('Escaneo terminado'));
+    await fireEvent.press(await screen.findByText('Reintentar envío'));
+    expect(enviar).toHaveBeenCalledTimes(2);
+    expect(enviar.mock.calls[1]).toEqual(enviar.mock.calls[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/venció/);
+    expect(screen.queryByText('Reintentar envío')).toBeNull();
+    expect(screen.queryByText(/Empezar/)).toBeNull();
+});
+
+test('permite reabrir el enlace si falla la primera consulta', async () => {
+    abrir.mockResolvedValueOnce({ exito: false, error: 'Sin conexión.' })
+        .mockResolvedValueOnce({ exito: true, nombreCompleto: 'Juan Perez', dni: '30111222', expiraEn: '2030-01-01T15:30:00Z' });
+    await render(<EscaneoEnTelefonoScreen codigo={CODIGO} />);
+    await fireEvent.press(await screen.findByText('Reintentar conexión'));
+    expect(await screen.findByText(/El código vence a las/)).toBeOnTheScreen();
+    expect(abrir).toHaveBeenCalledTimes(2);
+});

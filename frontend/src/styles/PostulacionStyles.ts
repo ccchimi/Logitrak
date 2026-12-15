@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { DISENO as D } from "../theme/diseno";
+import { DISENO as D, FORMA, RADIOS } from "../theme/diseno";
 
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: D.fondo },
@@ -26,12 +26,12 @@ export const styles = StyleSheet.create({
     lineHeight: 23,
   },
   columns: { flexDirection: "row", gap: 28, alignItems: "flex-start" },
-  aside: { width: 230, paddingVertical: 12, gap: 18 },
+  aside: { flexBasis: "23%", maxWidth: 280, flexShrink: 1, paddingVertical: 12, gap: 18 },
   asideIcon: {
     width: 64,
     height: 64,
-    borderRadius: 18,
-    backgroundColor: "#343C28",
+    borderRadius: RADIOS.contenedor,
+    backgroundColor: D.seleccion,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -66,8 +66,8 @@ export const styles = StyleSheet.create({
     width: "100%",
     minWidth: 0,
     padding: 30,
-    borderRadius: 22,
-    backgroundColor: "#29332D",
+    borderRadius: RADIOS.tarjeta,
+    backgroundColor: D.superficie,
     borderWidth: 1,
     borderColor: "#48564C",
     shadowColor: "#000",
@@ -84,8 +84,8 @@ export const styles = StyleSheet.create({
   stepCount: { fontFamily: D.medio, color: D.amarillo, fontSize: 12 },
   track: {
     height: 4,
-    borderRadius: 2,
-    backgroundColor: "#4D5A50",
+    borderRadius: RADIOS.progreso,
+    backgroundColor: "#545454",
     overflow: "hidden",
   },
   fill: { height: 4, width: "100%", backgroundColor: D.amarillo },
@@ -98,9 +98,9 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stepCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    minWidth: 28,
+    minHeight: 28,
+    borderRadius: RADIOS.navegacion,
     borderWidth: 1,
     borderColor: "#718076",
     alignItems: "center",
@@ -123,10 +123,10 @@ export const styles = StyleSheet.create({
   sectionIcon: {
     width: 42,
     height: 42,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#3C432A",
+    backgroundColor: D.seleccion,
   },
   sectionTitle: {
     fontFamily: D.titulo,
@@ -142,8 +142,8 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     padding: 16,
-    backgroundColor: "#202923",
-    borderRadius: 12,
+    backgroundColor: D.campoOscuro,
+    borderRadius: RADIOS.contenedor,
     alignItems: "flex-start",
   },
   vehicles: {
@@ -154,14 +154,14 @@ export const styles = StyleSheet.create({
   },
   vehicle: {
     width: "100%",
-    backgroundColor: "#202923",
+    backgroundColor: D.campoOscuro,
     borderWidth: 1,
     borderColor: "#5F6D62",
-    borderRadius: 14,
+    borderRadius: RADIOS.navegacion,
     padding: 18,
     gap: 8,
   },
-  vehicleActive: { borderColor: D.amarillo, backgroundColor: "#383E25" },
+  vehicleActive: { borderColor: D.amarillo, backgroundColor: D.seleccion },
   vehicleTop: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -176,7 +176,7 @@ export const styles = StyleSheet.create({
   radio: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: FORMA.selector,
     borderWidth: 1,
     borderColor: "#8B9A8F",
     alignItems: "center",
@@ -184,7 +184,7 @@ export const styles = StyleSheet.create({
   },
   radioSelected: { borderColor: D.amarillo, backgroundColor: D.amarillo },
   identity: {
-    borderRadius: 16,
+    borderRadius: RADIOS.tarjeta,
     borderWidth: 1,
     borderColor: "#59685D",
     padding: 24,
@@ -201,7 +201,7 @@ export const styles = StyleSheet.create({
     color: "#FFAEAE",
     backgroundColor: "#4A2929",
     padding: 16,
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     fontFamily: D.cuerpo,
     fontSize: 14,
     lineHeight: 23,
@@ -219,7 +219,7 @@ export const styles = StyleSheet.create({
   review: {
     borderWidth: 1,
     borderColor: "#4E5E52",
-    borderRadius: 12,
+    borderRadius: RADIOS.contenedor,
     padding: 16,
     gap: 10,
   },
@@ -243,7 +243,7 @@ export const styles = StyleSheet.create({
   successIcon: {
     width: 88,
     height: 88,
-    borderRadius: 44,
+    borderRadius: RADIOS.contenedor,
     backgroundColor: "#294B37",
     alignItems: "center",
     justifyContent: "center",
