@@ -122,3 +122,13 @@ export function accionesSobreUsuario(
   const contrasenaTemporal = Boolean(permisos.restablecerContrasena) && esOtro && (u.rol === "cliente" || u.rol === "chofer");
   return { cambiarRol, editarDatos, contrasenaTemporal, accionable: cambiarRol || editarDatos || contrasenaTemporal };
 }
+
+export function periodoArgentina(dias: number, ahora = Date.now()): [string, string] {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(ahora);
+  const parte = (tipo: string) => Number(partes.find((p) => p.type === tipo)?.value);
+  const dia = Date.UTC(parte("year"), parte("month") - 1, parte("day"));
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return [iso(dia - (dias - 1) * 86400000), iso(dia)];
+}

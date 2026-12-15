@@ -8,6 +8,7 @@ export function usePanelAdmin(navigation: any, dias: number) {
   const [recientes, setRecientes] = useState<PedidoAdmin[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [errorRecientes, setErrorRecientes] = useState(false);
   const montado = useRef(false),
     solicitud = useRef(0);
   const cargar = useCallback(async () => {
@@ -17,11 +18,12 @@ export function usePanelAdmin(navigation: any, dias: number) {
     try {
       const [p, r] = await Promise.all([
         obtenerPanel(dias),
-        consultarPedidos(FILTROS_INICIALES, { limite: 10 }),
+        consultarPedidos(FILTROS_INICIALES, { limite: 10 }).catch(() => null),
       ]);
       if (montado.current && id === solicitud.current) {
         setPanel(p);
-        setRecientes(r.pedidos.slice(0, 5));
+        setErrorRecientes(!r);
+        setRecientes(r?.pedidos.slice(0, 5) ?? []);
       }
     } catch (e) {
       if (montado.current && id === solicitud.current) {
@@ -42,5 +44,5 @@ export function usePanelAdmin(navigation: any, dias: number) {
       quitar();
     };
   }, [cargar, navigation]);
-  return { panel, recientes, cargando, error, cargar };
+  return { panel, recientes, errorRecientes, cargando, error, cargar };
 }

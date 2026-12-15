@@ -75,13 +75,13 @@ export default function ListaUsuarios(props: Props) {
             {usuarios.map((u) => {
               const a = acciones(u);
               return (
+                <View key={u.id} style={[s.tableRow, { minHeight: 76, borderColor: tema.colores.borde }]}>
                 <Pressable
-                  key={u.id}
                   disabled={!a.accionable}
                   onPress={() => abrirPrincipal(u, a, props)}
                   accessibilityRole={a.accionable ? "button" : undefined}
                   accessibilityLabel={etiquetaDeLaFila(u, a)}
-                  style={[s.tableRow, { minHeight: 76, borderColor: tema.colores.borde }]}
+                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", opacity: pressed ? 0.7 : 1 })}
                 >
                   {celdas(u).map((valor, i) => (
                     <View key={i} style={{ width: ANCHOS[i], paddingRight: 16, gap: 3 }}>
@@ -89,12 +89,13 @@ export default function ListaUsuarios(props: Props) {
                       {i === COLUMNA_EMAIL && !!u.telefono && <TextoAdmin tipo="muted">{u.telefono}</TextoAdmin>}
                     </View>
                   ))}
+                </Pressable>
                   <View style={{ width: ANCHOS[7] }}>
-                    {a.contrasenaTemporal && (a.editarDatos || a.cambiarRol) ? (
+                    {a.contrasenaTemporal ? (
                       <Boton texto="Contraseña temporal" secundario onPress={() => onContrasenaTemporal(u)} />
                     ) : null}
                   </View>
-                </Pressable>
+                </View>
               );
             })}
           </View>
@@ -104,11 +105,11 @@ export default function ListaUsuarios(props: Props) {
   }
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 12, flexDirection: "row", flexWrap: "wrap" }}>
       {usuarios.map((u) => {
         const a = acciones(u);
         return (
-          <PanelAdmin key={u.id} style={{ padding: 18 }}>
+          <PanelAdmin key={u.id} style={{ padding: 18, flexBasis: 340, flexShrink: 1, flexGrow: 1 }}>
             <View style={[s.row, { justifyContent: "space-between" }]}>
               <TextoAdmin tipo="heading" style={{ flexShrink: 1 }}>
                 {u.nombreCompleto}

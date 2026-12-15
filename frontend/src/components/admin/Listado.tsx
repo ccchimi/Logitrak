@@ -1,3 +1,4 @@
+import { RADIOS } from "../../theme/diseno";
 import React from "react";
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { useTema } from "../../hooks/useTema";
@@ -27,10 +28,10 @@ export const estilosListado = StyleSheet.create({
   input: {
     minHeight: 46,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: RADIOS.input,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13,
+    fontSize: 16,
   },
   tableRow: {
     flexDirection: "row",
@@ -52,12 +53,15 @@ interface PropsCampo {
 
 export function CampoFiltro({ etiqueta, valor, placeholder, onChange, maxLength, autoCorrect, estilo }: PropsCampo) {
   const tema = useTema();
+  const [foco, setFoco] = React.useState(false);
   return (
     <View style={[{ gap: 6 }, estilo]}>
       <TextoAdmin tipo="muted">{etiqueta}</TextoAdmin>
       <TextInput
         accessibilityLabel={etiqueta}
         value={valor}
+        onFocus={() => setFoco(true)} onBlur={() => setFoco(false)}
+        clearButtonMode="while-editing"
         onChangeText={onChange}
         placeholder={placeholder}
         placeholderTextColor={tema.colores.secundario}
@@ -66,7 +70,7 @@ export function CampoFiltro({ etiqueta, valor, placeholder, onChange, maxLength,
         maxLength={maxLength}
         style={[
           estilosListado.input,
-          { color: tema.colores.texto, borderColor: tema.colores.borde, backgroundColor: tema.colores.campo },
+          { color: tema.colores.texto, borderColor: foco ? tema.colores.acento : tema.colores.borde, backgroundColor: tema.colores.campo },
         ]}
       />
     </View>
@@ -100,6 +104,7 @@ interface PropsPaginacion {
 const CANTIDADES = ["10", "25", "50", "100"].map((v) => ({ valor: v, texto: v }));
 
 export function Paginacion({ pagina, paginas, total, cantidad, etiquetaCantidad, ocupado = false, onPagina, onCantidad }: PropsPaginacion) {
+  if (!total) return null;
   const { desde, hasta } = rangoDePagina(pagina, Number(cantidad), total);
   return (
     <PanelAdmin>
@@ -107,11 +112,11 @@ export function Paginacion({ pagina, paginas, total, cantidad, etiquetaCantidad,
         <TextoAdmin>
           Página {pagina} de {paginas} · {desde}–{hasta} de {total}
         </TextoAdmin>
-        {/* Los dos botones van juntos: en el teléfono "Siguiente" se iba solo a
-            otra línea. */}
-        <View style={{ flexDirection: "row", gap: 12 }}>
+        <View style={estilosListado.row}>
+          {pagina > 2 && <Boton texto="Primera" secundario disabled={ocupado} onPress={() => onPagina(1)} />}
           <Boton texto="Anterior" secundario disabled={pagina <= 1 || ocupado} onPress={() => onPagina(pagina - 1)} />
           <Boton texto="Siguiente" secundario disabled={pagina >= paginas || ocupado} onPress={() => onPagina(pagina + 1)} />
+          {pagina < paginas - 1 && <Boton texto="Última" secundario disabled={ocupado} onPress={() => onPagina(paginas)} />}
         </View>
         <SelectorAdmin etiqueta={etiquetaCantidad} valor={cantidad} opciones={CANTIDADES} onChange={onCantidad} />
       </View>

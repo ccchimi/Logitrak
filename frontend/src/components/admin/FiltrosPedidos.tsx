@@ -4,8 +4,7 @@ import { useTema } from "../../hooks/useTema";
 import type { AtencionAdmin, PanelServidor } from "../../services/panelAdminService";
 import {
   ESTADOS_ADMIN,
-  fechaLocalAdmin,
-  inicioPeriodo,
+  periodoArgentina,
   NOMBRE_ESTADO_ADMIN,
   type FiltrosAdmin,
 } from "../../helpers/panelAdmin";
@@ -58,11 +57,20 @@ export default function FiltrosPedidos(p: Props) {
     <CampoFiltro
       etiqueta={etiqueta}
       valor={filtros[clave]}
+      maxLength={clave === "busqueda" ? 80 : 10}
+      autoCorrect={false}
       placeholder={placeholder}
       onChange={(v) => p.onCambiar(clave, v)}
       estilo={{ flex: 1, minWidth: 150 }}
     />
   );
+  const activos = [filtros.desde, filtros.hasta, filtros.cliente, filtros.chofer,
+    filtros.orden !== "recientes", p.atencion !== "todos"].filter(Boolean).length;
+  const etiquetaFiltros = activos ? `Filtros avanzados (${activos})` : "Filtros avanzados";
+  let detalle = "sin chofer o vencimientos superados";
+  if (p.atencion === "pendientes") detalle = "pendientes o asignados";
+  else if (filtros.estado === "activos") detalle = "SLA vencido";
+  else if (filtros.estado === "pendiente" && filtros.chofer === "sin_asignar") detalle = "pagados sin chofer";
   const busqueda = filtros.busqueda.trim();
 
   return (
@@ -71,19 +79,19 @@ export default function FiltrosPedidos(p: Props) {
         <TextoAdmin tipo="heading">Encontrá lo que buscás</TextoAdmin>
         <Boton texto="Restablecer filtros" secundario onPress={p.onRestablecer} />
         <Boton
-          texto={p.avanzados ? "Ocultar filtros avanzados" : "Filtros avanzados"}
+          texto={p.avanzados ? "Ocultar filtros avanzados" : etiquetaFiltros}
           secundario
           icono="filter"
           onPress={p.onAvanzados}
         />
       </View>
       <View style={s.row}>
-        {campo("busqueda", "Número de pedido", "Código o identificador")}
+        {campo("busqueda", "Buscar pedidos", "Código, ID, origen o destino")}
         <SelectorAdmin etiqueta="Estado" valor={filtros.estado} opciones={ESTADOS} onChange={(v) => p.onCambiar("estado", v)} />
       </View>
       <Desplegable visible={p.avanzados} style={{ gap: 14 }}>
         <View style={s.row}>
-          {campo("desde", "Creado desde · fecha local", "AAAA-MM-DD")}
+          {campo("desde", "Creado desde · Argentina", "AAAA-MM-DD")}
           {campo("hasta", "Creado hasta · inclusive", "AAAA-MM-DD")}
         </View>
         <View style={s.row}>
@@ -91,7 +99,7 @@ export default function FiltrosPedidos(p: Props) {
             <ChipAdmin
               key={d}
               texto={`Últimos ${d} días`}
-              onPress={() => p.onPeriodo(fechaLocalAdmin(inicioPeriodo(d, Date.now())), fechaLocalAdmin(Date.now()))}
+              onPress={() => p.onPeriodo(...periodoArgentina(d))}
             />
           ))}
         </View>
@@ -123,7 +131,7 @@ export default function FiltrosPedidos(p: Props) {
       </TextoAdmin>
       {p.atencion !== "todos" && (
         <TextoAdmin tipo="muted">
-          Atención: {p.atencion === "revision" ? "sin chofer o vencimientos superados" : "pendientes o asignados"}.
+          Atención: {detalle}.
         </TextoAdmin>
       )}
       {!!p.fechaError && <TextoAdmin style={{ color: tema.colores.error }}>{p.fechaError}</TextoAdmin>}

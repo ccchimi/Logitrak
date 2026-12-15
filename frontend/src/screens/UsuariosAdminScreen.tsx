@@ -28,6 +28,7 @@ const METRICAS = [
   ["todos", "Usuarios registrados", "total", "Todas las cuentas de la aplicación"],
   ["cliente", "Clientes", "clientes", "Cuentas con rol de cliente"],
   ["chofer", "Choferes", "choferes", "Cuentas con rol de chofer"],
+  ["soporte", "Soporte", "soporte", "Cuentas de atención al cliente"],
   ["admin", "Administradores", "administradores", "Cuentas con acceso administrativo"],
 ] as const;
 
@@ -52,6 +53,8 @@ export default function UsuariosAdminScreen(props: any) {
 
 function Usuarios() {
   const tema = useTema();
+  const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const inicio = React.useRef(0);
   const { width } = useWindowDimensions();
   const [filtros, setFiltros] = useState<FiltrosUsuariosAdmin>(FILTROS_USUARIOS);
   const [pagina, setPagina] = useState(1);
@@ -81,7 +84,7 @@ function Usuarios() {
   useFocusEffect(
     useCallback(() => {
       let vigente = true;
-      setDatos(null);
+
       setError("");
       setCargando(!fechaError);
       if (fechaError)
@@ -92,6 +95,10 @@ function Usuarios() {
         try {
           const respuesta = await obtenerUsuariosAdmin(filtros, pagina, Number(cantidad));
           if (vigente) {
+            if (pagina > Math.max(1, respuesta.paginas)) {
+              setPagina(Math.max(1, respuesta.paginas));
+              return;
+            }
             setDatos(respuesta);
             setActualizado(new Date().toISOString());
           }
@@ -154,7 +161,7 @@ function Usuarios() {
         </PanelAdmin>
       );
     }
-    if (cargando) return <CargaLista />;
+    if (cargando) return <CargaLista etiqueta="Cargando usuarios" />;
     if (!datos) return null;
     const encontrados = datos.total === 1 ? "usuario encontrado" : "usuarios encontrados";
     return (
@@ -171,7 +178,7 @@ function Usuarios() {
         ) : (
           <ListaUsuarios
             usuarios={datos.usuarios}
-            ancho={width >= 900}
+            ancho={width >= 1650}
             acciones={acciones}
             onEditarDatos={setEditandoDatos}
             onCambiarRol={setEditando}
@@ -184,8 +191,12 @@ function Usuarios() {
           total={datos.total}
           cantidad={cantidad}
           etiquetaCantidad="Usuarios por página"
-          onPagina={setPagina}
+          onPagina={(n) => {
+            scroll.current?.scrollTo({ y: inicio.current, animated: false });
+            setPagina(n);
+          }}
           onCantidad={(v) => {
+            scroll.current?.scrollTo({ y: inicio.current, animated: false });
             setCantidad(v);
             setPagina(1);
           }}
@@ -197,7 +208,7 @@ function Usuarios() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
-        keyboardShouldPersistTaps="handled"
+        ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
         style={{ flex: 1, backgroundColor: tema.colores.fondo }}
         contentContainerStyle={[s.content, width < 900 && { padding: 16, paddingBottom: 32 }]}
       >
@@ -205,15 +216,15 @@ function Usuarios() {
           <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
             <TextoAdmin tipo="eyebrow">COMUNIDAD LOGITRAK</TextoAdmin>
             <TextoAdmin tipo="title">Todos los usuarios</TextoAdmin>
-            <TextoAdmin tipo="muted">Encontrá cada cuenta registrada: clientes, choferes y administradores.</TextoAdmin>
+            <TextoAdmin tipo="muted">Encontrá cada cuenta registrada: clientes, choferes, soporte y administradores.</TextoAdmin>
           </View>
-          <Boton texto="Actualizar" secundario ocupado={cargando} onPress={actualizar} />
+          <Boton texto="Actualizar" secundario disabled={!!fechaError} ocupado={cargando} onPress={actualizar} />
         </View>
         <View style={s.row}>
           {METRICAS.map(([rol, titulo, clave, nota]) => (
             <MetricaAdmin
               key={rol}
-              style={width < 900 ? { flexBasis: 140, padding: 14 } : undefined}
+              style={width < 700 ? { flexBasis: 140, padding: 14 } : undefined}
               titulo={titulo}
               valor={datos?.resumen[clave] ?? "—"}
               nota={nota}
@@ -242,11 +253,17 @@ function Usuarios() {
             ))}
           </View>
           <Boton
-            texto={avanzados ? "Ocultar fecha de alta y orden" : "Filtrar por fecha de alta y ordenar"}
+            texto={avanzados ? "Ocultar fecha de alta y orden" : "Fecha de alta y orden"}
             icono="filter"
             secundario
             onPress={() => setAvanzados((v) => !v)}
           />
+          {!avanzados && (filtros.desde || filtros.hasta || filtros.orden !== "recientes") && (
+            <TextoAdmin tipo="muted">
+              {filtros.desde && `Desde ${filtros.desde} · `}{filtros.hasta && `Hasta ${filtros.hasta} · `}
+              {ORDENES.find((o) => o.valor === filtros.orden)?.texto}
+            </TextoAdmin>
+          )}
           <Desplegable visible={avanzados}>
             <View style={s.row}>
               {campoFecha("desde", "Registrados desde")}
@@ -268,9 +285,9 @@ function Usuarios() {
           </TextoAdmin>
           {!!fechaError && <TextoAdmin style={{ color: tema.colores.error }}>{fechaError}</TextoAdmin>}
         </PanelAdmin>
-        {resultados()}
-        <ContrasenaTemporalModal usuario={recuperando} onCerrar={() => setRecuperando(null)} />
-        <CambiarRolModal
+        <View style={{ gap: 16 }} onLayout={(e) => { inicio.current = e.nativeEvent.layout.y; }}>{resultados()}</View>
+        <ContrasenaTemporalModal key={recuperando?.id ?? "cerradoContrasenaTemporal"} usuario={recuperando} onCerrar={() => setRecuperando(null)} />
+        <CambiarRolModal key={editando?.id ?? "cerradoCambiarRol"}
           usuario={editando}
           onCerrar={() => setEditando(null)}
           onCambiado={() => {
@@ -278,7 +295,7 @@ function Usuarios() {
             actualizar();
           }}
         />
-        <EditarUsuarioModal
+        <EditarUsuarioModal key={editandoDatos?.id ?? "cerradoEditarUsuario"}
           usuario={editandoDatos}
           puedeCambiarRol={!!editandoDatos && acciones(editandoDatos).cambiarRol}
           onCerrar={() => setEditandoDatos(null)}

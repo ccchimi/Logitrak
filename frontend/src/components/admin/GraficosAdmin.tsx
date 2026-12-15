@@ -1,3 +1,4 @@
+import { RADIOS } from "../../theme/diseno";
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { ESTADOS_ADMIN, NOMBRE_ESTADO_ADMIN } from "../../helpers/panelAdmin";
@@ -33,9 +34,9 @@ export default function GraficosAdmin({
   const elegida = serie.find((d) => d.fecha === seleccion);
   const totalPeriodo = ESTADOS_ADMIN.reduce((a, e) => a + (distribucion[e] ?? 0), 0);
   return (
-    <View style={{ gap: 20 }}>
-      <PanelAdmin>
-        <TextoAdmin tipo="heading">El pulso de tus operaciones</TextoAdmin>
+    <View style={{ gap: 20, flexDirection: "row", flexWrap: "wrap" }}>
+      <PanelAdmin style={{ flexGrow: 2, flexBasis: 560, flexShrink: 1 }}>
+        <TextoAdmin tipo="heading">Pedidos y entregas</TextoAdmin>
         <TextoAdmin tipo="muted">
           Pedidos creados{conEntregas ? " y entregas" : ""} por día · últimos{" "}
           {dias} días · hora de Argentina
@@ -109,8 +110,7 @@ export default function GraficosAdmin({
                           style={{
                             flex: 1,
                             height: Math.max(2, (d.creados / max) * 148),
-                            borderTopLeftRadius: 5,
-                            borderTopRightRadius: 5,
+                            borderRadius: RADIOS.progreso,
                             backgroundColor: tema.colores.acento,
                           }}
                         />
@@ -119,8 +119,7 @@ export default function GraficosAdmin({
                             style={{
                               flex: 1,
                               height: Math.max(2, (d.entregados / max) * 148),
-                              borderTopLeftRadius: 5,
-                              borderTopRightRadius: 5,
+                              borderRadius: RADIOS.progreso,
                               backgroundColor: tema.colores.exito,
                             }}
                           />
@@ -144,7 +143,7 @@ export default function GraficosAdmin({
           </>
         )}
       </PanelAdmin>
-      <PanelAdmin>
+      <PanelAdmin style={{ flexGrow: 1, flexBasis: 320, flexShrink: 1 }}>
         <TextoAdmin tipo="heading">Distribución por estado</TextoAdmin>
         <TextoAdmin tipo="muted">
           Estado actual de los pedidos creados en los últimos {dias} días. No
@@ -173,7 +172,7 @@ export default function GraficosAdmin({
                   accessibilityLabel={`${NOMBRE_ESTADO_ADMIN[estado]}: ${n} de ${totalPeriodo}`}
                   style={{
                     height: 8,
-                    borderRadius: 5,
+                    borderRadius: RADIOS.progreso,
                     backgroundColor: tema.colores.campo,
                     overflow: "hidden",
                   }}

@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { useWindowDimensions, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useTema } from "../../hooks/useTema";
-import { DISENO as D } from "../../theme/diseno";
+import { DISENO as D, RADIOS } from "../../theme/diseno";
 import { NOMBRE_ESTADO_ADMIN, PedidoAdmin } from "../../helpers/panelAdmin";
 import type { EstadoEnvio } from "../../services/enviosService";
 import Icono, { NombreIcono } from "../Icono";
@@ -16,7 +16,7 @@ export function TextoAdmin({
   style?: any;
 }>) {
   const tema = useTema();
-  return <Text style={tema.estilo([s[tipo], style])}>{children}</Text>;
+  return <Text accessibilityRole={tipo === "heading" || tipo === "title" ? "header" : undefined} style={tema.estilo([{ flexShrink: 1 }, s[tipo], style])}>{children}</Text>;
 }
 export function PanelAdmin({
   children,
@@ -35,13 +35,17 @@ export function ChipAdmin({
   onPress: () => void;
 }) {
   const tema = useTema();
+  const [hover, setHover] = React.useState(false);
+  const [foco, setFoco] = React.useState(false);
   return (
     <Pressable
+      onFocus={() => setFoco(true)} onBlur={() => setFoco(false)}
+      onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}
       accessibilityRole="button"
       accessibilityState={{ selected: !!activo }}
       onPress={onPress}
       style={({ pressed }) =>
-        tema.estilo([s.chip, activo && s.selected, pressed && { opacity: 0.7 }])
+        tema.estilo([s.chip, activo && s.selected, (hover || foco) && { borderColor: tema.colores.acento, backgroundColor: D.tarjeta }, pressed && { opacity: 0.7 }])
       }
     >
       <TextoAdmin
@@ -89,9 +93,14 @@ export function MetricaAdmin({
   onPress?: () => void;
   style?: ViewStyle;
 }) {
+  const { width } = useWindowDimensions();
   const tema = useTema();
+  const [hover, setHover] = React.useState(false);
+  const [foco, setFoco] = React.useState(false);
   return (
     <Pressable
+      onFocus={() => setFoco(true)} onBlur={() => setFoco(false)}
+      onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={`${titulo}: ${valor}. ${nota}`}
       onPress={onPress}
@@ -99,8 +108,11 @@ export function MetricaAdmin({
       style={({ pressed }) =>
         tema.estilo([
           s.metric,
+          width >= 700 && width < 1200 && { flexBasis: "28%" },
           style,
-          destacado && { borderColor: D.amarillo },
+          destacado && { borderColor: tema.colores.acento },
+          onPress && (hover || foco) && { backgroundColor: D.tarjeta, borderColor: tema.colores.acento },
+          foco && { borderWidth: 2 },
           pressed && { opacity: 0.8 },
         ])
       }
@@ -133,7 +145,7 @@ export function SinPermisoAdmin({ navigation }: any) {
   return (
     <PanelAdmin>
       <TextoAdmin tipo="heading">
-        Acceso exclusivo para administradores
+        Acceso restringido
       </TextoAdmin>
       <TextoAdmin>
         Ingresá con una cuenta autorizada para consultar este panel.
@@ -159,9 +171,9 @@ const s = StyleSheet.create({
     backgroundColor: D.superficie,
     borderWidth: 1,
     borderColor: D.borde,
-    borderRadius: 20,
-    padding: 24,
-    gap: 14,
+    borderRadius: RADIOS.tarjeta,
+    padding: 16,
+    gap: 12,
     minWidth: 0,
   },
   title: { fontFamily: D.titulo, fontSize: 28, lineHeight: 36, color: D.texto },
@@ -171,10 +183,10 @@ const s = StyleSheet.create({
     lineHeight: 27,
     color: D.texto,
   },
-  body: { fontFamily: D.cuerpo, fontSize: 13, lineHeight: 21, color: D.texto },
+  body: { fontFamily: "DMSans_500Medium", fontSize: 14, lineHeight: 21, color: D.texto },
   muted: {
-    fontFamily: D.cuerpo,
-    fontSize: 12,
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
     lineHeight: 20,
     color: D.secundario,
   },
@@ -186,7 +198,7 @@ const s = StyleSheet.create({
   },
   number: {
     fontFamily: D.titulo,
-    fontSize: 38,
+    fontSize: 34,
     lineHeight: 50,
     color: D.texto,
   },
@@ -194,19 +206,20 @@ const s = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: RADIOS.navegacion,
     borderWidth: 1,
     borderColor: D.borde,
     justifyContent: "center",
   },
-  selected: { borderColor: D.amarillo, backgroundColor: "#373F28" },
-  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 9 },
+  selected: { borderColor: D.amarillo, backgroundColor: D.seleccion },
+  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   metric: {
     flexGrow: 1,
-    flexBasis: 180,
-    minWidth: 145,
-    padding: 20,
-    borderRadius: 18,
+    flexBasis: 144,
+    minWidth: 136,
+    padding: 16,
+    boxShadow: "0 3px 8px rgba(0,0,0,0.08)",
+    borderRadius: RADIOS.tarjeta,
     backgroundColor: D.superficie,
     borderWidth: 1,
     borderColor: D.borde,

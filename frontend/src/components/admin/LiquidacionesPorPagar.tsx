@@ -1,58 +1,42 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState, useRef } from "react";
+import PanelPendientes, { usePendientes } from "./PanelPendientes";
 import { Text, TextInput, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
-import { DISENO as D } from "../../theme/diseno";
+import { DISENO as D, RADIOS } from "../../theme/diseno";
 import Boton from "../Boton";
-import { PanelAdmin, TextoAdmin } from "./ElementosAdmin";
+import { TextoAdmin } from "./ElementosAdmin";
 import { formatearARS } from "../../helpers/formato";
 import { formatearCuit } from "../../helpers/datosBancarios";
 import {
   liquidacionesPorPagar,
   marcarLiquidacionPagada,
-  type LiquidacionAdmin,
 } from "../../services/cobrosService";
 
-type Navegacion = { addListener: (evento: "focus", accion: () => void) => () => void };
+type Navegacion = { addListener: (evento: "focus" | "blur", accion: () => void) => () => void };
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
 
-/**
- * Lo que se les debe a los choferes. Con un proveedor de transferencias
- * configurado se paga solo y acá aparecen solo las que fallaron; sin
- * proveedor ("manual"), el admin transfiere desde el banco y lo registra.
- * Se muestra solo si hay alguna.
- */
 export default function LiquidacionesPorPagar({ navigation, version = 0 }: { navigation: Navegacion; version?: number }) {
   const tema = useTema();
-  const [lista, setLista] = useState<LiquidacionAdmin[]>([]);
-  const [proveedor, setProveedor] = useState("manual");
+  const { datos, panel, confirmar } = usePendientes(navigation, version, liquidacionesPorPagar);
+  const lista = datos?.liquidaciones ?? [];
+  const proveedor = datos?.proveedor;
+  const [visible, setVisible] = useState<string | null>(null);
+  const bloqueo = useRef(false);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [referencia, setReferencia] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
-  const cargar = useCallback(() => {
-    void liquidacionesPorPagar().then((r) => {
-      if (!r) return;
-      setLista(r.liquidaciones);
-      setProveedor(r.proveedor);
-    });
-  }, []);
-
-  useEffect(() => {
-    cargar();
-    return navigation.addListener("focus", cargar);
-  }, [cargar, navigation, version]);
-
-  if (lista.length === 0) return null;
-
   const total = lista.filter((l) => l.disponible).reduce((s, l) => s + l.monto, 0);
 
   const registrar = async (codigo: string) => {
-    if (guardando) return;
+    if (bloqueo.current) return;
+    bloqueo.current = true;
     setGuardando(true);
     setError("");
-    const r = await marcarLiquidacionPagada(codigo, referencia.trim());
+    const r = await marcarLiquidacionPagada(codigo, referencia.trim()).catch(() => ({ exito: false as const, error: "No pudimos confirmar el registro. Actualizá la lista antes de reintentar." }));
+    bloqueo.current = false;
     setGuardando(false);
     if (!r.exito) {
       setError(r.error);
@@ -60,22 +44,27 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
     }
     setAbierta(null);
     setReferencia("");
-    setLista((ls) => ls.filter((l) => l.codigo !== codigo));
+    confirmar((r) => ({ ...r, liquidaciones: r.liquidaciones.filter((l) => l.codigo !== codigo) }), "Pago registrado.");
+    setVisible(null);
   };
 
+  if ((!panel.abierto || panel.cargando) && (visible !== null || abierta !== null || referencia !== "")) {
+    setVisible(null);
+    setAbierta(null);
+    setReferencia("");
+  }
+
   return (
-    <PanelAdmin style={{ borderColor: "rgba(255,222,0,0.45)", gap: 10 }}>
-      <TextoAdmin tipo="heading">
-        {lista.length === 1 ? "1 pago a chofer" : `${lista.length} pagos a choferes`}
-        {total > 0 ? ` · ${formatearARS(total)} para transferir ya` : ""}
-      </TextoAdmin>
+    <PanelPendientes {...panel} titulo="Liquidaciones a choferes" cantidad={lista.length} icono="wallet"
+      resumen={total > 0 ? formatearARS(total) + " disponibles" : undefined}
+    >
       <TextoAdmin tipo="muted">
         {proveedor === "manual"
           ? "No hay un proveedor de transferencias configurado: transferí desde el banco a la cuenta de cada chofer y registrá el número de operación."
           : "Se transfieren solas. Acá quedan las que esperan el plazo de reclamo o fallaron."}
       </TextoAdmin>
       {lista.map((l) => (
-        <View key={l.codigo} style={tema.estilo({ padding: 12, borderRadius: 12, backgroundColor: D.profundo, gap: 6 })}>
+        <View key={l.codigo} style={tema.estilo({ padding: 12, borderRadius: RADIOS.tarjeta, backgroundColor: D.profundo, gap: 6 })}>
           <View style={tema.estilo({ flexDirection: "row", justifyContent: "space-between", gap: 8, flexWrap: "wrap" })}>
             <TextoAdmin style={{ fontFamily: D.medio }}>
               {l.choferNombre} ({l.choferCodigo})
@@ -87,9 +76,13 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
             {l.estado === "fallida" && l.error ? ` · falló: ${l.error}` : ""}
           </TextoAdmin>
           {l.cuentaCobro ? (
-            <Text selectable style={tema.estilo({ color: D.texto, fontFamily: D.cuerpo, fontSize: 14 })}>
+            <>
+              <Boton secundario texto={visible === l.codigo ? "Ocultar cuenta" : l.cuentaCobro.tipo + " •••• " + l.cuentaCobro.cbuCvu.slice(-4) + " · Ver cuenta"}
+                onPress={() => setVisible(visible === l.codigo ? null : l.codigo)} />
+              {visible === l.codigo && <Text selectable style={tema.estilo({ color: D.texto, fontFamily: D.cuerpo, fontSize: 14 })}>
               {l.cuentaCobro.tipo} {l.cuentaCobro.cbuCvu} · {l.cuentaCobro.titular} · CUIT {formatearCuit(l.cuentaCobro.cuit)}
-            </Text>
+            </Text>}
+            </>
           ) : (
             <TextoAdmin tipo="muted">El chofer todavía no cargó su cuenta de cobro.</TextoAdmin>
           )}
@@ -99,11 +92,12 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
                 accessibilityLabel="Número de operación de la transferencia"
                 placeholder="Número de operación"
                 placeholderTextColor={tema.color("#9DA8A1")}
+                editable={!guardando}
                 value={referencia}
                 onChangeText={setReferencia}
                 style={tema.estilo({
                   minHeight: 48,
-                  borderRadius: 10,
+                  borderRadius: RADIOS.input,
                   borderWidth: 1,
                   borderColor: "#57645B",
                   color: "#FFF",
@@ -119,7 +113,7 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
               ) : null}
               <View style={tema.estilo({ flexDirection: "row", gap: 8, flexWrap: "wrap" })}>
                 <Boton texto="Registrar pago" ocupado={guardando} disabled={referencia.trim().length < 3} onPress={() => void registrar(l.codigo)} />
-                <Boton texto="Cancelar" secundario onPress={() => setAbierta(null)} />
+                <Boton texto="Cancelar" disabled={guardando} secundario onPress={() => setAbierta(null)} />
               </View>
             </View>
           ) : (
@@ -127,7 +121,7 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
             l.disponible &&
             l.estado !== "en_proceso" && (
               <Boton
-                texto="Ya lo transferí"
+                texto="Ya lo transferí" disabled={guardando}
                 secundario
                 onPress={() => {
                   setAbierta(l.codigo);
@@ -139,6 +133,6 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
           )}
         </View>
       ))}
-    </PanelAdmin>
+    </PanelPendientes>
   );
 }

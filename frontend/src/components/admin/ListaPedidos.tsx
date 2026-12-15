@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useTema } from "../../hooks/useTema";
 import { fechaHoraAdmin, type PedidoAdmin } from "../../helpers/panelAdmin";
 import Boton from "../Boton";
@@ -28,7 +28,9 @@ export default function ListaPedidos({ pedidos, ancho, onVer }: Props) {
           <View style={{ minWidth: 1450 }}>
             <EncabezadoTabla titulos={TITULOS} anchos={ANCHOS} separacion={12} alto={82} />
             {pedidos.map((p) => (
-              <View key={p.id} style={[s.tableRow, { minHeight: 82, borderColor: tema.colores.borde }]}>
+              <Pressable key={p.id} accessibilityRole="button" onPress={() => onVer(p)}
+                accessibilityLabel={`Ver detalle ${p.codigo}, ${p.estado}, de ${p.origen} a ${p.destino}, ${importeAdmin(p)}`}
+                style={({ pressed }) => [s.tableRow, { minHeight: 82, borderColor: tema.colores.borde, opacity: pressed ? 0.7 : 1 }]}>
                 {[
                   p.codigo,
                   fechaHoraAdmin(p.creadoEn),
@@ -51,9 +53,9 @@ export default function ListaPedidos({ pedidos, ancho, onVer }: Props) {
                   <TextoAdmin tipo="muted">{fechaHoraAdmin(p.actualizadoEn)}</TextoAdmin>
                 </View>
                 <View style={{ width: ANCHOS[9] }}>
-                  <Boton texto="Ver" secundario onPress={() => onVer(p)} />
+                  <TextoAdmin style={{ color: tema.colores.acento }}>Ver ›</TextoAdmin>
                 </View>
-              </View>
+              </Pressable>
             ))}
           </View>
         </ScrollView>
@@ -62,9 +64,9 @@ export default function ListaPedidos({ pedidos, ancho, onVer }: Props) {
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 14, flexDirection: "row", flexWrap: "wrap" }}>
       {pedidos.map((p) => (
-        <PanelAdmin key={p.id} style={{ padding: 18 }}>
+        <PanelAdmin key={p.id} style={{ padding: 18, flexBasis: 340, flexShrink: 1, flexGrow: 1 }}>
           <View style={s.row}>
             <TextoAdmin tipo="heading">{p.codigo}</TextoAdmin>
             <EstadoAdmin estado={p.estado} />

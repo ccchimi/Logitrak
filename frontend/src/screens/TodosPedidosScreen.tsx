@@ -25,14 +25,21 @@ import CargaLista from "../components/CargaLista";
 import { puede } from "../services/permisos";
 
 export default function TodosPedidosScreen(props: any) {
-  return puede("envios.ver_todos") ? <Pedidos {...props} /> : <SinPermisoAdmin {...props} />;
+  return puede("envios.ver_todos") ? <Pedidos key={JSON.stringify(props.route?.params)} {...props} /> : <SinPermisoAdmin {...props} />;
 }
 
 function Pedidos({ navigation, route }: any) {
   const tema = useTema();
+  const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const inicio = React.useRef(0);
   const { width } = useWindowDimensions();
-  const [filtros, setFiltros] = useState<FiltrosAdmin>(FILTROS_INICIALES);
-  const [atencion, setAtencion] = useState<AtencionAdmin>("todos");
+  const { estado, atencion: inicial, chofer } = route?.params ?? {};
+  const [filtros, setFiltros] = useState<FiltrosAdmin>({
+    ...FILTROS_INICIALES,
+    estado: ["todos", "activos", ...ESTADOS_ADMIN].includes(estado) ? estado : "todos",
+    chofer: chofer === "sin_asignar" ? chofer : "",
+  });
+  const [atencion, setAtencion] = useState<AtencionAdmin>(["revision", "pendientes"].includes(inicial) ? inicial : "todos");
   const [avanzados, setAvanzados] = useState(width >= 900);
   const [pagina, setPagina] = useState(1);
   const [cantidad, setCantidad] = useState("10");
@@ -42,23 +49,16 @@ function Pedidos({ navigation, route }: any) {
   const [error, setError] = useState("");
   const [opciones, setOpciones] = useState<PanelServidor["opciones"]>({ clientes: [], choferes: [] });
   const solicitud = useRef(0);
+  const invalidarSolicitud = useCallback(() => { solicitud.current++; }, []);
 
-  // Desde el panel se puede llegar con un estado o un tipo de atención ya elegidos.
-  useEffect(() => {
-    const estado = route.params?.estado;
-    setFiltros({
-      ...FILTROS_INICIALES,
-      estado: ["todos", "activos", ...ESTADOS_ADMIN].includes(estado) ? estado : "todos",
-    });
-    setAtencion(["revision", "pendientes"].includes(route.params?.atencion) ? route.params.atencion : "todos");
-    setPagina(1);
-  }, [route.params]);
-
-  useEffect(() => {
+  const [falloOpciones, setFalloOpciones] = useState(false);
+  const cargarOpciones = () => {
+    setFalloOpciones(false);
     void obtenerPanel(7)
       .then((p) => setOpciones(p.opciones))
-      .catch(() => {});
-  }, []);
+      .catch(() => setFalloOpciones(true));
+  };
+  useEffect(cargarOpciones, []);
 
   // La búsqueda se manda cuando se deja de escribir.
   useEffect(() => {
@@ -68,7 +68,10 @@ function Pedidos({ navigation, route }: any) {
 
   const fechaError = errorFechas(filtros);
   const cargar = useCallback(async () => {
-    if (fechaError) return;
+    if (fechaError || busquedaAplicada !== filtros.busqueda) {
+      setCargando(!fechaError);
+      return;
+    }
     const id = ++solicitud.current;
     setCargando(true);
     setError("");
@@ -77,7 +80,9 @@ function Pedidos({ navigation, route }: any) {
         { ...filtros, busqueda: busquedaAplicada },
         { atencion, pagina, limite: Number(cantidad) },
       );
-      if (id === solicitud.current) setDatos({ ...r, actualizado: Date.now() });
+      if (id !== solicitud.current) return;
+      if (pagina > Math.max(1, r.paginas)) setPagina(Math.max(1, r.paginas));
+      else setDatos({ ...r, actualizado: Date.now() });
     } catch (e) {
       if (id === solicitud.current) {
         setDatos(null);
@@ -86,19 +91,23 @@ function Pedidos({ navigation, route }: any) {
     } finally {
       if (id === solicitud.current) setCargando(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtros.estado, filtros.cliente, filtros.chofer, filtros.desde, filtros.hasta, filtros.orden, busquedaAplicada, atencion, pagina, cantidad, fechaError]);
+  }, [filtros, busquedaAplicada, atencion, pagina, cantidad, fechaError]);
 
   useEffect(() => {
     void cargar();
-    return navigation.addListener("focus", () => void cargar());
-  }, [cargar, navigation]);
+    const quitar = navigation.addListener("focus", () => void cargar());
+    return () => {
+      invalidarSolicitud();
+      quitar();
+    };
+  }, [cargar, navigation, invalidarSolicitud]);
 
   const cambiar = (clave: keyof FiltrosAdmin, valor: string) => {
     setFiltros((f) => ({ ...f, [clave]: valor }));
     setPagina(1);
   };
   const reset = () => {
+    setBusquedaAplicada("");
     setFiltros(FILTROS_INICIALES);
     setAtencion("todos");
     setPagina(1);
@@ -111,10 +120,12 @@ function Pedidos({ navigation, route }: any) {
   const actual = Math.min(pagina, paginas);
 
   const resultados = () => {
+    if (fechaError) return null;
+    if (cargando) return <CargaLista />;
     if (error) return <ErrorAdmin error={error} reintentar={cargar} />;
-    if (cargando && !datos) return <CargaLista />;
     if (!datos) return null;
-    const hayPedidosEnElSistema = opciones.clientes.length > 0;
+    const filtrado = atencion !== "todos" || filtros.estado !== "todos" ||
+      !!(filtros.busqueda.trim() || filtros.cliente || filtros.chofer || filtros.desde || filtros.hasta);
     return (
       <>
         <View accessibilityLiveRegion="polite">
@@ -125,16 +136,16 @@ function Pedidos({ navigation, route }: any) {
         </View>
         {pedidos.length === 0 ? (
           <PanelAdmin>
-            <TextoAdmin tipo="heading">{hayPedidosEnElSistema ? "Sin coincidencias" : "Todavía no hay pedidos"}</TextoAdmin>
+            <TextoAdmin tipo="heading">{filtrado ? "Sin coincidencias" : "Todavía no hay pedidos"}</TextoAdmin>
             <TextoAdmin>
-              {hayPedidosEnElSistema
+              {filtrado
                 ? "Probá con otros filtros o restablecé la búsqueda."
                 : "Los pedidos aparecerán acá cuando se registren en la plataforma."}
             </TextoAdmin>
-            <Boton texto="Restablecer filtros" secundario onPress={reset} />
+            {filtrado && <Boton texto="Restablecer filtros" secundario onPress={reset} />}
           </PanelAdmin>
         ) : (
-          <ListaPedidos pedidos={pedidos} ancho={width >= 900} onVer={(p: PedidoAdmin) => verDetalle(p.codigo)} />
+          <ListaPedidos pedidos={pedidos} ancho={width >= 1650} onVer={(p: PedidoAdmin) => verDetalle(p.codigo)} />
         )}
         <Paginacion
           pagina={actual}
@@ -143,8 +154,12 @@ function Pedidos({ navigation, route }: any) {
           cantidad={cantidad}
           etiquetaCantidad="Resultados por página"
           ocupado={cargando}
-          onPagina={setPagina}
+          onPagina={(n) => {
+            scroll.current?.scrollTo({ y: inicio.current, animated: false });
+            setPagina(n);
+          }}
           onCantidad={(v) => {
+            scroll.current?.scrollTo({ y: inicio.current, animated: false });
             setCantidad(v);
             setPagina(1);
           }}
@@ -154,7 +169,7 @@ function Pedidos({ navigation, route }: any) {
   };
 
   return (
-    <ScrollView
+    <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: tema.colores.fondo }}
       contentContainerStyle={[s.content, width < 900 && { padding: 16, paddingBottom: 32 }]}
     >
@@ -164,9 +179,10 @@ function Pedidos({ navigation, route }: any) {
           <TextoAdmin tipo="title">Todos los pedidos</TextoAdmin>
           <TextoAdmin tipo="muted">Consultá la operación, encontrá un envío y abrí su historial.</TextoAdmin>
         </View>
-        <Boton texto="Actualizar" secundario ocupado={cargando} onPress={cargar} />
+        <Boton texto="Actualizar" secundario disabled={!!fechaError} ocupado={cargando} onPress={cargar} />
         <Boton texto="Nuevo pedido" icono="box" onPress={() => navigation.navigate("SolicitudEnvio")} />
       </View>
+      {falloOpciones && <Boton texto="Reintentar carga de clientes y choferes" secundario onPress={cargarOpciones} />}
       <FiltrosPedidos
         filtros={filtros}
         atencion={atencion}
@@ -186,7 +202,7 @@ function Pedidos({ navigation, route }: any) {
         onRestablecer={reset}
         onAbrirCodigo={verDetalle}
       />
-      {resultados()}
+      <View style={{ gap: 16 }} onLayout={(e) => { inicio.current = e.nativeEvent.layout.y; }}>{resultados()}</View>
     </ScrollView>
   );
 }
