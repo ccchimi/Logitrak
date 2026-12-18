@@ -112,7 +112,8 @@ export default function AppNavigator({
 }) {
   const tema = useTema();
   const reducido = useMovimientoReducido();
-  const sesionRestaurada = rutaInicial !== null;
+  const abrirRegistro = rutaInicial === "Registro";
+  const sesionRestaurada = rutaInicial !== null && !abrirRegistro;
   const [listo, setListo] = useState(false);
   const [rutaVisible, setRutaVisible] = useState<string | null>(null);
   const [estadoInicial, setEstadoInicial] = useState<
@@ -157,7 +158,9 @@ export default function AppNavigator({
         }
       }}
       theme={{ ...(tema.claro ? DefaultTheme : DarkTheme), colors: { ...(tema.claro ? DefaultTheme : DarkTheme).colors, background: tema.colores.fondo, card: tema.colores.superficie, text: tema.colores.texto, border: tema.colores.borde, primary: tema.colores.acento } }}
-      initialState={estadoInicial}
+      initialState={abrirRegistro
+        ? { index: 1, routes: [{ name: "Login" }, { name: "Registro" }] }
+        : estadoInicial}
       onStateChange={(estado) => {
         const nombre = rutaActual(estado);
         setRutaVisible(nombre);
@@ -166,7 +169,7 @@ export default function AppNavigator({
       }}
     >
       <Stack.Navigator
-        initialRouteName={rutaInicial ?? "Login"}
+        initialRouteName={abrirRegistro ? "Login" : rutaInicial ?? "Login"}
         screenOptions={{
           animation: reducido ? "none" : "fade",
           animationDuration: 220,

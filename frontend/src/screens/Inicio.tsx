@@ -38,10 +38,11 @@ type SectionKey = "services" | "solutions" | "how" | "coverage" | "plans";
 
 type InicioProps = {
   onGoLogin: () => void;
+  onGoRegistro: () => void;
   onAbrirPagina?: (pagina: PaginaPublica) => void;
 };
 
-export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
+export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: InicioProps) {
   const tema = useTema();
   const reducido = useMovimientoReducido();
   const { width, height, fontScale } = useWindowDimensions();
@@ -465,7 +466,9 @@ export default function Inicio({ onGoLogin, onAbrirPagina }: InicioProps) {
         <SeccionPlanes
           isMobile={isMobile}
           sectionRef={guardarSeccion("plans")}
-          onElegirPlan={irAlLogin}
+          ancho={contentWidth}
+          escala={fontScale}
+          onRegistro={onGoRegistro}
         />
 
         <SeccionApp isMobile={isMobile} />

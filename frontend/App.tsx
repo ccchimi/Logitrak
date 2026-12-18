@@ -93,11 +93,11 @@ export default function App() {
   const enTransicion = useRef(false);
   useEffect(() => () => progreso.stopAnimation(), [progreso]);
 
-  const cambiarVista = (entrar: boolean) => {
+  const cambiarVista = (entrar: boolean, ruta: "Registro" | null = null) => {
     if (enTransicion.current) return;
     if (entrar) void cargarNavegacion();
     const cambiar = () => {
-      if (entrar) setRutaInicial(null);
+      if (entrar) setRutaInicial(ruta);
       setMostrarApp(entrar);
     };
     if (reducido) {
@@ -174,7 +174,11 @@ export default function App() {
         <MejorasWeb />
 
         {paginaPublica ?? (!mostrarApp ? (
-          <Inicio onGoLogin={irAlLoginReal} onAbrirPagina={abrirPagina} />
+          <Inicio
+            onGoLogin={irAlLoginReal}
+            onGoRegistro={() => cambiarVista(true, "Registro")}
+            onAbrirPagina={abrirPagina}
+          />
         ) : (
           <RootFlowProvider value={{ volverAlInicio, puedeVolver: true }}>
             <Suspense fallback={cargando}>

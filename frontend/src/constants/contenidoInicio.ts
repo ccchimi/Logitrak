@@ -1,3 +1,5 @@
+import type { NombreIcono } from "../components/Icono";
+
 export const HERO_IMAGE =
   'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=2000';
 
@@ -77,21 +79,79 @@ export const testimonials = [
   },
 ];
 
-export const plans = [
+export type Plan = {
+  name: 'Free' | 'Plus' | 'Pyme' | 'A medida';
+  icon: NombreIcono;
+  badge?: string;
+  price: string;
+  unit?: string;
+  description: string;
+  items: string[];
+  cta: string;
+};
+
+export const plans: Plan[] = [
   {
-    name: 'Emprendedor', price: '$0', unit: '/ mes', featured: false, cta: 'Empezar gratis',
-    items: ['Hasta 30 envíos por mes', 'Rastreo en vivo', 'Soporte por email'],
-  },
-  {
-    name: 'Pyme', price: '$49', unit: '/ mes', featured: true, cta: 'Probar 14 días',
+    name: 'Free',
+    icon: 'box',
+    price: 'Gratis',
+    unit: '$0 por mes',
+    description: 'Empezá a enviar sin compromisos. Ideal para particulares y emprendedores que están dando sus primeros pasos.',
     items: [
-      'Envíos ilimitados', 'Rastreo + alertas automáticas', 'Panel multiusuario',
-      'Soporte prioritario', 'API de integración',
+      'Hasta 5 cotizaciones por día.',
+      'Acceso a envíos estándar.',
+      'Seguimiento de envíos en tiempo real.',
+      'Historial de pedidos.',
+      'Acceso al asistente virtual Boxy.',
     ],
+    cta: 'Empezar gratis',
   },
   {
-    name: 'Empresa', price: 'A medida', unit: '', featured: false, cta: 'Hablar con ventas',
-    items: ['Todo lo del plan Pyme', 'SLA garantizado', 'Account manager dedicado', 'Integraciones a medida'],
+    name: 'Plus',
+    icon: 'flash',
+    badge: 'Recomendado',
+    price: '$8.999',
+    unit: 'por mes',
+    description: 'Ahorrá en cada envío y ampliá tus posibilidades. Pensado para quienes realizan envíos frecuentes y buscan optimizar sus costos.',
+    items: [
+      'Todo lo incluido en Free.',
+      'Hasta 15 cotizaciones por día.',
+      'Descuentos exclusivos en envíos.',
+      'Acceso a promociones especiales.',
+    ],
+    cta: 'Elegir Plus',
+  },
+  {
+    name: 'Pyme',
+    icon: 'truck',
+    badge: 'Para empresas',
+    price: '$39.999',
+    unit: 'por mes',
+    description: 'Impulsá el crecimiento de tu negocio con mayor capacidad operativa, atención personalizada y soluciones para productos que requieren cuidados especiales.',
+    items: [
+      'Todo lo incluido en Plus.',
+      'Hasta 110 cotizaciones por día.',
+      'Soporte humano en tiempo real.',
+      'Acceso a envíos con cadena de frío.',
+      'Atención prioritaria ante incidencias.',
+    ],
+    cta: 'Elegir Pyme',
+  },
+  {
+    name: 'A medida',
+    icon: 'chart',
+    badge: 'Para grandes volúmenes',
+    price: 'A medida',
+    description: 'Tu negocio crece y nuestra logística se adapta. Diseñemos juntos una solución personalizada para acompañar el volumen y las necesidades de tu operación.',
+    items: [
+      'Todo lo incluido en Pyme.',
+      'Cotizaciones diarias según tus necesidades.',
+      'Tarifas personalizadas por volumen de envíos.',
+      'Ejecutivo de cuenta dedicado.',
+      'Integración con tiendas online.',
+      'Soluciones logísticas personalizadas.',
+    ],
+    cta: 'Contactar con ventas',
   },
 ];
 
@@ -106,7 +166,7 @@ export const faqs = [
   },
   {
     q: '¿Puedo integrar logitrak con mi tienda?',
-    a: 'Con el plan Pyme o superior accedés a nuestra API para integrar tu e-commerce o ERP en minutos, sin desarrollo a medida.',
+    a: 'La integración con tiendas online está prevista para el plan A medida. Todavía no está disponible.',
   },
   {
     q: '¿Qué pasa si necesito cancelar un envío?',

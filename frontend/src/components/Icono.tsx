@@ -9,6 +9,7 @@ const GLIFOS = {
   person: "\ue7fd",
   lock: "\ue897",
   edit: "\ue3c9",
+  flash: "\ue3e7",
   chart: "\ue24b",
   search: "\ue8b6",
   filter: "\ue429",
