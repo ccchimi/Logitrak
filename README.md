@@ -15,20 +15,49 @@ La aplicación comparte una base de código para **web, Android e iOS**, desarro
 
 Render despliega la API automáticamente con cada push a `main`; la Web App se publica con el workflow [`web.yml`](.github/workflows/web.yml).
 
+## Estado del proyecto (21/12/2026)
+
+Versión presentada en el final del Seminario Final (23/12/2026).
+
+| | |
+|---|---|
+| **Web App** | [ccchimi.github.io/Logitrak](https://ccchimi.github.io/Logitrak/) |
+| **App para Android** | [Logitrak-1.0.0.apk](https://github.com/ccchimi/Logitrak/releases/download/v1.0.0-tesis/Logitrak-1.0.0.apk) ([Release v1.0.0-tesis](https://github.com/ccchimi/Logitrak/releases/tag/v1.0.0-tesis)) |
+| **Entregables** | [Análisis, diseño, pruebas, Gantt y manual de usuario](docs/seminario/README.md) |
+| **Pruebas automáticas** | 629 en la app y 447 en el backend, en la CI de cada push |
+| **Carga de la Web App en el celular** | 2,4 a 2,7 s ([medición](docs/qa/medicion-de-calidad.md), sección 8) |
+| **Concurrencia** | 200 usuarios a la vez por debajo de 3 s en una API local ([pruebas de carga](docs/qa/pruebas-de-carga.md)) |
+| **Pagos** | Mercado Pago con credenciales de prueba: no hay cobros reales |
+
+**Lo último que se sumó (diciembre de 2026):**
+
+- **Planes** Free, Plus, Pyme y A medida en la portada y dentro de la app: el cliente ve su plan actual en la barra superior y en Mi Perfil, con un comparador. El Free lleva al registro y los pagos de los otros planes figuran como "próximamente".
+- **Checkout** con resumen, cuponera integrada (el descuento se valida antes de pagar) y la actividad de pagos de cada envío, para retomar un pago pendiente.
+- **Conversaciones** unificadas entre Boxy, Soporte y el chat del envío, sin perder el borrador si falla el envío.
+- **Boxy** rechaza lo que Logitrak no transporta: personas, animales vivos, armas, drogas y dinero en efectivo.
+- **Envíos** con el próximo paso destacado, estados de pago y de búsqueda de chofer separados, y pedidos pendientes que se pueden retomar.
+- **Choferes:** cuenta de cobro (CBU/CVU) con liquidaciones por viaje, que se pagan 72 h después de la entrega, y estadísticas por período.
+- **Avisar un problema:** desde el viaje en curso, el chofer abre Soporte con el envío ya cargado, elige el motivo (dirección, cliente ausente, carga, vehículo u otro) y el aviso pasa directo a una persona del equipo.
+- **Panel del equipo** reorganizado: indicadores primero y una bandeja de pendientes con devoluciones, pagos a choferes y pedidos de arrepentimiento.
+- **Legales:** términos, privacidad, aceptación en el registro, botón de arrepentimiento y página para eliminar la cuenta.
+- **Diseño:** paleta oscura y esquinas unificadas, foco visible, movimiento reducido y portada adaptada a la orientación de la pantalla.
+- **Postulación:** guía de identidad, permiso de cámara, escaneo del DNI desde el teléfono más robusto y, si la cámara no lee el código, la opción de subir una foto del DNI (se lee el mismo código y se cruzan los mismos datos).
+- **Ícono** de Boxy en la app, en Android y en la pestaña de la web.
+
 ## Funcionalidades y roles
 
 El sistema tiene cuatro roles. Los permisos efectivos se comprueban en el backend; ocultar una acción en la interfaz no reemplaza esa autorización.
 
 | Rol | Acceso y funciones principales |
 |---|---|
-| `cliente` | Se registra en la aplicación. Cotiza con Boxy, crea y paga pedidos, consulta seguimiento, historial, cupones, notificaciones y soporte, y califica al chofer cuando recibe el envío. |
-| `chofer` | Se obtiene mediante la postulación y verificación de identidad. Consulta las ofertas que su vehículo puede llevar (peso facturable, bultos, volumen y capacidad especial, con las mismas reglas que usó el cotizador), lleva un viaje a la vez, registra avances y confirma entregas. Ve su promedio de calificaciones y los comentarios de los clientes. |
+| `cliente` | Se registra en la aplicación aceptando los términos y la política de privacidad. Cotiza con Boxy, crea y paga pedidos (con cupones de descuento en el checkout), retoma pagos pendientes, consulta seguimiento, historial, cupones, notificaciones y soporte, y califica al chofer cuando recibe el envío. Puede descargar sus datos, eliminar su cuenta y pedir el arrepentimiento de una compra. |
+| `chofer` | Se obtiene mediante la postulación y verificación de identidad. Consulta las ofertas que su vehículo puede llevar (peso facturable, bultos, volumen y capacidad especial, con las mismas reglas que usó el cotizador), lleva un viaje a la vez, registra avances, avisa problemas del viaje a soporte y confirma entregas. Ve su promedio de calificaciones y los comentarios de los clientes, sus estadísticas por período y, en Cobros, su cuenta bancaria y lo que se le liquida por cada viaje. |
 | `soporte` | Lo asigna un administrador. Accede al panel operativo, consulta envíos, usuarios, cotizaciones y pagos; atiende consultas y puede desbloquear un PIN de entrega. |
-| `admin` | Si la base no tiene ningún admin, el primero se crea al arrancar con `ADMIN_INICIAL_USUARIO` y `ADMIN_INICIAL_CONTRASENA`; los demás los nombra otro administrador desde Usuarios. Tiene las capacidades de soporte y permisos adicionales sobre reembolsos, roles, edición de los datos de otras cuentas, documentación y mantenimiento. |
+| `admin` | Si la base no tiene ningún admin, el primero se crea al arrancar con `ADMIN_INICIAL_USUARIO` y `ADMIN_INICIAL_CONTRASENA`; los demás los nombra otro administrador desde Usuarios. Tiene las capacidades de soporte y permisos adicionales sobre reembolsos, pagos a choferes, roles, edición de los datos de otras cuentas, documentación y mantenimiento. |
 
-El panel del equipo muestra los indicadores de las últimas 24 horas, la serie de pedidos por día y las alertas, todo calculado en el servidor (`GET /api/envios/panel`). Desde ahí se ven las devoluciones que hay que hacer a mano, se consultan todos los pedidos con filtros, orden y paginación del lado del servidor, y se administra el listado de usuarios con búsqueda y filtros: el admin corrige los datos de otras cuentas y soporte genera las contraseñas temporales de recuperación.
+El panel del equipo muestra los indicadores de las últimas 24 horas, la serie de pedidos por día y las alertas, todo calculado en el servidor (`GET /api/envios/panel`). Una bandeja de pendientes agrupa las devoluciones que hay que hacer a mano, los pagos a choferes para transferir y los pedidos de arrepentimiento. Desde ahí se consultan todos los pedidos con filtros, orden y paginación del lado del servidor, y se administra el listado de usuarios con búsqueda y filtros: el admin corrige los datos de otras cuentas y soporte genera las contraseñas temporales de recuperación.
 
-La aplicación también incluye una página pública de presentación, acceso y registro, recuperación de contraseña, Mi Perfil, preferencias de tema, notificaciones y la postulación de choferes.
+La aplicación también incluye una página pública de presentación (con los planes Free, Plus, Pyme y A medida), acceso y registro, recuperación de contraseña, Mi Perfil, preferencias de tema, notificaciones, la postulación de choferes y las páginas legales: términos, privacidad, botón de arrepentimiento y eliminación de la cuenta ([legal.md](docs/legal.md)).
 
 ## Circuito de un envío
 
@@ -38,6 +67,7 @@ La aplicación también incluye una página pública de presentación, acceso y 
 4. **Seguimiento.** El chofer registra hitos del viaje; el cliente consulta estados, datos del chofer, historial de eventos y una ruta en el mapa. Mientras lleva el envío, la app del chofer comparte su ubicación GPS (con la app abierta y, si el chofer lo activa, también minimizada) y el cliente lo ve moverse en el mapa, con la antigüedad de la última posición. Solo se guarda la última posición del viaje en curso y se borra al terminar. Mientras el envío está asignado o en viaje, cliente y chofer conversan en el chat del envío, con texto y fotos; al terminar, la conversación queda para leer. Realtime complementa las consultas periódicas de estados, eventos, ubicación y mensajes cuando está configurado.
 5. **Entrega.** Se confirma mediante el PIN del receptor y una foto de comprobante. Hay un límite de intentos y un mecanismo de desbloqueo para soporte y administración. Desde que el envío está pago, el cliente descarga un comprobante en PDF con el envío, el pago y la entrega.
 6. **Eventos y avisos.** El servidor registra eventos en un outbox y los procesa para generar notificaciones y solicitar envíos push cuando corresponde.
+7. **Cobro del chofer.** La entrega genera una liquidación con lo que le corresponde (la tarifa menos la comisión). A las 72 h, si no hay un reclamo abierto, se le transfiere a su CBU/CVU con el proveedor configurado o, mientras no lo haya, el admin la transfiere desde el banco y la registra en el panel.
 
 Los estados principales de los envíos son `pendiente`, `asignado`, `en_viaje`, `entregado` y `cancelado`. El estado del pago se registra por separado.
 
@@ -270,7 +300,7 @@ npm test
 npm run test:cobertura
 ```
 
-El backend suma 423 pruebas (cobertura de alrededor del 94 % de líneas), entre ellas una del **circuito completo** de un envío (`src/integracion/circuito-completo.test.js`): cotización calculada en el servidor, pago, oferta solo al chofer con el vehículo adecuado, retiro, entrega con PIN y foto, avisos, calificación, comprobante e historial.
+El backend suma 447 pruebas (cobertura de alrededor del 94 % de líneas), entre ellas una del **circuito completo** de un envío (`src/integracion/circuito-completo.test.js`): cotización calculada en el servidor, pago, oferta solo al chofer con el vehículo adecuado, retiro, entrega con PIN y foto, avisos, calificación, comprobante e historial.
 
 Las pruebas que necesitan PostgreSQL deben usar `TEST_DATABASE_URL` con una base descartable. Sin esa configuración, parte de las pruebas de integración se omite. No se debe reutilizar la base operativa para ejecutar pruebas.
 
@@ -305,7 +335,9 @@ El detalle de cada punto abierto, con su prioridad y qué hace falta para cerrar
 
 ## Documentación relacionada
 
-- [Análisis y diseño (entregables del Seminario Final)](docs/seminario/README.md): requerimientos, casos de uso, prototipos, diagramas de clases, entidad relación y componentes, casos de prueba, trazabilidad, interfaces, manual de instalación y plan post cursada.
+- [Análisis y diseño (entregables del Seminario Final)](docs/seminario/README.md): requerimientos (también por plataforma, Web y APK), casos de uso, prototipos, diagramas de clases, entidad relación y componentes, casos de prueba, trazabilidad, interfaces, manual de instalación, plan post cursada, Gantt y [manual de usuario](docs/seminario/18-manual-de-usuario.md).
+- [Términos, privacidad y botón de arrepentimiento](docs/legal.md) y [publicación en Google Play](docs/mobile/play-store.md).
+- [Pruebas de carga](docs/qa/pruebas-de-carga.md) y [pendientes](docs/pendientes-logitrak.md).
 - [Backend: configuración, endpoints y operación](backend/README.md).
 - [Frontend: aplicación y estructura](frontend/README.md).
 - [Mobile App: instalación, configuración y builds Android/iOS](docs/mobile/README.md).

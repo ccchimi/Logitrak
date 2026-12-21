@@ -41,7 +41,7 @@ El mapa web tiene su implementación en `MapaSeguimiento.web.tsx`. No se utiliza
 | `src/services/api.ts` | URL base, HTTP, encabezados, sesiones, refresh y tratamiento de errores de conexión. |
 | `src/services/*Service.ts` | Contratos y operaciones de cada dominio. |
 | `src/services/botLogistica/` | Conversación, interpretación y cotización de Boxy. |
-| `src/services/botSoporte/` | Asistente local de soporte. |
+| `src/services/botSoporte/` | Asistente local de soporte y motivos para avisar un problema desde el viaje (`PROBLEMAS_VIAJE`). |
 | `src/services/realtime*.ts` | Suscripciones para seguimiento y soporte. |
 | `src/services/almacenamiento.ts`, `monitoreo/` | Persistencia local y reporte de errores. |
 | `src/hooks/` | Tema, preferencias, movimiento reducido, animaciones de Boxy, panel del equipo y GPS del viaje (`useGpsDelViaje`, `useCompartirUbicacion`). |
@@ -61,7 +61,7 @@ Boxy es un motor basado en reglas que se ejecuta en el cliente; no es un modelo 
 |---|---|
 | `nlp.ts`, `conversacion.ts` | Interpretación de respuestas y conducción de la conversación. Cada respuesta guardada se puede tocar para corregirla sin reiniciar: `SolicitudEnvioScreen` la valida de nuevo y sigue donde estaba o recotiza, y la cotización anterior queda marcada como reemplazada. |
 | `direcciones.ts` | Validación y normalización de direcciones, cobertura y estimación de distancias. Si rechaza una dirección, indica qué dato revisar (`datosARevisar`) y propone hasta 3 parecidas de la cobertura (`sugerirDirecciones`), que `ComposerBoxy` muestra como botones. |
-| `cargas.ts` | Clasificación de la carga y necesidades especiales. |
+| `cargas.ts` | Clasificación de la carga y necesidades especiales. Antes de cotizar, `cargaNoPermitida` rechaza lo que Logitrak no transporta (personas, animales vivos, armas, drogas, dinero en efectivo), explica por qué y vuelve a pedir la descripción. |
 | `tarifas.ts` | Selección de vehículo y desglose del precio, capacidades, tiempos y condiciones. |
 | `conocimiento.ts`, `types.ts` | Datos y contratos compartidos por el motor. |
 
@@ -86,24 +86,24 @@ La predicción logística del [roadmap](../docs/MODULO-IA-PREDICTIVA.md) es una 
 |---|---|
 | `Login`, `Registro`, `Recuperar` | Inicio de sesión (con el paso del código si la cuenta tiene verificación en dos pasos, y el de elegir una contraseña nueva si entró con una temporal), alta de clientes y pedido de recuperación a soporte. El registro exige aceptar los términos y la política de privacidad. |
 | `Legal`, `Arrepentimiento` | Términos y condiciones, política de privacidad y botón de arrepentimiento. También se abren sin sesión desde el pie de la portada y con `?pagina=terminos`, `?pagina=privacidad` o `?pagina=arrepentimiento` ([legal.md](../docs/legal.md)). |
-| `Home` | Inicio de cliente o panel operativo para cuentas con permiso de consultar todos los envíos. |
-| `SolicitudEnvio` | Conversación con Boxy y confirmación de cotización. |
-| `Pago` | Checkout de Mercado Pago y formulario de tarjeta simulada. |
-| `Seguimiento`, `DetalleEnvio` | Mapa, estado, eventos, datos del chofer con su promedio de calificaciones, comprobante de entrega, la calificación del envío, la descarga del comprobante en PDF y el acceso al chat con los mensajes sin leer. |
+| `Home` | Inicio de cliente (envíos paginados, con el estado del pago separado de la búsqueda de chofer y los pedidos pendientes para retomar) o panel operativo para cuentas con permiso de consultar todos los envíos: indicadores primero y una bandeja de pendientes con devoluciones, pagos a choferes y pedidos de arrepentimiento. |
+| `SolicitudEnvio` | Conversación con Boxy y confirmación de cotización. Comparte con Soporte y el chat del envío el componente `Conversacion`: conserva la posición de lectura, permite volver al final y no pierde el borrador si falla el envío. |
+| `Pago` | Checkout con resumen (`ResumenPago`), cuponera integrada (el descuento se revalida antes de pagar), Mercado Pago y formulario de tarjeta simulada (`FormularioTarjeta`). |
+| `Seguimiento`, `DetalleEnvio` | El próximo paso del envío destacado (`ProximoPaso`), mapa con controles para web y móvil, estado, eventos, datos del chofer con su promedio de calificaciones, comprobante de entrega, la calificación del envío, la descarga del comprobante en PDF y el acceso al chat con los mensajes sin leer. |
 | `ChatEnvio` | Chat del envío entre el cliente y el chofer, con texto y fotos (se tocan para ampliarlas): mensajes por día, "Enviado"/"Leído" en el último propio y el motivo cuando está cerrado. Se abre desde el detalle, la tarjeta del viaje del chofer o el aviso. |
 | `Historial` | Envíos entregados, de a 20, con "Cargar más" (o al llegar al final) y búsqueda por código o dirección. El resumen (cantidad, total pagado y cumplimiento del SLA) viene del servidor, y cada envío dice si el retiro se demoró. |
-| `Perfil` | Datos, cambio de contraseña, verificación en dos pasos (equipo), preferencias, descarga de los datos de la cuenta, cierre de sesión y eliminación de cuenta según restricciones. |
+| `Perfil` | Plan actual del cliente (`PlanUsuario`, con el comparador de planes), datos, cambio de contraseña, verificación en dos pasos (equipo), preferencias, descarga de los datos de la cuenta, cierre de sesión y eliminación de cuenta según restricciones. |
 | `Cuponera` | Cupones acreditados con su vencimiento ("Vence en 3 días", "Venció el…"), resaltado en la última semana, y cómo usarlos. El aviso de cupón por vencer abre esta pantalla. |
-| `TrabajaConNosotros` | Formulario de postulación por pasos, vehículo, DNI y selfie. En la Web App ofrece "Seguir con el teléfono": `TraspasoTelefono` muestra un QR y recibe el escaneo hecho en el teléfono. |
+| `TrabajaConNosotros` | Formulario de postulación por pasos, vehículo, DNI y selfie, con una guía de identidad (`GuiaIdentidad`) y el pedido de permiso de cámara (`PermisoCamara`). En la Web App ofrece "Seguir con el teléfono": `TraspasoTelefono` muestra un QR y recibe el escaneo hecho en el teléfono. Si la cámara no lee el código, `EscanerIdentidad` permite subir una foto del dorso (lee el PDF417 de la imagen con `scanFromURLAsync`) y otra del frente; la selfie sigue siendo con la cámara. |
 | `EscaneoEnTelefono` | Lo que abre el teléfono desde ese QR (`?escanear=<código>`, sin iniciar sesión): el mismo escáner de identidad, y el resultado vuelve a la computadora. `App.tsx` la muestra en lugar de la app cuando la dirección trae el código. |
-| `Chofer` | Ofertas que su vehículo puede llevar (un viaje a la vez), asignación, avances, chat con el cliente, cierre de viaje y la tarjeta "Tu calificación" con su promedio y los últimos comentarios. |
+| `Chofer` | Ofertas que su vehículo puede llevar (un viaje a la vez), asignación, avances, chat con el cliente, "Avisar un problema" (abre Soporte con el envío precargado), cierre de viaje y la tarjeta "Tu calificación" con su promedio y los últimos comentarios. |
 | `Estadisticas` | Rendimiento de los últimos 7, 30 o 365 días. El gráfico agrupa entregas por día, bloques de cinco días o mes calendario. La valoración es histórica. |
 | `TodosPedidos` | Todos los pedidos con filtros (estado, cliente, chofer, fechas, "requiere atención"), búsqueda, orden y páginas numeradas, resueltos en el servidor. |
 | `UsuariosAdmin` | Usuarios con filtros, paginación, edición de datos y cambio de roles según permisos. |
-| `Soporte` | Asistente, tickets, conversación y atención del equipo. |
+| `Soporte` | Asistente, tickets, conversación y atención del equipo. Si llega con `envioCodigo` desde el viaje del chofer, muestra los motivos del viaje y crea la consulta vinculada y derivada a una persona. |
 | `Notificaciones` | Bandeja y lectura de avisos. |
-| `MetodosPago` | Maqueta de los métodos de pago del cliente: avisa que todavía no guarda tarjetas (pendiente #22). |
-| `MetodoCobro` | Cobros del chofer (`CuentaCobroScreen`): carga su CBU/CVU, titular y CUIT/CUIL (validados con sus dígitos verificadores) y ve cuánto tiene por cobrar y cobrado por cada viaje. |
+| `MetodosPago` | Actividad de pagos del cliente por envío (`ActividadPagos`): consulta los pagos y retoma uno pendiente, comprobando el importe y el estado del envío antes de abrir el checkout y sin duplicar la operación. Las tarjetas guardadas siguen pendientes (#22). |
+| `MetodoCobro` | Cobros del chofer (`CuentaCobroScreen`): la cuenta de destino (`CuentaDestino`, con el CBU/CVU y el CUIT/CUIL ocultos salvo al modificarla, validados con sus dígitos verificadores) y los movimientos (`Movimientos`) con saldos por cobrar y cobrado y filtros por estado. |
 
 Las ofertas, su toma y el aviso a los choferes usan las mismas reglas con las que el cotizador eligió el vehículo: peso facturable (el mayor entre el real y el volumétrico), bultos, volumen y capacidad especial (cadena de frío, carga voluminosa o mercancía peligrosa). El backend las aplica (`servicios/envios/compatibilidad.js`). Un chofer con un envío asignado o en viaje no recibe ofertas ni puede tomar otro; la consola ya ocultaba las ofertas durante el viaje.
 
