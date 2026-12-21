@@ -3,8 +3,8 @@
 Lista de tareas pendientes y limitaciones conocidas. Lo que ya está implementado
 y verificado se saca de acá; el historial queda en los commits.
 
-**Alcance (03/12/2026).** La meta inmediata es el final de la tesis, el
-22/12/2026; no hay un lanzamiento al mercado previsto para esa fecha. Los
+**Alcance (21/12/2026).** La meta inmediata es la mesa de la tesis, el
+23/12/2026; no hay un lanzamiento al mercado previsto para esa fecha. Los
 puntos marcados como **plan a futuro** quedan para antes de un lanzamiento
 comercial: no hacen falta para mostrar el sistema funcionando.
 
