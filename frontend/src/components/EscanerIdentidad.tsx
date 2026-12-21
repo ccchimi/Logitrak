@@ -11,8 +11,10 @@ import {
 } from "react-native";
 import {
   CameraView,
+  scanFromURLAsync,
   type BarcodeScanningResult,
 } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
 import FaceDetection from "@react-native-ml-kit/face-detection";
 import {
   DniEscaneado,
@@ -105,7 +107,10 @@ function useCapturas({ nombreCompleto, dni, onCompletar }: Props) {
   const manejarCodigo = ({ data }: BarcodeScanningResult) => {
     if (lockRef.current || fase !== "dni") return;
     lockRef.current = true;
+    procesarCodigo(data);
+  };
 
+  const procesarCodigo = (data: string) => {
     const parsed = parsearDniPdf417(data);
     if (!parsed) {
       setError(
@@ -128,6 +133,68 @@ function useCapturas({ nombreCompleto, dni, onCompletar }: Props) {
     setDatos(parsed);
     setError(null);
     setFase("dniFrente");
+  };
+
+  // Alternativa a la cámara en vivo: una foto del documento elegida de la galería
+  // o de la computadora. El código del dorso se lee igual que con la cámara.
+  const elegirFoto = async (conBase64: boolean) => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: conBase64 ? 0.5 : 1, base64: conBase64 });
+    return r.canceled ? null : r.assets?.[0] ?? null;
+  };
+
+  const subirDorso = async () => {
+    if (fase !== "dni" || capturando.current) return;
+    capturando.current = true;
+    setOcupado(true);
+    setError(null);
+    try {
+      const foto = await elegirFoto(false);
+      if (!foto || !vivo.current) return;
+      const codigos = await scanFromURLAsync(foto.uri, ["pdf417"]);
+      if (!vivo.current) return;
+      const codigo = codigos.find((c) => c.data)?.data;
+      if (!codigo) {
+        setError("No encontramos el código de barras en esa foto. Subí una foto nítida del dorso completo, sin reflejos ni recortes.");
+        return;
+      }
+      if (lockRef.current) return;
+      lockRef.current = true;
+      procesarCodigo(codigo);
+    } catch {
+      if (vivo.current) setError("No pudimos leer esa foto. Probá con otra imagen del dorso del DNI.");
+    } finally {
+      capturando.current = false;
+      if (vivo.current) setOcupado(false);
+    }
+  };
+
+  const pasarASelfie = (base64: string) => {
+    dniFrenteRef.current = base64;
+    setLista(false);
+    setDemora(false);
+    setGestoIdx(0);
+    setFase("liveness");
+  };
+
+  const subirFrente = async () => {
+    if (fase !== "dniFrente" || capturando.current) return;
+    capturando.current = true;
+    setOcupado(true);
+    setError(null);
+    try {
+      const foto = await elegirFoto(true);
+      if (!foto || !vivo.current) return;
+      if (!foto.base64) {
+        setError("No pudimos procesar esa foto. Probá con otra imagen del frente del DNI.");
+        return;
+      }
+      pasarASelfie(foto.base64);
+    } catch {
+      if (vivo.current) setError("No pudimos abrir esa foto. Probá con otra imagen del frente del DNI.");
+    } finally {
+      capturando.current = false;
+      if (vivo.current) setOcupado(false);
+    }
   };
 
   const finalizar = (livenessOk: boolean) => {
@@ -157,11 +224,7 @@ function useCapturas({ nombreCompleto, dni, onCompletar }: Props) {
         setError("No pudimos procesar la foto. Enfocá todo el frente del DNI y repetí la captura.");
         return;
       }
-      dniFrenteRef.current = foto.base64;
-      setLista(false);
-      setDemora(false);
-      setGestoIdx(0);
-      setFase("liveness");
+      pasarASelfie(foto.base64);
     } catch {
       setError("No pudimos tomar la foto. Mantené la cámara quieta y volvé a intentar.");
     } finally {
@@ -239,7 +302,7 @@ function useCapturas({ nombreCompleto, dni, onCompletar }: Props) {
   };
   return {
     fase, gestoIdx, error, lista, demora, fallo, ocupado, camRef, reintento, reintentar,
-    manejarCodigo, capturarFrente, capturarGesto,
+    manejarCodigo, capturarFrente, capturarGesto, subirDorso, subirFrente,
     alIniciar: () => { setLista(true); setDemora(false); },
     alFallar: () => { setLista(false); setFallo(true); },
   };
@@ -248,7 +311,6 @@ function useCapturas({ nombreCompleto, dni, onCompletar }: Props) {
 const pasos = { dni: 1, dniFrente: 2, liveness: 3 };
 
 function Capturas(props: Props) {
-  const { colores } = useTema();
   const { height, width, fontScale } = useWindowDimensions();
   const captura = useCapturas(props);
   const { fase, lista, demora, fallo, camRef, reintento, reintentar, manejarCodigo, alIniciar, alFallar } = captura;
@@ -280,13 +342,7 @@ function Capturas(props: Props) {
         )}
         <View style={[styles.grupo, horizontal && styles.columna]}>
           {fallo || (!lista && demora) ? (
-            <>
-              <Text accessibilityRole="alert" style={[styles.texto, { color: colores.error }]}>
-                La cámara no está disponible. Revisá el permiso y cerrá otras aplicaciones que puedan estar usándola.
-                {Platform.OS === "web" ? " Abrí el enlace en un navegador con acceso a la cámara." : ""}
-              </Text>
-              <Boton texto="Reintentar cámara" onPress={reintentar} />
-            </>
+            <CamaraCaida captura={captura} onReintentar={reintentar} />
           ) : (
             <Instrucciones captura={captura} />
           )}
@@ -296,9 +352,45 @@ function Capturas(props: Props) {
   );
 }
 
+function CamaraCaida({ captura, onReintentar }: { captura: ReturnType<typeof useCapturas>; onReintentar: () => void }) {
+  const { colores } = useTema();
+  const lectura = captura.fase === "dni";
+  return (
+    <>
+      <Text accessibilityRole="alert" style={[styles.texto, { color: colores.error }]}>
+        La cámara no está disponible. Revisá el permiso y cerrá otras aplicaciones que puedan estar usándola.
+        {Platform.OS === "web" ? " Abrí el enlace en un navegador con acceso a la cámara." : ""}
+      </Text>
+      <Boton texto="Reintentar cámara" onPress={onReintentar} />
+      {captura.fase !== "liveness" && (
+        <SubirFoto lectura={lectura} ocupado={captura.ocupado}
+          onPress={lectura ? captura.subirDorso : captura.subirFrente} />
+      )}
+      {!!captura.error && (
+        <Text accessibilityRole="alert" style={[styles.texto, { color: colores.error }]}>{captura.error}</Text>
+      )}
+    </>
+  );
+}
+
+function SubirFoto({ lectura, ocupado, onPress }: { lectura: boolean; ocupado: boolean; onPress: () => void }) {
+  const { estilo } = useTema();
+  return (
+    <>
+      <Text style={estilo(styles.ayuda)}>
+        {lectura
+          ? "¿La cámara no lee el código? Subí una foto nítida del dorso del DNI."
+          : "También podés subir una foto del frente del DNI."}
+      </Text>
+      <Boton texto={lectura ? "Subir foto del dorso" : "Subir foto del frente"} icono="card"
+        secundario ocupado={ocupado} onPress={onPress} />
+    </>
+  );
+}
+
 function Instrucciones({ captura }: { captura: ReturnType<typeof useCapturas> }) {
   const { estilo, colores } = useTema();
-  const { fase, gestoIdx, lista, demora, error, ocupado, capturarGesto, capturarFrente } = captura;
+  const { fase, gestoIdx, lista, demora, error, ocupado, capturarGesto, capturarFrente, subirDorso, subirFrente } = captura;
   const selfie = fase === "liveness";
   const lectura = fase === "dni";
   let instruccion = SECUENCIA_LIVENESS[gestoIdx].instruccion;
@@ -324,6 +416,7 @@ function Instrucciones({ captura }: { captura: ReturnType<typeof useCapturas> })
         <Boton texto={selfie ? "Capturar selfie" : "Capturar frente"} icono="camara"
           ocupado={ocupado} disabled={!lista} onPress={selfie ? capturarGesto : capturarFrente} />
       )}
+      {!selfie && <SubirFoto lectura={lectura} ocupado={ocupado} onPress={lectura ? subirDorso : subirFrente} />}
     </>
   );
 }

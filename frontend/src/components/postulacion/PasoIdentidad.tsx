@@ -48,7 +48,7 @@ export default function PasoIdentidad({ escaneo, desdeTelefono, error, onEscanea
         />
       </View>
       <Text style={tema.estilo(s.description)}>
-        {conTelefono && !escaneo ? "Si estás en la computadora, elegí “Seguir con el teléfono” para ver el QR. " : ""}Si cambiás tu nombre o DNI, tendrás que
+        {conTelefono && !escaneo ? "Si estás en la computadora, elegí “Seguir con el teléfono” para ver el QR. " : ""}Si la cámara no lee el código, en el escaneo podés subir una foto del DNI. Si cambiás tu nombre o DNI, tendrás que
         repetir la verificación.
       </Text>
       {!!error && (
