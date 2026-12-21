@@ -1,3 +1,4 @@
+import { espacioParaPlan, planActual, PlanUsuario } from "./PlanUsuario";
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useState } from "react";
 import {
@@ -67,6 +68,43 @@ type Props = React.PropsWithChildren<{
     goBack(): void;
   };
 }>;
+
+function UsuarioCabecera({ usuario, compacto, desktop, abrirPerfil }: {
+  usuario: ReturnType<typeof obtenerUsuarioSesion>;
+  compacto: boolean;
+  desktop: boolean;
+  abrirPerfil: () => void;
+}) {
+  const tema = useTema();
+  const { width, height, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const plan = espacioParaPlan(width - insets.left - insets.right, height, fontScale)
+    ? planActual(usuario?.rol) : null;
+  return (
+    <View
+      style={tema.estilo([
+        s.user,
+        plan && { gap: 10 },
+        !desktop && { width: "100%", justifyContent: "space-between" },
+        compacto && { gap: 8 },
+      ])}
+    >
+      <View pointerEvents="none" style={{ flexShrink: 1, minWidth: 0 }}>
+        {!compacto && <Text style={tema.estilo(s.welcome)}>Bienvenido</Text>}
+        <Text numberOfLines={compacto ? 1 : 2} style={tema.estilo(s.name)}>{usuario?.nombreCompleto}</Text>
+        <Text style={tema.estilo(s.role)}>
+          {usuario ? NOMBRE_ROL[usuario.rol] ?? "Usuario" : "Usuario"}
+        </Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Abrir mi perfil"
+        style={StyleSheet.absoluteFill} onPress={abrirPerfil} />
+      {plan && <PlanUsuario plan={plan} />}
+      <View pointerEvents="none" style={tema.estilo(s.avatar)}>
+        <Icono nombre="person" size={28} color={tema.color("#1D2321")} />
+      </View>
+    </View>
+  );
+}
 
 export default function AppShell({ children, navigation, route }: Props) {
   const tema = useTema();
@@ -145,29 +183,7 @@ export default function AppShell({ children, navigation, route }: Props) {
       })}
     </View>
   );
-  const user = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Abrir mi perfil"
-      style={tema.estilo([
-        s.user,
-        !desktop && { width: "100%", justifyContent: "space-between" },
-        compacto && { gap: 8 },
-      ])}
-      onPress={() => ir("Perfil")}
-    >
-      <View style={{ flexShrink: 1, minWidth: 0 }}>
-        {!compacto && <Text style={tema.estilo(s.welcome)}>Bienvenido</Text>}
-        <Text numberOfLines={compacto ? 1 : 2} style={tema.estilo(s.name)}>{usuario?.nombreCompleto}</Text>
-        <Text style={tema.estilo(s.role)}>
-          {usuario ? NOMBRE_ROL[usuario.rol] ?? "Usuario" : "Usuario"}
-        </Text>
-      </View>
-      <View style={tema.estilo(s.avatar)}>
-        <Icono nombre="person" size={28} color={tema.color("#1D2321")} />
-      </View>
-    </Pressable>
-  );
+  const user = <UsuarioCabecera usuario={usuario} compacto={compacto} desktop={desktop} abrirPerfil={() => ir("Perfil")} />;
   const campana = (
     <Campana ruta={route.name} onPress={() => ir("Notificaciones")} />
   );

@@ -1,3 +1,4 @@
+import { planActual, PlanUsuario } from "../PlanUsuario";
 import React from "react";
 import { ActivityIndicator, Text, View, type GestureResponderEvent } from "react-native";
 import { useTema } from "../../hooks/useTema";
@@ -40,6 +41,8 @@ interface PropsInformacion {
 export function TarjetaInformacion({ perfil, nombre, usuario, rolVisible, miembroDesde, cargando, onSoporte, onEditar }: PropsInformacion) {
   const tema = useTema();
   const contacto = contactoDelPerfil(perfil);
+  const estado = perfil ? "sinSuscripciones" : "error";
+  const plan = planActual(perfil?.rol, cargando ? "cargando" : estado);
   return (
     <Tarjeta titulo="Información personal">
       <View style={[s.identity, { backgroundColor: tema.claro ? tema.colores.campo : "#353535" }]}>
@@ -48,6 +51,7 @@ export function TarjetaInformacion({ perfil, nombre, usuario, rolVisible, miembr
         </View>
         <View style={s.rowText}>
           <Text style={tema.estilo(s.value)}>{nombre}</Text>
+          {plan && <PlanUsuario plan={plan} perfil />}
           <Text style={tema.estilo(s.label)}>{rolVisible}{miembroDesde ? ` · Miembro desde ${miembroDesde}` : ""}</Text>
         </View>
       </View>
