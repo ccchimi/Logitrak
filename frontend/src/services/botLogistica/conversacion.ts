@@ -1,4 +1,4 @@
-import { clasificarCarga } from './cargas';
+import { cargaNoPermitida, clasificarCarga } from './cargas';
 import { CONFIG_OPERATIVA } from './conocimiento';
 import {
     analizarDireccion,
@@ -132,6 +132,9 @@ function interpretarDescripcion(texto: string): InterpretacionRespuesta {
                 'Necesito una descripción real de la carga para asignar el vehículo y los protocolos correctos. Ej: "una caja con repuestos", "un sillón", "documentos".',
         };
     }
+
+    const prohibida = cargaNoPermitida(limpio);
+    if (prohibida) return { resultado: 'rechazado', mensajeBot: prohibida.mensaje };
 
     const perfil = clasificarCarga(limpio);
     const detalle =
