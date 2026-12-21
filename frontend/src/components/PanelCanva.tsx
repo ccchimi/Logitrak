@@ -112,7 +112,7 @@ function MensajeBoxy({ mobile, oculto }: { mobile: boolean; oculto: boolean }) {
     <View style={tema.estilo([
       s.bannerInput,
       tema.claro && { backgroundColor: "#FFFFFF" },
-      mobile && { minHeight: 46, marginTop: 40, marginBottom: 30 },
+      mobile && { minHeight: 46 },
     ])}>
       <Text style={tema.estilo(s.bannerHint)}>MENSAJE PARA BOXY</Text>
     </View>
@@ -241,7 +241,7 @@ const s = StyleSheet.create({
     shadowRadius: 14,
   },
   bannerChofer: { paddingHorizontal: 12, paddingVertical: 12 },
-  bannerCliente: { paddingHorizontal: 12, paddingVertical: 24, minHeight: 242 },
+  bannerCliente: { paddingHorizontal: 12, paddingVertical: 16 },
   bannerInner: { paddingHorizontal: 28, paddingVertical: 26 },
   bannerRow: {
     flexDirection: "row",
