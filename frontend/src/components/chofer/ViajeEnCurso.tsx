@@ -73,10 +73,11 @@ interface Props {
   onAvanzar: () => void;
   onVerDetalle: (codigo: string) => void;
   onAbrirChat: (codigo: string) => void;
+  onAvisarProblema: (codigo: string) => void;
 }
 
 // El envío que el chofer está llevando: pasos del viaje, ubicación y entrega.
-export default function ViajeEnCurso({ viaje, paso, gps, onAvanzar, onVerDetalle, onAbrirChat }: Props) {
+export default function ViajeEnCurso({ viaje, paso, gps, onAvanzar, onVerDetalle, onAbrirChat, onAvisarProblema }: Props) {
   const tema = useTema();
   const esUltimoPaso = paso === PASOS_VIAJE.length - 1;
   const envioCodigo = viaje.envioCodigo;
@@ -128,6 +129,17 @@ export default function ViajeEnCurso({ viaje, paso, gps, onAvanzar, onVerDetalle
           style={tema.estilo({ minHeight: 44, justifyContent: "center", marginTop: 6 })}
         >
           <Text style={tema.estilo(styles.enlaceDetalle)}>💬 Chat con el cliente →</Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {envioCodigo ? (
+        <TouchableOpacity
+          onPress={() => onAvisarProblema(envioCodigo)}
+          accessibilityRole="button"
+          accessibilityLabel="Avisar un problema con este viaje al equipo de Logitrak"
+          style={tema.estilo({ minHeight: 44, justifyContent: "center" })}
+        >
+          <Text style={tema.estilo(styles.enlaceDetalle)}>⚠️ Avisar un problema →</Text>
         </TouchableOpacity>
       ) : null}
 

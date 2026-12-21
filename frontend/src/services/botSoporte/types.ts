@@ -17,6 +17,12 @@ export interface PresetSoporte {
     pideEnvio?: boolean;
 }
 
+export interface ProblemaViaje {
+    id: string;
+    etiqueta: string;
+    respuesta: string;
+}
+
 export interface RespuestaConocida {
     claves: readonly string[];
     respuesta: string;

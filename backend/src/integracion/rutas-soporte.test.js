@@ -39,6 +39,34 @@ describe('/api/soporte (integración)', { skip: SALTEAR }, () => {
             assert.equal(r.body.ticket.categoria, 'otro', 'sin categoría queda en "otro"');
         });
 
+        test('el chofer que lleva el envío lo puede asociar al avisar un problema; otro chofer no', async () => {
+            const nuevoChofer = async (sufijo, dni) => {
+                const s = await e.cuenta(sufijo);
+                await e.pool.query(`UPDATE usuarios SET rol = 'chofer' WHERE id = $1`, [s.perfil.id]);
+                await e.pool.query(
+                    `INSERT INTO choferes (codigo, usuario_id, nombre_completo, email, telefono, domicilio, dni, vehiculo_id)
+                     VALUES ($1, $2, 'Chofer Soporte', 'c@mail.com', '1155550000', 'Calle 1', $3, 'moto')`,
+                    [`CH-S${s.perfil.id}`, s.perfil.id, dni]
+                );
+                const login = await e.api('/api/auth/login', { metodo: 'POST', cuerpo: { usuario: s.usuario, contrasena: e.clave } });
+                return { ...s, token: login.body.token };
+            };
+            const cliente = await e.cuenta('sop.viaje.cli');
+            const envio = await e.crearEnvio(cliente);
+            const lleva = await nuevoChofer('sop.viaje.ch1', '74000001');
+            const otro = await nuevoChofer('sop.viaje.ch2', '74000002');
+            const tomo = await e.api(`/api/asignaciones/${envio.codigo}/tomar`, { metodo: 'POST', token: lleva.token });
+            assert.equal(tomo.status, 201, JSON.stringify(tomo.body));
+
+            const propio = await abrir(lleva, { asunto: `Viaje ${envio.codigo}: el cliente no responde`, envioCodigo: envio.codigo });
+            assert.equal(propio.status, 201);
+            assert.equal(propio.body.ticket.envioCodigo, envio.codigo);
+
+            const ajeno = await abrir(otro, { asunto: 'Me meto', envioCodigo: envio.codigo });
+            assert.equal(ajeno.status, 201);
+            assert.equal(ajeno.body.ticket.envioCodigo, null);
+        });
+
         test('sin asunto o con una categoría que no existe: 400; sin sesión: 401', async () => {
             const s = await e.cuenta('sop.mal');
             assert.equal((await abrir(s, { asunto: '   ' })).status, 400);

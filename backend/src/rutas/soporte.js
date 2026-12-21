@@ -167,9 +167,16 @@ rutasSoporte.post('/tickets', autenticar, async (req, res) => {
 
     let envioId = null;
     if (envioCodigo) {
-        const { rows } = await consultar('SELECT id, cliente_id FROM envios WHERE codigo = $1', [envioCodigo]);
+        // Lo pueden vincular el cliente del envío, el chofer que lo lleva y el equipo.
+        const { rows } = await consultar(
+            `SELECT e.id, e.cliente_id, ch.usuario_id AS chofer_usuario_id
+             FROM envios e LEFT JOIN choferes ch ON ch.id = e.chofer_id
+             WHERE e.codigo = $1`,
+            [envioCodigo]
+        );
         const envio = rows[0];
-        if (envio && (tienePermiso(req.usuario, 'envios.ver_todos') || envio.cliente_id === req.usuario.id)) {
+        const esParte = envio && (envio.cliente_id === req.usuario.id || envio.chofer_usuario_id === req.usuario.id);
+        if (envio && (esParte || tienePermiso(req.usuario, 'envios.ver_todos'))) {
             envioId = envio.id;
         }
     }

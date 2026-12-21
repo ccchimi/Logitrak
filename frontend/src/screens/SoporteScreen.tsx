@@ -34,7 +34,9 @@ import { etiquetaDia, horaMensaje } from '../helpers/chat';
 import {
     extraerCodigoEnvio,
     PRESETS,
+    PROBLEMAS_VIAJE,
     presetDe,
+    type ProblemaViaje,
     resolverConsulta,
     type PresetSoporte,
 } from '../services/botSoporte';
@@ -146,8 +148,20 @@ function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean
     );
 }
 
-export default function SoporteScreen() {
+interface Props {
+    route?: { params?: { envioCodigo?: string } };
+}
+
+export default function SoporteScreen({ route }: Props = {}) {
   const tema = useTema();
+    // Llega con el envío cuando el chofer toca "Avisar un problema" en el viaje.
+    const envioDelViaje = route?.params?.envioCodigo ?? null;
+    const [viaje, setViaje] = useState<string | null>(envioDelViaje);
+    const [envioAnterior, setEnvioAnterior] = useState(envioDelViaje);
+    if (envioAnterior !== envioDelViaje) {
+        setEnvioAnterior(envioDelViaje);
+        setViaje(envioDelViaje);
+    }
     const { toasts, mostrar, cerrar } = useToasts();
     const esAdmin = puede('soporte.atender');
 
@@ -258,6 +272,27 @@ export default function SoporteScreen() {
         await cargarHilo(ticket.codigo);
     };
 
+    const avisarProblemaViaje = async (codigoEnvio: string, problema: ProblemaViaje) => {
+        const ticket = await crearTicket({
+            asunto: `Viaje ${codigoEnvio}: ${problema.etiqueta}`,
+            categoria: 'otro',
+            envioCodigo: codigoEnvio,
+        });
+        if (!ticket) {
+            mostrar('error', 'No se pudo enviar el aviso', 'Probá de nuevo en unos segundos.');
+            return;
+        }
+
+        await enviarBot(ticket.codigo, problema.respuesta);
+        await derivar(ticket.codigo);
+
+        setViaje(null);
+        intentosRef.current = 0;
+        envioRef.current = codigoEnvio;
+        await cargarLista();
+        await cargarHilo(ticket.codigo);
+    };
+
     const elegirAdjunto = async () => {
         const r = await DocumentPicker.getDocumentAsync({
             type: TIPOS_ACEPTADOS,
@@ -364,7 +399,36 @@ export default function SoporteScreen() {
 
                 <ScrollView contentContainerStyle={styles.lista}>
                     <View style={tema.estilo(styles.contenido)}>
-                        {!esAdmin && (
+                        {!esAdmin && viaje && (
+                            <>
+                                <Text style={tema.estilo(styles.bloqueTitulo)}>¿Qué pasa con el viaje {viaje}?</Text>
+                                <Text style={tema.estilo(styles.bloqueTexto)}>
+                                    El aviso va directo a una persona del equipo, con el envío ya cargado. Después
+                                    podés sumar detalles o una foto en el mismo hilo.
+                                </Text>
+
+                                <View style={styles.categorias}>
+                                    {PROBLEMAS_VIAJE.map((p) => (
+                                        <Accion
+                                            key={p.id}
+                                            style={styles.preset}
+                                            disabled={enviando}
+                                            onPress={() => void ejecutar(() => avisarProblemaViaje(viaje, p))}
+                                        >
+                                            <View style={tema.estilo(styles.simbolo)}><Icono nombre="truck" color={COLORS.accent} /></View>
+                                            <Text style={tema.estilo(styles.presetTexto)}>{p.etiqueta}</Text>
+                                            <Icono nombre="chevron" color={COLORS.mutedStrong} />
+                                        </Accion>
+                                    ))}
+                                </View>
+                                <Accion style={styles.botonTexto} disabled={enviando} onPress={() => setViaje(null)}>
+                                    <Text style={tema.estilo(styles.botonTextoTexto)}>Es otra consulta</Text>
+                                </Accion>
+                                <View style={tema.estilo(styles.separador)} />
+                            </>
+                        )}
+
+                        {!esAdmin && !viaje && (
                             <>
                                 <Text style={tema.estilo(styles.bloqueTitulo)}>¿Con qué necesitás ayuda?</Text>
                                 <Text style={tema.estilo(styles.bloqueTexto)}>

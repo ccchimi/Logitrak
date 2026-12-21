@@ -1,5 +1,5 @@
 import { normalizar } from '../botLogistica/nlp';
-import { CONOCIMIENTO, PRESETS, presetDe } from './conocimiento';
+import { CONOCIMIENTO, PRESETS, PROBLEMAS_VIAJE, presetDe } from './conocimiento';
 import type { ContextoSoporte, ResultadoSoporte } from './types';
 
 export const BOT_SOPORTE_META = {
@@ -9,7 +9,7 @@ export const BOT_SOPORTE_META = {
 } as const;
 
 export * from './types';
-export { PRESETS, presetDe };
+export { PRESETS, PROBLEMAS_VIAJE, presetDe };
 
 const MAX_INTENTOS = 2;
 

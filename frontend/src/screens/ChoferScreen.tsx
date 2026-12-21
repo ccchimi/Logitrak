@@ -208,6 +208,7 @@ export default function ChoferScreen({ navigation, route }: any) {
             onAvanzar={() => void avanzarEstado()}
             onVerDetalle={verDetalle}
             onAbrirChat={(codigo) => navigation.navigate("ChatEnvio", { codigo })}
+            onAvisarProblema={(codigo) => navigation.navigate("Soporte", { envioCodigo: codigo })}
           />
         )}
 

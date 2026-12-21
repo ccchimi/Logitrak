@@ -1,4 +1,4 @@
-import type { CategoriaSoporte, PresetSoporte, RespuestaConocida } from './types';
+import type { CategoriaSoporte, PresetSoporte, ProblemaViaje, RespuestaConocida } from './types';
 
 export const PRESETS: readonly PresetSoporte[] = [
     {
@@ -52,6 +52,39 @@ export const PRESETS: readonly PresetSoporte[] = [
         etiqueta: 'Otra cosa',
         asunto: 'Consulta general',
         respuesta: 'Contame qué necesitás. Si no puedo resolverlo, te paso con alguien del equipo.',
+    },
+] as const;
+
+// Lo que puede avisar el chofer desde el viaje en curso. Siempre lo atiende una persona.
+export const PROBLEMAS_VIAJE: readonly ProblemaViaje[] = [
+    {
+        id: 'direccion',
+        etiqueta: 'No encuentro la dirección',
+        respuesta:
+            'Ya le avisamos al equipo. Mientras tanto, escribile al cliente por el chat del envío para confirmar la dirección exacta.',
+    },
+    {
+        id: 'cliente_ausente',
+        etiqueta: 'El cliente no está o no responde',
+        respuesta:
+            'Esperá unos minutos en el lugar. Una persona del equipo intenta contactarlo y te dice cómo seguir. No dejes el paquete sin el PIN de entrega.',
+    },
+    {
+        id: 'carga',
+        etiqueta: 'La carga no coincide o está dañada',
+        respuesta:
+            'Si no coincide con lo declarado, no la retires todavía. Mandá una foto por acá y el equipo lo revisa con el cliente.',
+    },
+    {
+        id: 'vehiculo',
+        etiqueta: 'Problema con el vehículo o accidente',
+        respuesta:
+            'Si hay heridos, llamá primero al 911. Cuando puedas, contanos dónde estás: el equipo decide si hay que reasignar el envío.',
+    },
+    {
+        id: 'otro',
+        etiqueta: 'Otro problema',
+        respuesta: 'Contanos qué pasó. Una persona del equipo te responde en este mismo hilo.',
     },
 ] as const;
 
