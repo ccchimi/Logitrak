@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useMovimientoReducido } from "../../hooks/useMovimientoReducido";
 import { useTema } from "../../hooks/useTema";
 import type { RefView } from "../../types/refs";
@@ -7,6 +7,7 @@ import Icono, { type NombreIcono } from "../Icono";
 import Boton from "../Boton";
 import Transicion from "../Transicion";
 import { s } from "./estilos";
+import EvitarTeclado from "../EvitarTeclado";
 
 interface Props {
   titulo: string;
@@ -34,7 +35,7 @@ export default function Dialogo({ titulo, icono, etapa, ocupado, peligro, onCerr
       supportedOrientations={["portrait", "portrait-upside-down", "landscape-left", "landscape-right"]}
       animationType={reducido ? "none" : "fade"}
       onRequestClose={() => { if (!ocupado) onCerrar(); }} onShow={enfocar}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.overlay}>
+      <EvitarTeclado style={s.overlay}>
         <View ref={panel} tabIndex={-1} accessibilityViewIsModal
           accessibilityLabel={titulo} style={tema.estilo(s.dialog)}>
           <ScrollView key={etapa ?? titulo} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
@@ -55,7 +56,7 @@ export default function Dialogo({ titulo, icono, etapa, ocupado, peligro, onCerr
             <Transicion cambio={etapa} style={{ gap: 16 }}>{children}</Transicion>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </Modal>
   );
 }

@@ -3,9 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
-    KeyboardAvoidingView,
     Linking,
-    Platform,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -37,6 +35,7 @@ import {
     type MetodoPago,
     type Pago,
 } from '../services/pagosService';
+import EvitarTeclado from "../components/EvitarTeclado";
 
 const NOMBRE_METODO: Record<MetodoPago, string> = {
     mercadopago: 'Mercado Pago',
@@ -404,10 +403,8 @@ export default function PagoScreen({ navigation, route }: any) {
 
     return (
         <SafeAreaView style={tema.estilo(styles.safeArea)}>
-            <KeyboardAvoidingView
+            <EvitarTeclado
                 style={tema.estilo({ flex: 1 })}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
             >
                 <ScrollView ref={scroll}
                     style={tema.estilo(styles.scroll)}
@@ -424,7 +421,7 @@ export default function PagoScreen({ navigation, route }: any) {
                         <View style={escritorio ? { flex: 1.1, minWidth: 0 } : undefined}>{renderContenido()}</View>
                     </View>
                 </ScrollView>
-            </KeyboardAvoidingView>
+            </EvitarTeclado>
 
             <ToastStack toasts={toasts} onCerrar={cerrar} topOffset={56} />
         </SafeAreaView>

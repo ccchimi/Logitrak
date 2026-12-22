@@ -2,14 +2,13 @@ import { useTema } from "../hooks/useTema";
 import React from "react";
 import {
   Image,
-  KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
 import { DISENO as D, RADIOS } from "../theme/diseno";
+import EvitarTeclado from "./EvitarTeclado";
 
 const vehiculos = require("../../assets/illustrations/vehiculos-acceso.png");
 
@@ -104,8 +103,7 @@ export default function AuthFrame({
           </Text>
         )}
       </View>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <EvitarTeclado
         style={tema.estilo([
           s.form,
           desktop && { width: "57%" },
@@ -129,7 +127,7 @@ export default function AuthFrame({
           </Text>
         )}
         {children}
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </View>
   );
 }

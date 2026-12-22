@@ -1,11 +1,12 @@
 import { RADIOS } from "../theme/diseno";
 import React from "react";
 import {
-  KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions,
+  Modal, Platform, ScrollView, StyleSheet, useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import { useTema } from "../hooks/useTema";
+import EvitarTeclado from "./EvitarTeclado";
 
 type Props = React.PropsWithChildren<{
   visible: boolean;
@@ -27,7 +28,7 @@ export default function Dialogo({ visible, titulo, alCerrar, ocupado, ancho = 44
       animationType={reducido ? "none" : "fade"}
       onRequestClose={() => { if (!ocupado) alCerrar(); }}>
       <SafeAreaView style={s.fondo}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}
+        <EvitarTeclado
           style={[s.centro, { margin: compacto ? 12 : 20 }]}>
           <ScrollView
             accessibilityViewIsModal
@@ -38,7 +39,7 @@ export default function Dialogo({ visible, titulo, alCerrar, ocupado, ancho = 44
           >
             {children}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </EvitarTeclado>
       </SafeAreaView>
     </Modal>
   );

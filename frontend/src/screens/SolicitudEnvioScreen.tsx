@@ -1,6 +1,6 @@
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "../styles/SolicitudEnvioStyles";
 import {
@@ -29,6 +29,7 @@ import { Hilo } from "../components/Conversacion";
 import ComposerBoxy from "../components/boxy/ComposerBoxy";
 import MensajeChat from "../components/boxy/MensajeChat";
 import BotonNuevaCotizacion from "../components/boxy/BotonNuevaCotizacion";
+import EvitarTeclado from "../components/EvitarTeclado";
 
 export default function SolicitudEnvioScreen({ navigation, route }: any) {
   const tema = useTema();
@@ -335,10 +336,8 @@ export default function SolicitudEnvioScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={tema.estilo(styles.safeArea)}>
-      <KeyboardAvoidingView
+      <EvitarTeclado
         style={tema.estilo(styles.keyboardAvoiding)}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
       >
         <View style={tema.estilo(styles.container)}>
           <View style={tema.estilo([styles.content, angosto && styles.contentAngosto])}>
@@ -378,7 +377,7 @@ export default function SolicitudEnvioScreen({ navigation, route }: any) {
             />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </SafeAreaView>
   );
 }

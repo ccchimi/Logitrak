@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -30,6 +29,7 @@ import {
 import { Accion, Fecha, Hilo, Entrada } from "../components/Conversacion";
 import Icono from "../components/Icono";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
+import EvitarTeclado from "../components/EvitarTeclado";
 
 const SONDEO_CON_REALTIME_MS = 30_000;
 const SONDEO_SIN_REALTIME_MS = 5_000;
@@ -227,7 +227,7 @@ function Chat({ codigo, navigation }: { codigo: string; navigation: Navegacion }
 
   return (
     <SafeAreaView style={tema.estilo(styles.safeArea)} edges={["bottom"]}>
-      <KeyboardAvoidingView style={styles.marco} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <EvitarTeclado style={styles.marco}>
         <View style={tema.estilo(styles.header)}>
           <View style={tema.estilo(styles.simbolo)}>
             <Icono nombre={chat?.contraparte?.rol === "chofer" ? "truck" : "person"} color={COLORS.accent} />
@@ -302,7 +302,7 @@ function Chat({ codigo, navigation }: { codigo: string; navigation: Navegacion }
             </View>
           )
         ) : null}
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
       <Modal supportedOrientations={["portrait", "portrait-upside-down", "landscape-left", "landscape-right"]}
           visible={visor.visible} transparent animationType={reducido ? "none" : "fade"} onRequestClose={cerrarFoto}>
         <Pressable
