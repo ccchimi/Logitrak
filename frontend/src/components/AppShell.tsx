@@ -133,8 +133,11 @@ export default function AppShell({ children, navigation, route }: Props) {
   const chat = ["SolicitudEnvio", "Soporte", "ChatEnvio"].includes(route.name);
   const tracking = route.name === "Seguimiento";
   const conBarra = !desktop && !teclado && !chat && !tracking;
-  const cabeceraSimple =
-    !desktop && ["Cuponera", "Estadisticas", "TodosPedidos", "UsuariosAdmin"].includes(route.name);
+  // En el teléfono, toda pantalla con la barra de abajo lleva el mismo
+  // encabezado que el panel (usuario y campana): la barra ya sirve para
+  // moverse, así que no hace falta la flecha. Solo los chats y el seguimiento,
+  // que no tienen barra, conservan la flecha para volver.
+  const encabezadoUsuario = !desktop && !chat && !tracking;
   // En el teléfono la flecha vuelve a la pantalla anterior (del chat al
   // detalle del envío, por ejemplo); si se entró directo, al panel.
   // Ir a una sección de la barra (o al panel, o al perfil) vuelve a la pantalla
@@ -203,9 +206,9 @@ export default function AppShell({ children, navigation, route }: Props) {
         },
       ])}
     >
-      {desktop || !["Home", "Chofer"].includes(route.name) ? (
+      {!encabezadoUsuario ? (
         <View style={tema.estilo([s.header, !desktop && s.mobileHeader, compacto && s.compactHeader])}>
-          {!desktop && !cabeceraSimple && (
+          {!desktop && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Volver"
@@ -249,16 +252,6 @@ export default function AppShell({ children, navigation, route }: Props) {
             </View>
           )}
           {!desktop && campana}
-          {cabeceraSimple && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Abrir mi perfil"
-              onPress={() => ir("Perfil")}
-              style={tema.estilo(s.avatar)}
-            >
-              <Icono nombre="person" size={28} color={tema.color(D.fondo)} />
-            </Pressable>
-          )}
         </View>
       ) : (
         <View style={tema.estilo([s.homeHeader, compacto && s.compactHeader, { flexDirection: "row", alignItems: "center", gap: 8 }])}>
