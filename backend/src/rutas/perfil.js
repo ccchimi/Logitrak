@@ -76,6 +76,15 @@ rutasPerfil.put('/datos', limiteLogin, autenticar, validarRequest({ body: actual
             return res.status(401).json({ exito: false, codigo: 'contrasena_incorrecta', error: 'La contraseña actual no es correcta.' });
         }
         const chofer = (await cliente.query('SELECT id FROM choferes WHERE usuario_id = $1', [usuario.id])).rows[0];
+        // El nombre del chofer es el verificado con su DNI: solo lo corrige el equipo.
+        if (chofer && nombreCompleto !== undefined && nombreCompleto !== usuario.nombre_completo) {
+            await cliente.query('ROLLBACK');
+            return res.status(409).json({
+                exito: false,
+                codigo: 'nombre_verificado',
+                error: 'Tu nombre es el que verificamos con tu DNI. Si hay un error, escribinos desde el Centro de ayuda.',
+            });
+        }
         if (chofer && (email === '' || telefono === '')) {
             await cliente.query('ROLLBACK');
             return res.status(400).json({ exito: false, error: 'Como chofer, necesitás un email y un teléfono para que te contacten.' });

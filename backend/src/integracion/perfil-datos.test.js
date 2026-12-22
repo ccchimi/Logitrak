@@ -75,7 +75,7 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
         assert.equal((await guardar(a, { email: `compartido@${DOMINIO}` })).status, 200, 'el propio no cuenta como repetido');
     });
 
-    test('un chofer cambia su contacto y la ficha queda sincronizada; no lo puede borrar', async () => {
+    test('un chofer cambia su contacto y la ficha queda sincronizada; no lo puede borrar ni cambiar su nombre', async () => {
         const s = await e.cuenta('pd.chofer');
         const id = s.perfil.id;
         await e.pool.query(`UPDATE usuarios SET rol = 'chofer' WHERE id = $1`, [id]);
@@ -85,10 +85,16 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
             [`CH-D${id}`, id, String(75000000 + id)]
         );
 
-        const r = await guardar(s, { email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333', nombreCompleto: 'Beto Gómez' });
+        const nombre = await guardar(s, { email: `beto.nuevo@${DOMINIO}`, nombreCompleto: 'Otro Nombre' });
+        assert.equal(nombre.status, 409);
+        assert.equal(nombre.body.codigo, 'nombre_verificado');
+        const sinCambios = (await e.pool.query('SELECT nombre_completo, email FROM usuarios WHERE id = $1', [id])).rows[0];
+        assert.deepEqual(sinCambios, { nombre_completo: 'Cuenta de Prueba', email: null });
+
+        const r = await guardar(s, { email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333', nombreCompleto: 'Cuenta de Prueba' });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const ficha = (await e.pool.query('SELECT nombre_completo, email, telefono FROM choferes WHERE usuario_id = $1', [id])).rows[0];
-        assert.deepEqual(ficha, { nombre_completo: 'Beto Gómez', email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333' });
+        assert.deepEqual(ficha, { nombre_completo: 'Cuenta de Prueba', email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333' });
 
         const vacio = await guardar(s, { email: '' });
         assert.equal(vacio.status, 400);

@@ -108,3 +108,12 @@ test.each<[CampoPerfil, string]>([
   });
   expect(guardarSesion).toHaveBeenCalledWith("nuevo", usuario);
 });
+
+test("un chofer no puede cambiar el nombre verificado con su DNI, pero sí su contacto", async () => {
+  (obtenerUsuarioSesion as jest.Mock).mockReturnValue({ ...usuario, rol: "chofer" });
+  const nombre = await actualizarCampoPerfil("nombreCompleto", "Otro Nombre", "actual");
+  expect(nombre).toEqual({ exito: false, error: expect.stringMatching(/DNI/) });
+  expect(api).not.toHaveBeenCalled();
+  api.mockResolvedValue({ exito: true, token: "nuevo", usuario });
+  expect((await actualizarCampoPerfil("email", "ana@mail.com", "actual")).exito).toBe(true);
+});

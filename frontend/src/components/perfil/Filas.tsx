@@ -37,6 +37,12 @@ interface PropsDato {
   onEditar: (campo: CampoPerfil, evento: GestureResponderEvent) => void;
 }
 
+function leyendaDeSoloLectura(campo: CampoPerfil): string {
+  if (campo === "usuario") return "Solo lectura · Usalo para ingresar";
+  if (campo === "nombreCompleto") return "Como figura en tu DNI · Cambio a través de soporte";
+  return "Cambio a través de soporte";
+}
+
 export function DatoPerfil({ campo, icono, etiqueta, valor, onEditar }: PropsDato) {
   const tema = useTema();
   const [hover, setHover] = React.useState(false);
@@ -52,7 +58,7 @@ export function DatoPerfil({ campo, icono, etiqueta, valor, onEditar }: PropsDat
         <Text selectable={!!limitacion} style={tema.estilo(s.value)}>{valor || "Sin registrar"}</Text>
         {limitacion && (
           <Text style={tema.estilo(s.label)}>
-            {campo === "usuario" ? "Solo lectura · Usalo para ingresar" : "Cambio a través de soporte"}
+            {leyendaDeSoloLectura(campo)}
           </Text>
         )}
       </View>

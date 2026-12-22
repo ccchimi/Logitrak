@@ -18,6 +18,9 @@ export type CampoPerfil =
 const CAMPOS_CON_CONTRASENA: CampoPerfil[] = ["contrasena", "nombreCompleto", "email", "telefono"];
 
 export function limitacionEdicion(campo: CampoPerfil): string | null {
+  // El nombre del chofer es el que se verificó con su DNI.
+  if (campo === "nombreCompleto" && obtenerUsuarioSesion()?.rol === "chofer")
+    return "Tu nombre es el que verificamos con tu DNI. Si hay un error, escribinos desde el Centro de ayuda.";
   if (CAMPOS_CON_CONTRASENA.includes(campo)) return null;
   if (campo === "usuario")
     return "El nombre de usuario no se puede cambiar: es con el que ingresás y el que figura en tus envíos.";
