@@ -215,7 +215,7 @@ export default function AppShell({ children, navigation, route }: Props) {
               onPress={volver}
               style={tema.estilo(s.back)}
             >
-              <Icono nombre="back" color={tema.color(D.fondo)} size={20} />
+              <Icono nombre="back" color={tema.colores.texto} size={26} />
             </Pressable>
           )}
           <Pressable
@@ -239,7 +239,7 @@ export default function AppShell({ children, navigation, route }: Props) {
                   onPress={volver}
                   style={tema.estilo(s.back)}
                 >
-                  <Icono nombre="back" color={tema.color(D.fondo)} size={20} />
+                  <Icono nombre="back" color={tema.colores.texto} size={26} />
                 </Pressable>
               )}
               <Text style={tema.estilo(s.page)}>{title}</Text>
@@ -369,9 +369,8 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
   compactHeader: { minHeight: 60, paddingTop: 0, paddingHorizontal: 12, gap: 8 },
+  // Solo la flecha, sin recuadro; el área de 44 × 44 es para tocarla fácil.
   back: {
-    backgroundColor: "#FFF",
-    borderRadius: RADIOS.boton,
     width: 44,
     height: 44,
     alignItems: "center",
