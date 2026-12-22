@@ -63,4 +63,7 @@ export function ajustarAlturaWebAlTeclado() {
   };
   vista.addEventListener("resize", ajustar);
   vista.addEventListener("scroll", ajustar);
+  // Al tocar un campo, el teclado termina de abrir un instante después.
+  document.addEventListener("focusin", () => setTimeout(ajustar, 350));
+  document.addEventListener("focusout", () => setTimeout(ajustar, 350));
 }

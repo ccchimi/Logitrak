@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- maximum-scale=1: Safari del iPhone agranda la página al tocar un campo y deja una franja negra; así no lo hace (pellizcar para ampliar sigue andando). -->
     <!-- interactive-widget: en Chrome para Android el teclado achica la página en lugar de taparla, así el campo para escribir queda a la vista. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>%WEB_TITLE%</title>
     <meta name="description" content="Logitrak: cotizá tu envío con Boxy, pagá online y seguí al chofer en tiempo real. Envíos de cargas y paquetes en Argentina." />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
@@ -27,6 +28,14 @@
       /* En el celular, 100% incluye la barra de direcciones del navegador y el
          pie de la pantalla quedaba debajo, sin forma de llegar. dvh es la altura
          visible de verdad. */
+      /* Safari del iPhone hace zoom en los campos con letra menor a 16px. */
+      @supports (-webkit-touch-callout: none) {
+        input,
+        textarea,
+        select {
+          font-size: max(16px, 1em) !important;
+        }
+      }
       @supports (height: 100dvh) {
         html,
         body,
