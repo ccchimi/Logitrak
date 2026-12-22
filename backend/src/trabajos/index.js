@@ -5,6 +5,7 @@ import { enviosConSlaParaRevisar, revisarSla } from '../servicios/envios/sla.js'
 import { alRegistrarEvento, despachar, purgarProcesados } from '../outbox/index.js';
 import { eliminarImpago, enviosImpagosVencidos } from '../servicios/envios/impagos.js';
 import { avisarCuponesPorVencer, vencerCupones } from '../servicios/pagos/cupones.js';
+import { avisarDocumentosPorVencer } from '../servicios/vencimientosDocumentos.js';
 import { devolverPagoDeMas, pagosParaDevolver } from '../servicios/pagos/devolucionDuplicados.js';
 import { reintentarBorrados } from '../servicios/archivosPorBorrar.js';
 import { aplicarRetencion } from '../servicios/retencion.js';
@@ -26,6 +27,7 @@ export const COLAS = {
     aplicarRetencion: 'aplicar-retencion',
     barrerLiquidaciones: 'barrer-liquidaciones',
     pagarChofer: 'pagar-chofer',
+    avisarDocumentos: 'avisar-documentos-por-vencer',
 };
 
 let ultimaPurga = 0;
@@ -132,6 +134,7 @@ async function iniciarColas(boss) {
     await boss.createQueue(COLAS.aplicarRetencion, { policy: 'exclusive', retryLimit: 2 });
     await boss.createQueue(COLAS.barrerLiquidaciones, { policy: 'exclusive', retryLimit: 2 });
     await boss.createQueue(COLAS.pagarChofer, { policy: 'exclusive', ...REINTENTOS });
+    await boss.createQueue(COLAS.avisarDocumentos, { policy: 'exclusive', retryLimit: 2 });
 
     await boss.schedule(COLAS.barrerOfertas, '* * * * *');
     await boss.schedule(COLAS.barrerSla, '* * * * *');
@@ -146,6 +149,8 @@ async function iniciarColas(boss) {
     // Liquidaciones a choferes: registra las de los envíos entregados y paga
     // las que ya cumplieron la espera. Cada 10 minutos.
     await boss.schedule(COLAS.barrerLiquidaciones, '*/10 * * * *');
+    // Vencimientos de la documentación de los choferes: todos los días a las 9 (Argentina).
+    await boss.schedule(COLAS.avisarDocumentos, '0 12 * * *');
 
     const sondeo = { pollingIntervalSeconds: 5 };
     await boss.work(COLAS.barrerOfertas, sondeo, conRegistro(COLAS.barrerOfertas, 2, () =>
@@ -166,6 +171,7 @@ async function iniciarColas(boss) {
         encolarPendientes(boss, { buscar: pagosParaDevolver, cola: COLAS.devolverPagoDeMas, prefijo: 'pago-de-mas', campo: 'pagoId' })
     ));
     await boss.work(COLAS.borrarArchivos, sondeo, conRegistro(COLAS.borrarArchivos, 2, () => reintentarBorrados(poolDeTrabajos)));
+    await boss.work(COLAS.avisarDocumentos, sondeo, conRegistro(COLAS.avisarDocumentos, 2, () => avisarDocumentosPorVencer(poolDeTrabajos)));
     await boss.work(COLAS.aplicarRetencion, sondeo, conRegistro(COLAS.aplicarRetencion, 2, () => aplicarRetencion(poolDeTrabajos)));
     await boss.work(COLAS.barrerLiquidaciones, sondeo, conRegistro(COLAS.barrerLiquidaciones, 2, async () => {
         await generarLiquidaciones(poolDeTrabajos);
@@ -190,6 +196,7 @@ async function iniciarColas(boss) {
     await boss.send(COLAS.barrerImpagos);
     await boss.send(COLAS.vencerCupones);
     await boss.send(COLAS.avisarCupones);
+    await boss.send(COLAS.avisarDocumentos);
     await boss.send(COLAS.barrerPagosDeMas);
     await boss.send(COLAS.borrarArchivos);
     await boss.send(COLAS.barrerLiquidaciones);

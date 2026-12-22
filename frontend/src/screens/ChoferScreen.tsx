@@ -1,4 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
+import AvisoDocumentacion from "../components/chofer/AvisoDocumentacion";
 import { useTema } from "../hooks/useTema";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View, Switch, StyleSheet } from "react-native";
@@ -186,6 +187,8 @@ export default function ChoferScreen({ navigation, route }: any) {
               : "En pausa · Activá el interruptor para volver a ver ofertas de envíos."}
           </Text>
         </View>
+
+        <AvisoDocumentacion onAbrir={() => navigation.navigate("Documentacion")} />
 
         {!viajeActivo && online && (
           <OfertasDisponibles

@@ -6,7 +6,7 @@ export type DatosChofer = {
   dni: string;
 };
 export type ErroresChofer = Partial<
-  Record<keyof DatosChofer | "vehiculoId" | "identidad", string>
+  Record<keyof DatosChofer | "vehiculoId" | "documentacion" | "identidad", string>
 >;
 export const DIGITOS_DNI = 8;
 

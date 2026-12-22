@@ -22,6 +22,12 @@ export const PASOS: PasoPostulacion[] = [
     icono: "truck",
   },
   {
+    titulo: "Cargá tu documentación",
+    corto: "Documentos",
+    detalle: "Licencia, cédula, seguro, VTV, antecedentes y ARCA, como pide la normativa.",
+    icono: "ticket",
+  },
+  {
     titulo: "Verificá tu identidad",
     corto: "Identidad",
     detalle: "Tené a mano tu DNI y buscá un lugar con buena iluminación.",

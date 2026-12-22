@@ -84,10 +84,14 @@ export async function anonimizarCuenta(db, usuario) {
     const chofer = (await db.query('SELECT id, selfie_path, dni_frente_path FROM choferes WHERE usuario_id = $1', [id])).rows[0];
     if (chofer) {
         archivos.push(chofer.selfie_path, chofer.dni_frente_path);
+        // Licencia, cédula, seguro, VTV, antecedentes y constancia de ARCA: se borran con la cuenta.
+        const docs = await db.query('DELETE FROM documentos_chofer WHERE chofer_id = $1 RETURNING archivo_path', [chofer.id]);
+        archivos.push(...docs.rows.map((d) => d.archivo_path));
         await db.query(
             `UPDATE choferes
              SET nombre_completo = 'Chofer eliminado', email = $2, telefono = '', domicilio = '', dni = $3,
-                 selfie_path = NULL, dni_frente_path = NULL, face_match_score = NULL
+                 selfie_path = NULL, dni_frente_path = NULL, face_match_score = NULL,
+                 patente = NULL, vehiculo_marca_modelo = NULL, vehiculo_anio = NULL, cuit = NULL
              WHERE id = $1`,
             [chofer.id, `${alias}@logitrak.invalid`, `E${chofer.id}`]
         );

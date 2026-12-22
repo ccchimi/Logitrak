@@ -26,6 +26,7 @@ import { puede } from "../services/permisos";
 import DevolucionesPendientes from "../components/admin/DevolucionesPendientes";
 import ArrepentimientosPendientes from "../components/admin/ArrepentimientosPendientes";
 import LiquidacionesPorPagar from "../components/admin/LiquidacionesPorPagar";
+import DocumentacionPorRevisar from "../components/admin/DocumentacionPorRevisar";
 
 export default function AdminDashboardScreen(props: any) {
   return puede("envios.ver_todos") ? (
@@ -45,6 +46,7 @@ function Dashboard({ navigation }: any) {
   const [version, setVersion] = useState(0);
   const usuarios = puede("usuarios.listar");
   const finanzas = puede("pagos.gestionar");
+  const documentos = puede("choferes.ver_documentos");
   const solicitudes = puede("soporte.atender");
   const recuperar = usuarios && puede("usuarios.restablecer_contrasena");
   const actualizar = () => {
@@ -169,7 +171,8 @@ function Dashboard({ navigation }: any) {
           <DevolucionesPendientes navigation={navigation} version={version} />
         </>
       )}
-      {(solicitudes || usuarios) && <TextoAdmin tipo="heading">Solicitudes administrativas</TextoAdmin>}
+      {(solicitudes || usuarios || documentos) && <TextoAdmin tipo="heading">Solicitudes administrativas</TextoAdmin>}
+      {documentos && <DocumentacionPorRevisar navigation={navigation} version={version} />}
       {solicitudes && <ArrepentimientosPendientes navigation={navigation} version={version} />}
       {usuarios && (
         <PanelAdmin>

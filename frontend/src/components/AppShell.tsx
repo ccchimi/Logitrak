@@ -55,6 +55,7 @@ const TITULOS: Record<string, string> = {
   Pago: "Método de pago",
   MetodosPago: "Pagos",
   MetodoCobro: "Cobros",
+  Documentacion: "Mi documentación",
   Notificaciones: "Notificaciones",
 };
 

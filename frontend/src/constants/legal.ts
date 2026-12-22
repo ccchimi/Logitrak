@@ -8,7 +8,7 @@
 // cambia el contenido, subir VERSION_LEGAL: el registro guarda qué versión
 // aceptó cada persona.
 
-export const VERSION_LEGAL = "2026-12-15";
+export const VERSION_LEGAL = "2026-12-22";
 
 // Quién presta el servicio y es responsable de la base de datos. Sin sociedad
 // constituida, no hay razón social ni CUIT que mostrar (ver arriba).
@@ -93,7 +93,9 @@ const TERMINOS: DocumentoLegal = {
     {
       titulo: "10. Choferes",
       parrafos: [
-        "Para trabajar como chofer hay que postularse desde la app y pasar la verificación de identidad (DNI y selfie). Los datos del vehículo tienen que ser verdaderos, y la licencia de conducir y el seguro del vehículo, estar vigentes.",
+        "Para trabajar como chofer hay que postularse desde la app y pasar la verificación de identidad (DNI y selfie). Los datos del vehículo tienen que ser verdaderos.",
+        "Además, el chofer carga y mantiene vigente esta documentación: licencia de conducir con la categoría que corresponde al vehículo (A para moto; B1 o superior para utilitario y furgón; C o E para camión); cédula del vehículo (verde o azul) con patente, marca, modelo y año; seguro con responsabilidad civil que cubra el uso comercial o el transporte de mercadería; VTV o RTO vigente, salvo un vehículo nuevo que todavía no la deba; certificado de antecedentes penales del Registro Nacional de Reincidencia emitido hace menos de 90 días, que se renueva cada año; y constancia de inscripción en ARCA (monotributo o responsable inscripto), porque factura su trabajo como independiente.",
+        "El equipo de Logitrak revisa cada documento. Mientras falte alguno, esté vencido o haya sido rechazado, el chofer no recibe envíos nuevos. La app le avisa 30 y 7 días antes de cada vencimiento y el día que vence.",
         "El chofer se compromete a retirar y entregar en los horarios acordados, cuidar la carga, usar el PIN de entrega y no contactar al cliente por fuera de la app para otros fines.",
         "Por cada viaje entregado, al chofer le corresponde la tarifa del envío menos la comisión de Logitrak. Logitrak se lo transfiere a la cuenta bancaria o virtual (CBU o CVU) que cargue en la sección Cobros, a su nombre, 72 horas después de la entrega, que es el plazo que tiene el cliente para reclamar. Si hay un reclamo abierto por ese envío, el pago puede demorarse hasta resolverlo.",
       ],
@@ -136,14 +138,14 @@ const PRIVACIDAD: DocumentoLegal = {
         "Cuenta: nombre, usuario, contraseña (guardada cifrada, nadie la puede leer), email y teléfono si los cargás. Sirven para identificarte y avisarte del estado de tus envíos.",
         "Envíos: direcciones de retiro y entrega, datos de la carga, mensajes y fotos del chat, foto de comprobante de entrega y PIN de entrega. Sirven para hacer el envío y resolver reclamos.",
         "Pagos: monto, medio de pago y estado. El número de tarjeta lo procesa el proveedor de pagos; Logitrak nunca lo guarda completo.",
-        "Choferes: foto del DNI, selfie y datos del documento para verificar la identidad; datos del vehículo; la ubicación GPS mientras lleva un envío, para que el cliente lo vea en el mapa; y el CBU o CVU, el titular y el CUIT o CUIL de la cuenta donde cobra, para transferirle lo que le corresponde por cada viaje.",
+        "Choferes: foto del DNI, selfie y datos del documento para verificar la identidad; datos del vehículo (patente, marca, modelo y año); fotos y datos de la licencia, la cédula, el seguro, la VTV o RTO, el certificado de antecedentes y la constancia de ARCA con el CUIT, para habilitarlo a trabajar; la ubicación GPS mientras lleva un envío, para que el cliente lo vea en el mapa; y el CBU o CVU, el titular y el CUIT o CUIL de la cuenta donde cobra, para transferirle lo que le corresponde por cada viaje.",
         "Seguridad: IP y navegador de cada ingreso, para detectar accesos sospechosos.",
       ],
     },
     {
       titulo: "3. Quién ve tus datos",
       parrafos: [
-        "El cliente y el chofer de un envío ven solo lo necesario para hacerlo (direcciones, nombre, chat y ubicación durante el viaje). El equipo de Logitrak accede según su función: solo los administradores ven la foto del DNI y la selfie, con enlaces que vencen a los 5 minutos.",
+        "El cliente y el chofer de un envío ven solo lo necesario para hacerlo (direcciones, nombre, chat y ubicación durante el viaje). El equipo de Logitrak accede según su función: solo los administradores ven la foto del DNI, la selfie y las fotos de la documentación del chofer, con enlaces que vencen a los 5 minutos.",
         "No vendemos ni cedemos tus datos. Los procesan, por cuenta nuestra, los proveedores que hacen funcionar el servicio: Supabase (base de datos y archivos), Render (servidor), GitHub Pages (sitio web), Mercado Pago (pagos), Google (mapas y rutas) y Expo/Firebase (notificaciones). Algunos de ellos guardan la información fuera de Argentina, con medidas de seguridad equivalentes.",
       ],
     },
@@ -211,7 +213,7 @@ const ELIMINAR_CUENTA: DocumentoLegal = {
     {
       titulo: "3. Qué se borra y qué se conserva",
       parrafos: [
-        "Se borran: tu nombre, email y teléfono, tu contraseña, tus sesiones y teléfonos para avisos, las fotos del chat y de entrega, y, si sos chofer, la foto del DNI, la selfie y los datos del documento.",
+        "Se borran: tu nombre, email y teléfono, tu contraseña, tus sesiones y teléfonos para avisos, las fotos del chat y de entrega, y, si sos chofer, la foto del DNI, la selfie, los datos del documento y tu documentación (licencia, cédula, seguro, VTV, antecedentes y constancia de ARCA, con sus fotos).",
         "Se conservan sin datos que te identifiquen: los envíos y los pagos, como registro de la operación y por obligaciones contables. Las direcciones se reemplazan por un texto genérico y de los pagos se quitan los últimos dígitos de la tarjeta.",
       ],
     },

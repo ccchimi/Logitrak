@@ -10,6 +10,7 @@ import { publicarUbicacion } from '../servicios/envios/ubicacion.js';
 import { REPUTACION_VACIA, reputacionDelChofer } from '../servicios/envios/valoraciones.js';
 import { guardarFotoEntrega, leerFoto, MAX_INTENTOS_PIN, pinCorrecto } from '../servicios/envios/entrega.js';
 import { ERROR_VIAJE_EN_CURSO, puedeLlevar, tieneViajeEnCurso } from '../servicios/envios/compatibilidad.js';
+import { estadoDocumentacion } from '../servicios/documentacionChofer.js';
 import { generarLiquidaciones } from '../servicios/pagos/liquidaciones.js';
 
 export const rutasAsignaciones = Router();
@@ -84,7 +85,7 @@ function publicarOferta(fila) {
 
 async function choferDe(usuarioId) {
     const { rows } = await consultar(
-        `SELECT c.id, c.codigo, c.nombre_completo, c.vehiculo_id,
+        `SELECT c.id, c.codigo, c.nombre_completo, c.vehiculo_id, c.documentacion_obligatoria,
                 v.nombre AS vehiculo_nombre, v.max_kg, v.max_bultos
          FROM choferes c
          LEFT JOIN vehiculos v ON v.id = c.vehiculo_id
@@ -92,6 +93,15 @@ async function choferDe(usuarioId) {
         [usuarioId]
     );
     return rows[0] ?? null;
+}
+
+/** Por qué la documentación no le deja trabajar al chofer, o null si está en regla. */
+async function bloqueoPorDocumentacion(chofer) {
+    const { rows } = await consultar(
+        'SELECT tipo, estado, vence_en FROM documentos_chofer WHERE chofer_id = $1',
+        [chofer.id]
+    );
+    return estadoDocumentacion(rows, { obligatoria: chofer.documentacion_obligatoria }).bloqueo;
 }
 
 rutasAsignaciones.get('/disponibles', autenticar, exigirRol('chofer'), async (req, res) => {
@@ -104,6 +114,19 @@ rutasAsignaciones.get('/disponibles', autenticar, exigirRol('chofer'), async (re
             exito: true,
             ofertas: [],
             aviso: 'Todavía no tenés un vehículo asignado a tu cuenta.',
+        });
+    }
+
+    // Con la licencia, el seguro o la VTV vencidos, un documento rechazado o la
+    // documentación incompleta, no recibe ofertas.
+    const bloqueo = await bloqueoPorDocumentacion(chofer);
+    if (bloqueo) {
+        return res.json({
+            exito: true,
+            ofertas: [],
+            aviso: bloqueo,
+            documentacionBloqueada: true,
+            vehiculo: { id: chofer.vehiculo_id, nombre: chofer.vehiculo_nombre },
         });
     }
 
@@ -169,6 +192,8 @@ rutasAsignaciones.post('/:codigoEnvio/tomar', autenticar, exigirRol('chofer'), a
     if (!chofer.vehiculo_id) {
         return res.status(409).json({ exito: false, error: 'Necesitás un vehículo asignado para tomar envíos.' });
     }
+    const bloqueo = await bloqueoPorDocumentacion(chofer);
+    if (bloqueo) return res.status(409).json({ exito: false, error: bloqueo });
 
     const codigoEnvio = (req.params.codigoEnvio || '').trim();
     const cliente = await pool.connect();

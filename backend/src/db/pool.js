@@ -2,6 +2,10 @@ import '../config/entorno.js';
 import pg from 'pg';
 import { logger } from '../observabilidad/logger.js';
 
+// Las columnas DATE (vencimientos de documentos) se leen como 'AAAA-MM-DD':
+// convertirlas a Date las corre de día según la zona horaria del servidor.
+pg.types.setTypeParser(1082, (v) => v);
+
 export function configuracionSsl() {
     if (process.env.PGSSL === 'false') return false;
     return { rejectUnauthorized: process.env.PGSSL_STRICT === 'true' };

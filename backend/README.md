@@ -558,6 +558,11 @@ reglas de acceso del recurso.
 | POST | `/api/perfil/eliminar-cuenta` | Anonimización con contraseña y restricciones operativas/por rol. |
 | POST | `/api/choferes/postulacion` | Alta verificada de chofer; solo cliente autenticado. |
 | GET | `/api/choferes/:codigo/documentos` | URLs firmadas de documentos; permiso `choferes.ver_documentos`. |
+| GET | `/api/choferes/yo/documentacion` | Documentación del chofer (licencia, cédula, seguro, VTV/RTO, antecedentes y ARCA), vehículo declarado y si puede recibir envíos; rol chofer. |
+| PUT | `/api/choferes/yo/documentacion/:tipo` | Carga o renueva un documento con su foto; valida categoría según el vehículo, vigencia, uso comercial del seguro, antecedentes de menos de 90 días y CUIT. Queda pendiente de revisión. |
+| GET | `/api/choferes/documentacion/pendientes` | Documentos para revisar, el más viejo primero; permiso `choferes.ver_documentos`. |
+| GET | `/api/choferes/:codigo/documentacion` | Ficha documental de un chofer con fotos firmadas (5 minutos); permiso `choferes.ver_documentos`. |
+| POST | `/api/choferes/:codigo/documentacion/:tipo/revision` | Aprueba o rechaza (con motivo) un documento y le avisa al chofer; permiso `choferes.ver_documentos`. |
 | POST | `/api/identidad/traspasos` | Escaneo del DNI desde el teléfono: código de un solo uso (15 minutos) y QR hacia la Web App; solo cliente. |
 | GET | `/api/identidad/traspasos/:id` | Estado del código; cuando el teléfono terminó, devuelve el escaneo una sola vez. |
 | DELETE | `/api/identidad/traspasos/:id` | Cancela el código. |
@@ -852,7 +857,7 @@ escrito falla al cargar la ruta, no en un pedido.
 | `cupones.emitir`, `envios.desbloquear_pin`, `usuarios.listar` | ✔ | ✔ |
 | `usuarios.restablecer_contrasena` (contraseña temporal de un cliente o chofer) | ✔ | ✔ |
 | `envios.reembolsar`, `envios.archivar`, `envios.registrar_avance`, `pagos.gestionar` | | ✔ |
-| `choferes.ver_documentos` (fotos de DNI y selfie) | | ✔ |
+| `choferes.ver_documentos` (fotos de DNI y selfie, y revisión de la documentación del chofer) | | ✔ |
 | `usuarios.cambiar_rol`, `usuarios.editar`, `sistema.reiniciar` | | ✔ |
 
 El login devuelve la lista de permisos del rol y la app muestra u oculta

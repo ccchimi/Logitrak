@@ -15,7 +15,7 @@ Qué tiene la app para operar con usuarios reales en Argentina y qué falta comp
 | **Conservación de los pedidos de arrepentimiento** | `servicios/retencion.js` | Atendidos, se anonimizan a los 3 años. |
 | **Enlace a la Ventanilla Única Federal de reclamos** | Pie de la portada y final de los términos | "Defensa de las y los consumidores. Para reclamos ingrese aquí", al formulario oficial. |
 
-La versión de los documentos es `VERSION_LEGAL` (hoy `2026-12-15`). Si se cambia el texto, hay que subirla: a los clientes y choferes que aceptaron otra versión, o ninguna (las cuentas creadas antes del 01/12/2026), la app les muestra un aviso para aceptar la vigente o cerrar sesión (`components/legal/AvisoTerminos.tsx`, `POST /api/auth/terminos`). El equipo (admin y soporte) no ve el aviso.
+La versión de los documentos es `VERSION_LEGAL` (hoy `2026-12-22`: se sumó la documentación obligatoria del chofer). Si se cambia el texto, hay que subirla: a los clientes y choferes que aceptaron otra versión, o ninguna (las cuentas creadas antes del 01/12/2026), la app les muestra un aviso para aceptar la vigente o cerrar sesión (`components/legal/AvisoTerminos.tsx`, `POST /api/auth/terminos`). El equipo (admin y soporte) no ve el aviso.
 
 ## Qué falta antes de un lanzamiento comercial (plan a futuro)
 

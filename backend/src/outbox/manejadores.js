@@ -1,5 +1,6 @@
 import { listaDeCampos } from '../servicios/perfilesAdmin.js';
 import { puedeLlevar, tieneViajeEnCurso } from '../servicios/envios/compatibilidad.js';
+import { NOMBRES_DOCUMENTO } from '../servicios/documentacionChofer.js';
 const pesos = (monto, moneda = 'ARS') =>
     `${moneda === 'ARS' ? '$' : `${moneda} `}${Number(monto).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
 
@@ -284,6 +285,36 @@ export const MANEJADORES = {
             titulo: 'Tu cupón está por vencer',
             cuerpo: `El cupón ${p.cuponCodigo} del ${p.descuentoPct} % vence ${cuandoVence(p.venceEn)}. Usalo en tu próximo envío.`,
             datos: { cuponCodigo: p.cuponCodigo },
+        }, ctx);
+    },
+    async 'chofer.documento_revisado'(cliente, evento, ctx) {
+        const p = evento.payload;
+        const nombre = NOMBRES_DOCUMENTO[p.tipoDocumento] ?? 'Documento';
+        await notificar(cliente, {
+            usuarioId: p.usuarioId,
+            eventoId: evento.id,
+            tipo: evento.event_type,
+            titulo: p.aprobado ? 'Documento aprobado' : 'Revisá tu documentación',
+            cuerpo: p.aprobado
+                ? `El equipo aprobó tu documento: ${nombre}.`
+                : `El equipo rechazó tu documento (${nombre}): ${p.motivo} Cargalo de nuevo desde Mi documentación.`,
+            datos: { tipoDocumento: p.tipoDocumento },
+        }, ctx);
+    },
+
+    async 'chofer.documento_por_vencer'(cliente, evento, ctx) {
+        const p = evento.payload;
+        const nombre = NOMBRES_DOCUMENTO[p.tipoDocumento] ?? 'Documento';
+        const mediodia = p.venceEn + 'T12:00:00-03:00';
+        await notificar(cliente, {
+            usuarioId: p.usuarioId,
+            eventoId: evento.id,
+            tipo: evento.event_type,
+            titulo: p.vencido ? 'Tenés un documento vencido' : 'Un documento está por vencer',
+            cuerpo: p.vencido
+                ? `Venció tu documento (${nombre}). Hasta que cargues el nuevo no vas a recibir envíos.`
+                : `Tu documento (${nombre}) vence ${cuandoVence(mediodia)}. Renovalo y cargalo en Mi documentación para seguir recibiendo envíos.`,
+            datos: { tipoDocumento: p.tipoDocumento },
         }, ctx);
     },
 };

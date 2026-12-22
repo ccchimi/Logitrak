@@ -40,6 +40,7 @@ Surgieron al implementar, a partir de pruebas, hallazgos de seguridad o la Ley 2
 | Plazos de conservación de fotos y datos de ingreso | Observación del Parcial 2 sobre datos personales ([política de datos](../politica-de-datos.md)) |
 | Devolución automática de cobros duplicados | Un segundo cobro del mismo envío antes solo se avisaba |
 | Vencimiento de los pedidos sin pagar a los 5 minutos | Evitar pedidos pendientes para siempre |
+| Documentación obligatoria del chofer (licencia con categoría según el vehículo, cédula, seguro con uso comercial, VTV/RTO, antecedentes penales y ARCA), con revisión del equipo, avisos de vencimiento y bloqueo de ofertas | Lo que exige la normativa argentina para transportar carga por cuenta de terceros; antes solo se verificaba la identidad |
 
 ## 1.3 Requerimientos por plataforma: Web App y APK
 

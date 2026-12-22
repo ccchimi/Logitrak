@@ -44,6 +44,7 @@ import { cerrarSesion } from "../services/authService";
 import CuponeraScreen from "../screens/CuponeraScreen";
 import MetodosScreen from "../screens/MetodosScreen";
 import CuentaCobroScreen from "../screens/CuentaCobroScreen";
+import DocumentacionScreen from "../screens/DocumentacionScreen";
 import EstadisticasScreen from "../screens/EstadisticasScreen";
 import NotificacionesScreen from "../screens/NotificacionesScreen";
 import { puede } from "../services/permisos";
@@ -73,6 +74,7 @@ const PANTALLAS = {
   UsuariosAdmin: conMarco(UsuariosAdminScreen),
   MetodosPago: conMarco(MetodosScreen),
   MetodoCobro: conMarco(CuentaCobroScreen),
+  Documentacion: conMarco(DocumentacionScreen),
   SolicitudEnvio: conMarco(SolicitudEnvioScreen),
   Pago: conMarco(PagoScreen),
   Seguimiento: conMarco(SeguimientoScreen),
@@ -273,6 +275,11 @@ export default function AppNavigator({
         <Stack.Screen
           name="MetodoCobro"
           component={PANTALLAS.MetodoCobro}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="Documentacion"
+          component={PANTALLAS.Documentacion}
           options={{ headerShown: false }}
         />
         <Stack.Screen

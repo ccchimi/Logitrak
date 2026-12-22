@@ -24,7 +24,7 @@ Versión presentada en el final del Seminario Final (23/12/2026).
 | **Web App** | [ccchimi.github.io/Logitrak](https://ccchimi.github.io/Logitrak/) |
 | **App para Android** | [Logitrak-1.0.0.apk](https://github.com/ccchimi/Logitrak/releases/download/v1.0.0-tesis/Logitrak-1.0.0.apk) ([Release v1.0.0-tesis](https://github.com/ccchimi/Logitrak/releases/tag/v1.0.0-tesis)) |
 | **Entregables** | [Análisis, diseño, pruebas, Gantt y manual de usuario](docs/seminario/README.md) |
-| **Pruebas automáticas** | 631 en la app y 447 en el backend, en la CI de cada push |
+| **Pruebas automáticas** | 643 en la app y 463 en el backend, en la CI de cada push |
 | **Carga de la Web App en el celular** | 2,4 a 2,7 s ([medición](docs/qa/medicion-de-calidad.md), sección 8) |
 | **Concurrencia** | 200 usuarios a la vez por debajo de 3 s en una API local ([pruebas de carga](docs/qa/pruebas-de-carga.md)) |
 | **Pagos** | Mercado Pago con credenciales de prueba: no hay cobros reales |
@@ -36,6 +36,7 @@ Versión presentada en el final del Seminario Final (23/12/2026).
 - **Conversaciones** unificadas entre Boxy, Soporte y el chat del envío, sin perder el borrador si falla el envío.
 - **Boxy** rechaza lo que Logitrak no transporta: personas, animales vivos, armas, drogas y dinero en efectivo.
 - **Envíos** con el próximo paso destacado, estados de pago y de búsqueda de chofer separados, y pedidos pendientes que se pueden retomar.
+- **Documentación del chofer:** licencia con la categoría que pide su vehículo, cédula, seguro con uso comercial, VTV/RTO, certificado de antecedentes y constancia de ARCA, con revisión del equipo, avisos antes de cada vencimiento y bloqueo de ofertas si algo falta, vence o se rechaza.
 - **Choferes:** cuenta de cobro (CBU/CVU) con liquidaciones por viaje, que se pagan 72 h después de la entrega, y estadísticas por período.
 - **Avisar un problema:** desde el viaje en curso, el chofer abre Soporte con el envío ya cargado, elige el motivo (dirección, cliente ausente, carga, vehículo u otro) y el aviso pasa directo a una persona del equipo.
 - **Panel del equipo** reorganizado: indicadores primero y una bandeja de pendientes con devoluciones, pagos a choferes y pedidos de arrepentimiento.
@@ -51,11 +52,11 @@ El sistema tiene cuatro roles. Los permisos efectivos se comprueban en el backen
 | Rol | Acceso y funciones principales |
 |---|---|
 | `cliente` | Se registra en la aplicación aceptando los términos y la política de privacidad. Cotiza con Boxy, crea y paga pedidos (con cupones de descuento en el checkout), retoma pagos pendientes, consulta seguimiento, historial, cupones, notificaciones y soporte, y califica al chofer cuando recibe el envío. Puede descargar sus datos, eliminar su cuenta y pedir el arrepentimiento de una compra. |
-| `chofer` | Se obtiene mediante la postulación y verificación de identidad. Consulta las ofertas que su vehículo puede llevar (peso facturable, bultos, volumen y capacidad especial, con las mismas reglas que usó el cotizador), lleva un viaje a la vez, registra avances, avisa problemas del viaje a soporte y confirma entregas. Ve su promedio de calificaciones y los comentarios de los clientes, sus estadísticas por período y, en Cobros, su cuenta bancaria y lo que se le liquida por cada viaje. |
+| `chofer` | Se obtiene mediante la postulación, la verificación de identidad y la documentación que pide la normativa argentina (licencia, cédula, seguro, VTV/RTO, antecedentes penales y ARCA), que renueva desde Mi documentación. Consulta las ofertas que su vehículo puede llevar (peso facturable, bultos, volumen y capacidad especial, con las mismas reglas que usó el cotizador), lleva un viaje a la vez, registra avances, avisa problemas del viaje a soporte y confirma entregas. Ve su promedio de calificaciones y los comentarios de los clientes, sus estadísticas por período y, en Cobros, su cuenta bancaria y lo que se le liquida por cada viaje. |
 | `soporte` | Lo asigna un administrador. Accede al panel operativo, consulta envíos, usuarios, cotizaciones y pagos; atiende consultas y puede desbloquear un PIN de entrega. |
 | `admin` | Si la base no tiene ningún admin, el primero se crea al arrancar con `ADMIN_INICIAL_USUARIO` y `ADMIN_INICIAL_CONTRASENA`; los demás los nombra otro administrador desde Usuarios. Tiene las capacidades de soporte y permisos adicionales sobre reembolsos, pagos a choferes, roles, edición de los datos de otras cuentas, documentación y mantenimiento. |
 
-El panel del equipo muestra los indicadores de las últimas 24 horas, la serie de pedidos por día y las alertas, todo calculado en el servidor (`GET /api/envios/panel`). Una bandeja de pendientes agrupa las devoluciones que hay que hacer a mano, los pagos a choferes para transferir y los pedidos de arrepentimiento. Desde ahí se consultan todos los pedidos con filtros, orden y paginación del lado del servidor, y se administra el listado de usuarios con búsqueda y filtros: el admin corrige los datos de otras cuentas y soporte genera las contraseñas temporales de recuperación.
+El panel del equipo muestra los indicadores de las últimas 24 horas, la serie de pedidos por día y las alertas, todo calculado en el servidor (`GET /api/envios/panel`). Una bandeja de pendientes agrupa la documentación de choferes para revisar (aprobar o rechazar con motivo), las devoluciones que hay que hacer a mano, los pagos a choferes para transferir y los pedidos de arrepentimiento. Desde ahí se consultan todos los pedidos con filtros, orden y paginación del lado del servidor, y se administra el listado de usuarios con búsqueda y filtros: el admin corrige los datos de otras cuentas y soporte genera las contraseñas temporales de recuperación.
 
 La aplicación también incluye una página pública de presentación (con los planes Free, Plus, Pyme y A medida), acceso y registro, recuperación de contraseña, Mi Perfil, preferencias de tema, notificaciones, la postulación de choferes y las páginas legales: términos, privacidad, botón de arrepentimiento y eliminación de la cuenta ([legal.md](docs/legal.md)).
 
@@ -271,7 +272,7 @@ En Mi Perfil:
 - El cambio de contraseña comprueba la contraseña actual en el backend.
 - El frontend puede comprobar credenciales usando login con el encabezado de verificación, sin abrir una sesión nueva. Esa comprobación no emite una autorización reutilizable para editar otros campos.
 - El nombre, el email y el teléfono se cambian desde Mi Perfil y el servidor vuelve a pedir la contraseña en cada cambio. El email no se repite entre cuentas. El nombre de usuario no se cambia, y el domicilio y el vehículo de un chofer los cambia el equipo. Un email nuevo todavía no se confirma con un código.
-- "Descargar mis datos" entrega, con la contraseña, un .zip con todo lo que Logitrak guarda de la cuenta (derecho de acceso de la Ley 25.326): datos personales, cotizaciones, envíos, pagos, cupones, soporte, notificaciones, sesiones e ingresos; a los choferes les suma verificación, viajes y calificaciones. Adentro van `datos.json` y las fotos y adjuntos (verificación, entregas, chat y soporte). No incluye contraseñas ni tokens.
+- "Descargar mis datos" entrega, con la contraseña, un .zip con todo lo que Logitrak guarda de la cuenta (derecho de acceso de la Ley 25.326): datos personales, cotizaciones, envíos, pagos, cupones, soporte, notificaciones, sesiones e ingresos; a los choferes les suma verificación, documentación, viajes y calificaciones. Adentro van `datos.json` y las fotos y adjuntos (verificación, entregas, chat y soporte). No incluye contraseñas ni tokens.
 - Admin y soporte pueden activar la verificación en dos pasos: escanean un QR con una app autenticadora, confirman el primer código y reciben 10 códigos de respaldo de un solo uso. Desde ahí, el login pide el código después de la contraseña. Desactivarla o generar códigos nuevos pide contraseña y código, y un admin puede restablecérsela a quien perdió el teléfono.
 - La eliminación de cuenta solicita contraseña y está sujeta a restricciones por rol y operaciones activas. El backend anonimiza datos y conserva los comprobantes previstos por su implementación.
 - El tema claro/oscuro y el modo silencioso se guardan en el dispositivo, no en el servidor. El modo silencioso ya se respeta en el código, pero hoy la app no reproduce sonidos propios, y no cambia el sonido de las notificaciones push, que decide el sistema operativo.
@@ -291,7 +292,7 @@ npm run build:web
 npm run verify:backend
 ```
 
-Jest corre dos grupos: **lógica** (servicios, helpers y el cotizador, `*.test.ts`) y **pantallas** (componentes renderizados con `jest-expo` y Testing Library, `*.test.tsx`: el botón, la tarjeta de cotización, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago). Hoy son 358 pruebas de lógica y 273 de pantallas. La cobertura se informa por separado: `test:coverage` exige el umbral sobre el cotizador (tarifas, cargas, direcciones y NLP, hoy 98,7 % de líneas) y `test:cobertura:app` mide toda la app (hoy 34 % de líneas), que la CI publica en el resumen de cada ejecución sin frenar. `verify:backend` solo consulta la salud de la API configurada.
+Jest corre dos grupos: **lógica** (servicios, helpers y el cotizador, `*.test.ts`) y **pantallas** (componentes renderizados con `jest-expo` y Testing Library, `*.test.tsx`: el botón, la tarjeta de cotización, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago). Hoy son 364 pruebas de lógica y 279 de pantallas. La cobertura se informa por separado: `test:coverage` exige el umbral sobre el cotizador (tarifas, cargas, direcciones y NLP, hoy 98,7 % de líneas) y `test:cobertura:app` mide toda la app (hoy 34 % de líneas), que la CI publica en el resumen de cada ejecución sin frenar. `verify:backend` solo consulta la salud de la API configurada.
 
 Desde `backend/`, con dependencias instaladas:
 
@@ -300,7 +301,7 @@ npm test
 npm run test:cobertura
 ```
 
-El backend suma 447 pruebas (cobertura de alrededor del 94 % de líneas), entre ellas una del **circuito completo** de un envío (`src/integracion/circuito-completo.test.js`): cotización calculada en el servidor, pago, oferta solo al chofer con el vehículo adecuado, retiro, entrega con PIN y foto, avisos, calificación, comprobante e historial.
+El backend suma 463 pruebas (cobertura de alrededor del 94 % de líneas), entre ellas una del **circuito completo** de un envío (`src/integracion/circuito-completo.test.js`): cotización calculada en el servidor, pago, oferta solo al chofer con el vehículo adecuado, retiro, entrega con PIN y foto, avisos, calificación, comprobante e historial.
 
 Las pruebas que necesitan PostgreSQL deben usar `TEST_DATABASE_URL` con una base descartable. Sin esa configuración, parte de las pruebas de integración se omite. No se debe reutilizar la base operativa para ejecutar pruebas.
 

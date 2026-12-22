@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { levantarApi, SALTEAR } from './entorno.js';
+import { cargarDocumentacion } from './documentacionPrueba.js';
 
 const SELFIE = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]).toString('base64')}`;
 
@@ -45,6 +46,7 @@ describe('/api/choferes y /api/asignaciones (integración)', { skip: SALTEAR }, 
         const r = await postular(s, datosPostulacion(dniNuevo(), { vehiculoId }));
         assert.equal(r.status, 201, JSON.stringify(r.body));
         codigosChofer.push(r.body.usuario.chofer.codigo);
+        await cargarDocumentacion(e, r.body.token, vehiculoId);
         return { ...s, token: r.body.token, codigo: r.body.usuario.chofer.codigo };
     }
 

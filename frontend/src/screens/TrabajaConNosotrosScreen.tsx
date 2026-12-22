@@ -26,6 +26,16 @@ import PasoVehiculo from "../components/postulacion/PasoVehiculo";
 import PasoIdentidad from "../components/postulacion/PasoIdentidad";
 import PasoRevision from "../components/postulacion/PasoRevision";
 import ExitoPostulacion from "../components/postulacion/ExitoPostulacion";
+import ListaDocumentos, { type Borradores } from "../components/documentacion/ListaDocumentos";
+import {
+  cuerpoDelDocumento,
+  DOCUMENTOS,
+  errorDelDocumento,
+  TIPOS_DOCUMENTO,
+  type BorradorDocumento,
+  type TipoDocumento,
+} from "../helpers/documentacionChofer";
+import { subirDocumento } from "../services/documentacionService";
 import { ORDEN_CAMPOS, PASOS } from "../components/postulacion/pasos";
 import type { RefScrollView } from "../types/refs";
 import EvitarTeclado from "../components/EvitarTeclado";
@@ -38,10 +48,56 @@ type Navegacion = {
   navigate: (pantalla: "Home", datos: undefined, opciones: { pop: boolean }) => void;
 };
 
-function erroresDelPaso(paso: number, datos: DatosChofer, vehiculoId: string | null, escaneo: ResultadoEscaneo | null): ErroresChofer {
+const PASO_DOCUMENTOS = 2;
+const PASO_IDENTIDAD = 3;
+
+function anioDeLaCedula(borradores: Borradores): number | null {
+  const anio = Number(borradores.cedula?.anio);
+  return Number.isInteger(anio) && anio > 0 ? anio : null;
+}
+
+/** Documentos que todavía tienen un problema, en el orden de la lista. */
+function documentosConProblemas(borradores: Borradores, vehiculoId: string | null) {
+  const ctx = { vehiculoId, anioVehiculo: anioDeLaCedula(borradores) };
+  return TIPOS_DOCUMENTO.map((t) => [t, errorDelDocumento(t, borradores[t] ?? {}, ctx)] as const).filter(([, e]) => e);
+}
+
+/** El primer paso con algo sin completar antes de enviar, con su error. */
+function pasoIncompleto(
+  datos: DatosChofer, vehiculoId: string | null, borradores: Borradores, escaneo: ResultadoEscaneo | null,
+): { paso: number; errores: ErroresChofer } | null {
+  const e = validarDatosChofer(datos);
+  if (Object.keys(e).length) return { paso: 0, errores: e };
+  if (!vehiculoId) return { paso: 1, errores: { vehiculoId: "Elegí un vehículo." } };
+  if (documentosConProblemas(borradores, vehiculoId).length) {
+    return { paso: PASO_DOCUMENTOS, errores: { documentacion: "Completá tu documentación." } };
+  }
+  if (!escaneo) return { paso: PASO_IDENTIDAD, errores: { identidad: "Completá la verificación de identidad." } };
+  return null;
+}
+
+/** Sube los seis documentos en orden (la cédula antes que la VTV) y devuelve los que no se pudieron subir. */
+async function subirDocumentacion(borradores: Borradores, alAvanzar: (i: number) => boolean): Promise<string[] | null> {
+  const sinSubir: string[] = [];
+  for (const [i, tipo] of TIPOS_DOCUMENTO.entries()) {
+    if (!alAvanzar(i)) return null;
+    const subido = await subirDocumento(tipo, cuerpoDelDocumento(tipo, borradores[tipo] ?? {})).catch(() => null);
+    if (!subido?.exito) sinSubir.push(DOCUMENTOS[tipo].nombre);
+  }
+  return sinSubir;
+}
+
+function erroresDelPaso(
+  paso: number, datos: DatosChofer, vehiculoId: string | null, escaneo: ResultadoEscaneo | null, borradores: Borradores,
+): ErroresChofer {
   if (paso === 0) return validarDatosChofer(datos);
   if (paso === 1 && !vehiculoId) return { vehiculoId: "Elegí un vehículo para continuar." };
-  if (paso === 2 && !escaneo) return { identidad: "Completá el escaneo de DNI y la selfie para continuar." };
+  if (paso === PASO_DOCUMENTOS) {
+    const faltan = documentosConProblemas(borradores, vehiculoId);
+    if (faltan.length === 1) return { documentacion: "Completá el documento que falta para continuar." };
+    if (faltan.length) return { documentacion: `Completá los ${faltan.length} documentos que faltan para continuar.` };
+  }
+  if (paso === PASO_IDENTIDAD && !escaneo) return { identidad: "Completá el escaneo de DNI y la selfie para continuar." };
   return {};
 }
 
@@ -78,6 +134,10 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
   const [mostrarTraspaso, setMostrarTraspaso] = useState(false);
   const [desdeTelefono, setDesdeTelefono] = useState(false);
   const [escaneo, setEscaneo] = useState<ResultadoEscaneo | null>(null);
+  const [borradores, setBorradores] = useState<Borradores>({});
+  const [docAbierto, setDocAbierto] = useState<TipoDocumento | null>("licencia");
+  const [erroresDoc, setErroresDoc] = useState<Partial<Record<TipoDocumento, string | null>>>({});
+  const [progresoDocs, setProgresoDocs] = useState("");
   const bloqueo = useRef(false);
   const vivo = useRef(true);
   const scroll = useRef<RefScrollView>(null);
@@ -124,8 +184,14 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
     setErrores((prev) => ({ ...prev, [clave]: validarDatosChofer(datos)[clave] }));
 
   const validarPaso = () => {
-    const e = erroresDelPaso(paso, datos, vehiculoId, escaneo);
+    const e = erroresDelPaso(paso, datos, vehiculoId, escaneo, borradores);
     setErrores(e);
+    if (paso === PASO_DOCUMENTOS && e.documentacion) {
+      const faltan = documentosConProblemas(borradores, vehiculoId);
+      setErroresDoc(Object.fromEntries(faltan));
+      setDocAbierto(faltan[0][0]);
+      return false;
+    }
     const primera =
       ORDEN_CAMPOS.find((clave) => e[clave]) ??
       (Object.keys(e)[0] as keyof DatosChofer | undefined);
@@ -142,20 +208,12 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
 
   const enviar = async () => {
     if (bloqueo.current || exito) return;
-    const e = validarDatosChofer(datos);
-    if (Object.keys(e).length) {
-      setErrores(e);
-      cambiarPaso(0);
-      return;
-    }
-    if (!vehiculoId) {
-      setErrores({ vehiculoId: "Elegí un vehículo." });
-      cambiarPaso(1);
-      return;
-    }
-    if (!escaneo) {
-      setErrores({ identidad: "Completá la verificación de identidad." });
-      cambiarPaso(2);
+    const incompleto = pasoIncompleto(datos, vehiculoId, borradores, escaneo);
+    if (incompleto || !vehiculoId || !escaneo) {
+      if (incompleto) {
+        setErrores(incompleto.errores);
+        cambiarPaso(incompleto.paso);
+      }
       return;
     }
     bloqueo.current = true;
@@ -176,7 +234,16 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
         setError(r.error);
         return;
       }
-      setExito(r.mensaje);
+      // Ya es chofer: se sube cada documento. Si alguno falla, lo completa desde Mi documentación.
+      const sinSubir = await subirDocumentacion(borradores, (i) => {
+        if (vivo.current) setProgresoDocs(`Subiendo tu documentación (${i + 1} de ${TIPOS_DOCUMENTO.length})…`);
+        return vivo.current;
+      });
+      if (!sinSubir || !vivo.current) return;
+      setProgresoDocs("");
+      setExito(sinSubir.length
+        ? `${r.mensaje} No pudimos subir: ${sinSubir.join(", ")}. Cargalo desde Mi documentación para empezar a recibir envíos.`
+        : `${r.mensaje} El equipo va a revisar tu documentación.`);
       scroll.current?.scrollTo({ y: 0, animated: false });
     } catch {
       if (vivo.current)
@@ -254,7 +321,35 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
                         }}
                       />
                     )}
-                    {paso === 2 && (
+                    {paso === PASO_DOCUMENTOS && (
+                      <View style={tema.estilo({ gap: 12 })}>
+                        <ListaDocumentos
+                          borradores={borradores}
+                          abierto={docAbierto}
+                          vehiculoId={vehiculoId}
+                          anioVehiculo={anioDeLaCedula(borradores)}
+                          errores={erroresDoc}
+                          estado={(tipo) => {
+                            const problema = errorDelDocumento(tipo, borradores[tipo] ?? {}, {
+                              vehiculoId, anioVehiculo: anioDeLaCedula(borradores),
+                            });
+                            return problema
+                              ? { texto: "Falta completar", color: tema.color(D.secundario), listo: false }
+                              : { texto: "Listo", color: tema.color("#8FE2B4"), listo: true };
+                          }}
+                          onAbrir={setDocAbierto}
+                          onCambiar={(tipo, cambios: Partial<BorradorDocumento>) => {
+                            setBorradores((b) => ({ ...b, [tipo]: { ...b[tipo], ...cambios } }));
+                            setErroresDoc((e) => ({ ...e, [tipo]: null }));
+                            setErrores({});
+                          }}
+                        />
+                        {!!errores.documentacion && (
+                          <Text accessibilityRole="alert" style={tema.estilo(s.error)}>{errores.documentacion}</Text>
+                        )}
+                      </View>
+                    )}
+                    {paso === PASO_IDENTIDAD && (
                       <PasoIdentidad
                         escaneo={escaneo}
                         error={errores.identidad}
@@ -268,11 +363,15 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
                         datos={datos}
                         vehiculo={flota.find((v) => v.id === vehiculoId)}
                         escaneo={escaneo}
+                        documentosListos={TIPOS_DOCUMENTO.length - documentosConProblemas(borradores, vehiculoId).length}
                         enviando={enviando}
                         onEditar={cambiarPaso}
                       />
                     )}
                   </Transicion>
+                  {!!progresoDocs && (
+                    <Text accessibilityLiveRegion="polite" style={tema.estilo(s.description)}>{progresoDocs}</Text>
+                  )}
                   {!!error && (
                     <Transicion cambio={error}>
                       <Text accessibilityRole="alert" style={tema.estilo(s.errorBox)}>

@@ -10,11 +10,12 @@ type Props = {
   datos: DatosChofer;
   vehiculo?: VehiculoFlota;
   escaneo: ResultadoEscaneo | null;
+  documentosListos: number;
   enviando: boolean;
   onEditar: (paso: number) => void;
 };
 
-export default function PasoRevision({ datos, vehiculo, escaneo, enviando, onEditar }: Props) {
+export default function PasoRevision({ datos, vehiculo, escaneo, documentosListos, enviando, onEditar }: Props) {
   const tema = useTema();
   const bloques = [
     {
@@ -34,9 +35,14 @@ export default function PasoRevision({ datos, vehiculo, escaneo, enviando, onEdi
       valores: [["Unidad", vehiculo?.nombre ?? "Sin seleccionar"]],
     },
     {
-      titulo: "Identidad",
+      titulo: "Documentación",
       destino: 2,
-      valores: [["Documentación", escaneo ? "DNI y selfie listos para enviar" : "Pendiente"]],
+      valores: [["Documentos", `${documentosListos} de 6 listos para enviar`]],
+    },
+    {
+      titulo: "Identidad",
+      destino: 3,
+      valores: [["DNI y selfie", escaneo ? "Listos para enviar" : "Pendiente"]],
     },
   ];
 
@@ -65,8 +71,9 @@ export default function PasoRevision({ datos, vehiculo, escaneo, enviando, onEdi
         </View>
       ))}
       <Text style={tema.estilo(s.description)}>
-        Al enviar, validamos tu identidad con la información ingresada. Si hay un
-        error, podés corregirlo sin completar todo de nuevo.
+        Al enviar, validamos tu identidad y subimos tu documentación. El equipo
+        revisa cada documento; si alguno tiene un problema, te avisamos para que
+        lo cargues de nuevo desde Mi documentación.
       </Text>
     </View>
   );

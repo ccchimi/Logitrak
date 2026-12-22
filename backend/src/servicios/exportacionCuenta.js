@@ -77,7 +77,7 @@ async function datosDeChofer(db, usuarioId, anotar) {
     )[0];
     if (!c) return null;
 
-    const [viajes, valoraciones, cuentasCobro, liquidaciones] = await Promise.all([
+    const [viajes, valoraciones, cuentasCobro, liquidaciones, documentos] = await Promise.all([
         filas(
             db,
             `SELECT a.codigo, e.codigo AS envio_codigo, a.origen, a.destino, a.distancia_km, a.pago_chofer,
@@ -103,6 +103,12 @@ async function datosDeChofer(db, usuarioId, anotar) {
              WHERE l.chofer_id = $1 ORDER BY l.creado_en DESC`,
             [c.id]
         ),
+        filas(
+            db,
+            `SELECT tipo, archivo_path, vence_en, emitido_en, detalle, estado, motivo_rechazo, actualizado_en
+             FROM documentos_chofer WHERE chofer_id = $1 ORDER BY tipo`,
+            [c.id]
+        ),
     ]);
 
     return {
@@ -126,6 +132,18 @@ async function datosDeChofer(db, usuarioId, anotar) {
             selfie: anotar(c.selfie_path, 'verificacion', 'selfie'),
             fotoDelDni: anotar(c.dni_frente_path, 'verificacion', 'dni-frente'),
         },
+        vehiculoDeclarado: { patente: c.patente ?? null, marcaModelo: c.vehiculo_marca_modelo ?? null, anio: c.vehiculo_anio ?? null },
+        cuit: c.cuit ?? null,
+        documentacion: documentos.map((d) => ({
+            tipo: d.tipo,
+            venceEn: d.vence_en ?? null,
+            emitidoEn: d.emitido_en ?? null,
+            detalle: d.detalle,
+            estado: d.estado,
+            motivoRechazo: d.motivo_rechazo,
+            actualizadoEn: fecha(d.actualizado_en),
+            foto: anotar(d.archivo_path, 'documentacion', d.tipo),
+        })),
         postuladoEn: fecha(c.creado_en),
         viajes: viajes.map((a) => ({
             codigo: a.codigo,
