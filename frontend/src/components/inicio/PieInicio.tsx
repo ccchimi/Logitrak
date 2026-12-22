@@ -94,7 +94,7 @@ export default function PieInicio({
           </Text>
           <Text
             accessibilityRole="link"
-            onPress={() => void Linking.openURL(URL_RECLAMOS_CONSUMO)}
+            onPress={() => void Linking.openURL(URL_RECLAMOS_CONSUMO).catch(() => {})}
             style={tema.estilo([styles.footerText, { opacity: 0.8, fontSize: 13, textDecorationLine: 'underline' }])}
           >
             Defensa de las y los consumidores. Para reclamos ingrese aquí

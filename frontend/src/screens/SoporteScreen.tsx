@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
-    KeyboardAvoidingView,
     Linking,
     Platform,
     ScrollView,
@@ -48,6 +47,7 @@ import {
     ESTADO_TICKET_TEXTO,
     styles,
 } from '../styles/SoporteStyles';
+import EvitarTeclado from '../components/EvitarTeclado';
 const iconos = {
     envio_demorado: 'truck', envio_danado: 'box', problema_pago: 'card',
     facturacion: 'ticket', cuenta: 'person', chofer: 'pin', otro: 'help',
@@ -122,7 +122,7 @@ function Burbuja({ mensaje, propio }: { mensaje: MensajeSoporte; propio: boolean
                         accessibilityRole="link" accessibilityLabel={mensaje.adjunto.nombre}
                         style={tema.estilo(styles.adjunto)}
                         disabled={!mensaje.adjunto.url}
-                        onPress={() => mensaje.adjunto?.url && Linking.openURL(mensaje.adjunto.url)}
+                        onPress={() => { if (mensaje.adjunto?.url) void Linking.openURL(mensaje.adjunto.url).catch(() => {}); }}
                     >
                         {esImagen && mensaje.adjunto.url ? (
                             <Image
@@ -541,10 +541,7 @@ export default function SoporteScreen({ route }: Props = {}) {
                     </Accion>}
                 </View>
 
-                <KeyboardAvoidingView
-                    style={tema.estilo(styles.flex)}
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                >
+                <EvitarTeclado style={tema.estilo(styles.flex)}>
                     <Hilo ultimo={mensajes[mensajes.length - 1]?.id}>
                         {!mensajes.length && <Text style={tema.estilo(styles.vacio)}>Todavía no hay mensajes.</Text>}
                         {mensajes.map((m, i) => (
@@ -599,7 +596,7 @@ export default function SoporteScreen({ route }: Props = {}) {
                                 placeholder={preset.pideAdjunto ? 'Mensaje o comprobante' : 'Escribí tu mensaje…'} />
                         </View>
                     )}
-                </KeyboardAvoidingView>
+                </EvitarTeclado>
             </View>
 
             <ToastStack toasts={toasts} onCerrar={cerrar} />

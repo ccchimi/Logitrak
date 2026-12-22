@@ -3,6 +3,7 @@ import React from "react";
 import { Platform, Text, useWindowDimensions, View } from "react-native";
 import { styles } from "../../styles/SolicitudEnvioStyles";
 import { CampoChat, Accion } from "../Conversacion";
+import { enterEnvia } from "../../helpers/teclado";
 import Icono from "../Icono";
 import { BOT_META } from "../../services/botLogistica";
 import {
@@ -86,7 +87,9 @@ export default function ComposerBoxy({
       <View style={tema.estilo(styles.inputRow)}>
         <CampoChat
           submitBehavior="submit"
-          blurOnSubmit={Platform.OS === "web" ? true : undefined}
+          // En la web Enter envía sin sacar el foco del campo (antes lo soltaba
+          // y en el celular el teclado se cerraba después de cada respuesta).
+          onKeyPress={(e) => enterEnvia(e, onEnter, Platform.OS)}
           accessibilityLabel="Tu respuesta a Boxy"
           style={styles.textInput}
           placeholder={
@@ -97,7 +100,10 @@ export default function ComposerBoxy({
           placeholderTextColor={tema.color("#B3BEB6")}
           value={texto}
           onChangeText={onCambiarTexto}
-          editable={!deshabilitado}
+          // Se puede seguir escribiendo mientras Boxy responde (el envío queda
+          // bloqueado): si el campo se deshabilitara perdería el foco y el
+          // teclado del teléfono se cerraría en cada respuesta.
+          editable={Boolean(pregunta)}
           keyboardType={
             confirmacion ? "default" : pregunta?.keyboardType || "default"
           }

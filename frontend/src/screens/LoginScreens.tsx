@@ -27,6 +27,7 @@ import CambioContrasenaTemporal from "../components/auth/CambioContrasenaTempora
 import { codigoCompleto, normalizarCodigo } from "../helpers/dobleFactor";
 import type { RefTextInput } from "../types/refs";
 import { useCampoVisible } from "../hooks/useTeclado";
+import { CIERRE_TECLADO } from "../constants/teclado";
 
 export default function LoginScreens({ navigation }: any) {
   const tema = useTema();
@@ -139,7 +140,7 @@ export default function LoginScreens({ navigation }: any) {
           width >= 900 && { justifyContent: "flex-start" },
         ]}
         keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          keyboardDismissMode={CIERRE_TECLADO}
       >
         <View
           style={tema.estilo([

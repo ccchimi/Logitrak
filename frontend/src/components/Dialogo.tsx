@@ -1,12 +1,13 @@
 import { RADIOS } from "../theme/diseno";
 import React from "react";
 import {
-  Modal, Platform, ScrollView, StyleSheet, useWindowDimensions,
+  Modal, ScrollView, StyleSheet, useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import { useTema } from "../hooks/useTema";
 import EvitarTeclado from "./EvitarTeclado";
+import { CIERRE_TECLADO } from "../constants/teclado";
 
 type Props = React.PropsWithChildren<{
   visible: boolean;
@@ -33,7 +34,7 @@ export default function Dialogo({ visible, titulo, alCerrar, ocupado, ancho = 44
           <ScrollView
             accessibilityViewIsModal
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            keyboardDismissMode={CIERRE_TECLADO}
             style={[s.tarjeta, { maxWidth: ancho, backgroundColor: colores.superficie, borderColor: colores.borde }]}
             contentContainerStyle={{ padding: compacto ? 16 : 24, gap: 16 }}
           >

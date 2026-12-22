@@ -8,6 +8,7 @@ import { useTema } from "../hooks/useTema";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import type { RefScrollView } from "../types/refs";
 import { enterEnvia } from "../helpers/teclado";
+import { CIERRE_TECLADO } from "../constants/teclado";
 import { styles, COLORS } from "../styles/SoporteStyles";
 import Icono from "./Icono";
 
@@ -48,6 +49,7 @@ type HiloProps = React.PropsWithChildren<{
 export function Hilo({ ultimo, children, contentContainerStyle = styles.chat }: HiloProps) {
   const ref = useRef<RefScrollView>(null);
   const seguir = useRef(true);
+  const ultimoY = useRef(0);
   const [pausa, guardarPausa] = useState<{ ultimo?: number | string } | null>(null);
   const nuevos = pausa !== null && ultimo != null && pausa.ultimo !== ultimo;
   const reducido = useMovimientoReducido();
@@ -67,14 +69,20 @@ export function Hilo({ ultimo, children, contentContainerStyle = styles.chat }: 
         style={{ flex: 1 }}
         contentContainerStyle={contentContainerStyle}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        keyboardDismissMode={CIERRE_TECLADO}
         onLayout={ajustar}
         onContentSizeChange={ajustar}
         scrollEventThrottle={32}
         onScroll={({ nativeEvent: { contentSize, layoutMeasurement, contentOffset } }) => {
-          const alFinal = contentSize.height - layoutMeasurement.height - contentOffset.y <= 56;
-          seguir.current = alFinal;
-          guardarPausa(prev => alFinal ? null : prev ?? { ultimo });
+          const y = contentOffset.y;
+          const alFinal = contentSize.height - layoutMeasurement.height - y <= 56;
+          // Solo deja de seguir los mensajes si la persona subió a leer. Si el
+          // contenido creció de nuevo antes de que llegara este evento (Boxy
+          // escribe en tandas), el final queda lejos pero nadie subió: se sigue.
+          if (alFinal) seguir.current = true;
+          else if (y < ultimoY.current) seguir.current = false;
+          ultimoY.current = y;
+          guardarPausa(prev => seguir.current ? null : prev ?? { ultimo });
         }}
       >
         {children}
@@ -137,8 +145,10 @@ export function Entrada({ texto, cambiar, enviando, adjunto, elegir, enviar, max
         accessibilityLabel={foto ? "Mandar una foto" : "Adjuntar foto o PDF"}>
         <Icono nombre={foto ? "camara" : "adjuntar"} size={22} />
       </Accion>
+      {/* El campo sigue habilitado mientras se envía (el botón no): si se
+          deshabilitara perdería el foco y el teclado del teléfono se cerraría. */}
       <CampoChat
-        value={texto} onChangeText={cambiar} editable={!enviando}
+        value={texto} onChangeText={cambiar}
         placeholder={placeholder ?? "Escribí un mensaje"} maxLength={maxLength}
         accessibilityLabel={foto ? "Mensaje" : "Tu mensaje"}
         onKeyPress={e => enterEnvia(e, enviar, Platform.OS)}

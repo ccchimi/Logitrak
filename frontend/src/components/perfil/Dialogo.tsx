@@ -8,6 +8,7 @@ import Boton from "../Boton";
 import Transicion from "../Transicion";
 import { s } from "./estilos";
 import EvitarTeclado from "../EvitarTeclado";
+import { CIERRE_TECLADO } from "../../constants/teclado";
 
 interface Props {
   titulo: string;
@@ -38,7 +39,7 @@ export default function Dialogo({ titulo, icono, etapa, ocupado, peligro, onCerr
       <EvitarTeclado style={s.overlay}>
         <View ref={panel} tabIndex={-1} accessibilityViewIsModal
           accessibilityLabel={titulo} style={tema.estilo(s.dialog)}>
-          <ScrollView key={etapa ?? titulo} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+          <ScrollView key={etapa ?? titulo} keyboardShouldPersistTaps="handled" keyboardDismissMode={CIERRE_TECLADO}
             contentContainerStyle={{ padding: compacto ? 16 : 26, gap: 16 }}>
             <View style={s.dialogHeader}>
               <View style={tema.estilo(s.icon)}>

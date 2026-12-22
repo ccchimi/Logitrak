@@ -24,13 +24,28 @@ jest.mock("../../services/chatEnvioService", () => ({
 test("al leer arriba, solo un id nuevo activa el aviso y se puede volver al final", async () => {
   const hilo = (id: number, texto: string) => <Hilo ultimo={id}><Text>{texto}</Text></Hilo>;
   await render(hilo(1, "Enviado"));
-  await fireEvent.scroll(screen.getByLabelText("Historial de mensajes"), {
-    nativeEvent: { contentOffset: { y: 10 }, contentSize: { height: 900 }, layoutMeasurement: { height: 400 } },
+  const desplazar = (y: number) => fireEvent.scroll(screen.getByLabelText("Historial de mensajes"), {
+    nativeEvent: { contentOffset: { y }, contentSize: { height: 900 }, layoutMeasurement: { height: 400 } },
   });
+  await desplazar(500);
+  await desplazar(10);
   await screen.rerender(hilo(1, "Leído"));
   expect(screen.queryByText(/Mensajes nuevos/)).toBeNull();
   await screen.rerender(hilo(2, "Respuesta"));
   await fireEvent.press(screen.getByText(/Mensajes nuevos/));
+  expect(screen.queryByText(/Mensajes nuevos/)).toBeNull();
+});
+
+test("si el chat creció antes del evento de desplazamiento pero nadie subió, sigue los mensajes", async () => {
+  const hilo = (id: number) => <Hilo ultimo={id}><Text>Mensaje {id}</Text></Hilo>;
+  await render(hilo(1));
+  const desplazar = (y: number, alto: number) => fireEvent.scroll(screen.getByLabelText("Historial de mensajes"), {
+    nativeEvent: { contentOffset: { y }, contentSize: { height: alto }, layoutMeasurement: { height: 400 } },
+  });
+  await desplazar(500, 900);
+  // Boxy agregó otra tanda: el final quedó 200 px más abajo, pero la vista no subió.
+  await desplazar(500, 1100);
+  await screen.rerender(hilo(2));
   expect(screen.queryByText(/Mensajes nuevos/)).toBeNull();
 });
 

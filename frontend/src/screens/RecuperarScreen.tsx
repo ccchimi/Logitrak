@@ -3,7 +3,6 @@ import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
 import React, { useRef, useState } from "react";
 import {
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -17,6 +16,7 @@ import AuthFrame from "../components/AuthFrame";
 import { pedirRecuperacion } from "../services/authService";
 import type { RefTextInput } from "../types/refs";
 import { useCampoVisible } from "../hooks/useTeclado";
+import { CIERRE_TECLADO } from "../constants/teclado";
 
 type PropsCampo = React.ComponentProps<typeof TextInput> & {
   etiqueta: string;
@@ -91,7 +91,7 @@ export default function RecuperarScreen({ navigation }: any) {
           scrollEventThrottle={16}
           contentContainerStyle={styles.authScroll}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          keyboardDismissMode={CIERRE_TECLADO}
           showsVerticalScrollIndicator={false}
         >
           <View style={tema.estilo(styles.authStage)}>

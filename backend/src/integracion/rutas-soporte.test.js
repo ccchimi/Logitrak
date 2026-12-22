@@ -40,21 +40,22 @@ describe('/api/soporte (integración)', { skip: SALTEAR }, () => {
         });
 
         test('el chofer que lleva el envío lo puede asociar al avisar un problema; otro chofer no', async () => {
-            const nuevoChofer = async (sufijo, dni) => {
+            const nuevoChofer = async (sufijo) => {
                 const s = await e.cuenta(sufijo);
                 await e.pool.query(`UPDATE usuarios SET rol = 'chofer' WHERE id = $1`, [s.perfil.id]);
                 await e.pool.query(
                     `INSERT INTO choferes (codigo, usuario_id, nombre_completo, email, telefono, domicilio, dni, vehiculo_id)
                      VALUES ($1, $2, 'Chofer Soporte', 'c@mail.com', '1155550000', 'Calle 1', $3, 'moto')`,
-                    [`CH-S${s.perfil.id}`, s.perfil.id, dni]
+                    // DNI derivado del id: la base de prueba se reutiliza y el DNI es único.
+                    [`CH-S${s.perfil.id}`, s.perfil.id, String(77000000 + s.perfil.id)]
                 );
                 const login = await e.api('/api/auth/login', { metodo: 'POST', cuerpo: { usuario: s.usuario, contrasena: e.clave } });
                 return { ...s, token: login.body.token };
             };
             const cliente = await e.cuenta('sop.viaje.cli');
             const envio = await e.crearEnvio(cliente);
-            const lleva = await nuevoChofer('sop.viaje.ch1', '74000001');
-            const otro = await nuevoChofer('sop.viaje.ch2', '74000002');
+            const lleva = await nuevoChofer('sop.viaje.ch1');
+            const otro = await nuevoChofer('sop.viaje.ch2');
             const tomo = await e.api(`/api/asignaciones/${envio.codigo}/tomar`, { metodo: 'POST', token: lleva.token });
             assert.equal(tomo.status, 201, JSON.stringify(tomo.body));
 

@@ -2,7 +2,6 @@ import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
@@ -29,6 +28,8 @@ import PasoRevision from "../components/postulacion/PasoRevision";
 import ExitoPostulacion from "../components/postulacion/ExitoPostulacion";
 import { ORDEN_CAMPOS, PASOS } from "../components/postulacion/pasos";
 import type { RefScrollView } from "../types/refs";
+import EvitarTeclado from "../components/EvitarTeclado";
+import { CIERRE_TECLADO } from "../constants/teclado";
 
 const ULTIMO_PASO = PASOS.length - 1;
 
@@ -189,14 +190,11 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
   const principal = accionPrincipal(paso, enviando);
 
   return (
-    <KeyboardAvoidingView
-      style={tema.estilo(s.root)}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <EvitarTeclado style={tema.estilo(s.root)}>
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        keyboardDismissMode={CIERRE_TECLADO}
         contentContainerStyle={[s.scroll, width < 600 && { padding: 16, paddingBottom: 32 }]}
       >
         <View style={tema.estilo(s.layout)}>
@@ -331,6 +329,6 @@ export default function TrabajaConNosotrosScreen({ navigation }: { navigation: N
           }}
         />
       ) : null}
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }

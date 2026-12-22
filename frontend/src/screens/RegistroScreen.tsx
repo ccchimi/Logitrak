@@ -3,7 +3,6 @@ import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -18,6 +17,7 @@ import { registrarUsuario } from "../services/authService";
 import CasillaAceptacion from "../components/legal/CasillaAceptacion";
 import { VERSION_LEGAL } from "../constants/legal";
 import { useCampoVisible } from "../hooks/useTeclado";
+import { CIERRE_TECLADO } from "../constants/teclado";
 
 export default function RegistroScreen({ navigation }: any) {
   const tema = useTema();
@@ -109,13 +109,7 @@ export default function RegistroScreen({ navigation }: any) {
           scrollEventThrottle={16}
           contentContainerStyle={styles.authScroll}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={
-            Platform.OS === "ios"
-              ? "interactive"
-              : Platform.OS === "android"
-                ? "on-drag"
-                : "none"
-          }
+          keyboardDismissMode={CIERRE_TECLADO}
           showsVerticalScrollIndicator={false}
         >
           <View style={tema.estilo(styles.authStage)}>

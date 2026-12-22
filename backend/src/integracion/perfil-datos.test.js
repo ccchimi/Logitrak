@@ -1,6 +1,11 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { levantarApi, SALTEAR } from './entorno.js';
+
+// La base de prueba se reutiliza entre corridas y el email es único: cada corrida
+// usa su propio dominio para no chocar con las cuentas de corridas anteriores.
+const DOMINIO = `prueba-${randomBytes(4).toString('hex')}.com`;
 
 describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SALTEAR }, () => {
     let e;
@@ -17,13 +22,13 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
         const s = await e.cuenta('pd.cli');
         assert.deepEqual([(await editable(s)).email, (await editable(s)).telefono], [null, null]);
 
-        const r = await guardar(s, { email: '  Ana.Perez@Mail.com ', telefono: '+54 11 5555-1234' });
+        const r = await guardar(s, { email: `  Ana.Perez@${DOMINIO} `, telefono: '+54 11 5555-1234' });
         assert.equal(r.status, 200, JSON.stringify(r.body));
-        assert.deepEqual(r.body.perfil, { nombreCompleto: 'Cuenta de Prueba', email: 'ana.perez@mail.com', telefono: '+54 11 5555-1234' });
+        assert.deepEqual(r.body.perfil, { nombreCompleto: 'Cuenta de Prueba', email: `ana.perez@${DOMINIO}`, telefono: '+54 11 5555-1234' });
         assert.ok(r.body.token, 'devuelve un token nuevo');
 
         const p = await editable(s);
-        assert.equal(p.email, 'ana.perez@mail.com');
+        assert.equal(p.email, `ana.perez@${DOMINIO}`);
         assert.equal(p.telefono, '+54 11 5555-1234');
 
         const nombre = await guardar(s, { nombreCompleto: 'Ana Pérez' });
@@ -36,10 +41,10 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
 
     test('sin la contraseña correcta no cambia nada', async () => {
         const s = await e.cuenta('pd.clave');
-        const mal = await e.http('put', '/api/perfil/datos', { token: s.token }).send({ contrasenaActual: 'otra', email: 'x@mail.com' });
+        const mal = await e.http('put', '/api/perfil/datos', { token: s.token }).send({ contrasenaActual: 'otra', email: `x@${DOMINIO}` });
         assert.equal(mal.status, 401);
         assert.equal(mal.body.codigo, 'contrasena_incorrecta');
-        const sinClave = await e.http('put', '/api/perfil/datos', { token: s.token }).send({ email: 'x@mail.com' });
+        const sinClave = await e.http('put', '/api/perfil/datos', { token: s.token }).send({ email: `x@${DOMINIO}` });
         assert.equal(sinClave.status, 400);
         assert.equal((await editable(s)).email, null);
     });
@@ -63,11 +68,11 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
     test('el email no puede repetirse con otra cuenta', async () => {
         const a = await e.cuenta('pd.a');
         const b = await e.cuenta('pd.b');
-        assert.equal((await guardar(a, { email: 'compartido@mail.com' })).status, 200);
-        const r = await guardar(b, { email: 'COMPARTIDO@mail.com' });
+        assert.equal((await guardar(a, { email: `compartido@${DOMINIO}` })).status, 200);
+        const r = await guardar(b, { email: `COMPARTIDO@${DOMINIO}` });
         assert.equal(r.status, 409);
         assert.match(r.body.error, /otra cuenta/);
-        assert.equal((await guardar(a, { email: 'compartido@mail.com' })).status, 200, 'el propio no cuenta como repetido');
+        assert.equal((await guardar(a, { email: `compartido@${DOMINIO}` })).status, 200, 'el propio no cuenta como repetido');
     });
 
     test('un chofer cambia su contacto y la ficha queda sincronizada; no lo puede borrar', async () => {
@@ -76,14 +81,14 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
         await e.pool.query(`UPDATE usuarios SET rol = 'chofer' WHERE id = $1`, [id]);
         await e.pool.query(
             `INSERT INTO choferes (codigo, usuario_id, nombre_completo, email, telefono, domicilio, dni)
-             VALUES ($1, $2, 'Beto', 'beto@mail.com', '1155550000', 'Calle 1', $3)`,
+             VALUES ($1, $2, 'Beto', 'beto@${DOMINIO}', '1155550000', 'Calle 1', $3)`,
             [`CH-D${id}`, id, String(75000000 + id)]
         );
 
-        const r = await guardar(s, { email: 'beto.nuevo@mail.com', telefono: '11 4444 3333', nombreCompleto: 'Beto Gómez' });
+        const r = await guardar(s, { email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333', nombreCompleto: 'Beto Gómez' });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const ficha = (await e.pool.query('SELECT nombre_completo, email, telefono FROM choferes WHERE usuario_id = $1', [id])).rows[0];
-        assert.deepEqual(ficha, { nombre_completo: 'Beto Gómez', email: 'beto.nuevo@mail.com', telefono: '11 4444 3333' });
+        assert.deepEqual(ficha, { nombre_completo: 'Beto Gómez', email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333' });
 
         const vacio = await guardar(s, { email: '' });
         assert.equal(vacio.status, 400);
@@ -92,9 +97,9 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
 
     test('al eliminar la cuenta se borran el email y el teléfono', async () => {
         const s = await e.cuenta('pd.elim');
-        await guardar(s, { email: 'elim@mail.com', telefono: '1155556666' });
+        await guardar(s, { email: `elim@${DOMINIO}`, telefono: '1155556666' });
         const exportado = await e.api('/api/perfil/exportar', { metodo: 'POST', token: s.token, cuerpo: { contrasena: e.clave } });
-        assert.equal(exportado.body.datos.cuenta.email, 'elim@mail.com');
+        assert.equal(exportado.body.datos.cuenta.email, `elim@${DOMINIO}`);
         assert.equal((await e.api('/api/perfil/eliminar-cuenta', { metodo: 'POST', token: s.token, cuerpo: { contrasena: e.clave } })).status, 200);
         const fila = (await e.pool.query('SELECT email, telefono FROM usuarios WHERE id = $1', [s.perfil.id])).rows[0];
         assert.deepEqual(fila, { email: null, telefono: null });

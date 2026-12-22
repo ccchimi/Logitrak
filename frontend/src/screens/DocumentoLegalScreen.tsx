@@ -27,7 +27,7 @@ export function DocumentoLegal({
   const enlace = (texto: string, url: string) => (
     <Text
       accessibilityRole="link"
-      onPress={() => void Linking.openURL(url)}
+      onPress={() => void Linking.openURL(url).catch(() => {})}
       style={tema.estilo({ color: D.amarillo, textDecorationLine: "underline" })}
     >
       {texto}

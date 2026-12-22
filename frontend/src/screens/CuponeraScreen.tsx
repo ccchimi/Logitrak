@@ -9,6 +9,7 @@ import { estadoDeCupon, venceProntoCupon } from "../helpers/cupones";
 import { useConsultaPantalla, type Navegacion } from "../hooks/useConsultaPantalla";
 import { useTema } from "../hooks/useTema";
 import { listarCupones, type Cupon } from "../services/cuponesService";
+import { CIERRE_TECLADO } from "../constants/teclado";
 
 const filtros = { activo: "Disponibles", pronto: "Por vencer", usado: "Utilizados", vencido: "Vencidos", todos: "Todos" };
 type Filtro = keyof typeof filtros;
@@ -89,7 +90,7 @@ function Cuponera({ navigation, codigo }: Props & { codigo: string }) {
   }
   return (
     <ScrollView style={{ flex: 1, backgroundColor: tema.colores.fondo }} contentContainerStyle={s.contenido}
-      keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+      keyboardShouldPersistTaps="handled" keyboardDismissMode={CIERRE_TECLADO} automaticallyAdjustKeyboardInsets>
       {contenido()}
     </ScrollView>
   );
