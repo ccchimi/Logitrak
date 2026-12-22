@@ -76,7 +76,7 @@ Después de confirmar se abre el pago. Con **Mercado Pago** se va al checkout (e
 ### 2.6 Historial, perfil y soporte
 
 - **Historial:** todos tus envíos con totales, cumplimiento del plazo y búsqueda por código o dirección.
-- **Mi perfil:** cambiar nombre, email, teléfono y contraseña (siempre con la contraseña actual), tema claro u oscuro, modo silencioso, **Descargar mis datos** (un .zip con todo, fotos incluidas) y **Eliminar cuenta**.
+- **Mi perfil:** cambiar nombre, email, teléfono y contraseña (siempre con la contraseña actual; el chofer no cambia su nombre, que es el de su DNI), tema claro u oscuro, modo silencioso, **Descargar mis datos** (un .zip con todo, fotos incluidas) y **Eliminar cuenta**.
 - **Centro de ayuda (Soporte):** elegí el tema (envío demorado, dañado, pagos, facturación, cuenta, chofer u otro). Primero responde Boxy; si no alcanza, la consulta pasa a una persona del equipo en el mismo hilo.
 
 | Historial | Mi perfil | Centro de ayuda |

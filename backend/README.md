@@ -548,7 +548,7 @@ reglas de acceso del recurso.
 | GET | `/api/perfil/editable` | Datos editables de la cuenta autenticada. |
 | PUT | `/api/perfil` | Actualiza campos admitidos de la propia cuenta; el cambio de contraseña valida la actual. |
 | GET | `/api/perfil/resumen` | Resumen de la propia cuenta. |
-| PUT | `/api/perfil/datos` | Nombre, email y teléfono de la propia cuenta; pide `contrasenaActual` en cada cambio (mismo límite que el login). Un email o teléfono vacío lo borra, salvo para un chofer. |
+| PUT | `/api/perfil/datos` | Nombre, email y teléfono de la propia cuenta; pide `contrasenaActual` en cada cambio (mismo límite que el login). Un email o teléfono vacío lo borra, salvo para un chofer. Un chofer no puede cambiar su nombre, verificado con el DNI (409 `nombre_verificado`). |
 | POST | `/api/perfil/exportar` | Copia de los datos de la propia cuenta: con `conArchivos: true`, un .zip con las fotos y los adjuntos; sin él, solo el JSON. Pide la contraseña, 5 por hora. |
 | GET | `/api/perfil/doble-factor` | Estado de la verificación en dos pasos: si está disponible (solo equipo), activada y cuántos códigos de respaldo quedan. |
 | POST | `/api/perfil/doble-factor/iniciar` | Con la contraseña, genera el secreto y el QR (todavía no activa); solo admin y soporte. |
@@ -669,7 +669,9 @@ contraseña actual en el mismo pedido: el servidor la compara con bcrypt antes
 de guardar, así cada cambio queda reautenticado aunque la sesión esté abierta.
 Valida con Zod (`actualizarDatos`, un `strictObject`: no acepta otros campos),
 normaliza el email en minúsculas y responde 409 si otra cuenta ya lo usa. Un
-email o teléfono vacío lo borra, salvo para un chofer, que los necesita.
+email o teléfono vacío lo borra, salvo para un chofer, que los necesita. El
+nombre de un chofer no se cambia por acá: es el que se verificó con su DNI y
+lo corrige el equipo desde el panel (409 `nombre_verificado`).
 Devuelve un token nuevo con el nombre actualizado. `PUT /api/perfil` sigue
 cambiando la contraseña (y, para versiones viejas de la app, los datos del
 chofer). El nombre de usuario no se cambia, y un email nuevo todavía no se
