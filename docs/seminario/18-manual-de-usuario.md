@@ -87,14 +87,29 @@ Después de confirmar se abre el pago. Con **Mercado Pago** se va al checkout (e
 
 ### 3.1 Postularse
 
-Desde **Mi perfil → Postularme como chofer**: datos personales, vehículo y verificación de identidad.
+Desde **Mi perfil → Postularme como chofer**: datos personales, vehículo, documentación y verificación de identidad.
 
 - **En la APK:** se escanea el código del DNI, se toma la selfie y se hace la prueba de vida con la cámara.
 - **En la Web App (computadora):** aparece un **QR**; se escanea con el celular, que hace el escaneo del DNI y la selfie y se los pasa a la computadora.
 
-Cuando la postulación se aprueba, la cuenta pasa a ser de chofer.
+En el paso **Documentación** se cargan, con una foto de cada uno, los papeles que pide la normativa argentina:
 
-### 3.2 Recibir y hacer viajes
+| Documento | Qué se completa |
+|---|---|
+| Licencia de conducir | Categoría (A para moto; B1 o superior para utilitario y furgón; C o E para camión) y vencimiento |
+| Cédula del vehículo | Patente, marca y modelo, y año |
+| Seguro | Aseguradora, número de póliza, vencimiento y confirmación de que cubre el uso comercial |
+| VTV o RTO | Vencimiento. Un vehículo de hasta 3 años puede marcar que todavía no la debe |
+| Certificado de antecedentes penales | Fecha de emisión (tiene que tener menos de 90 días; se pide en línea en argentina.gob.ar) |
+| Constancia de ARCA | CUIT y condición: monotributo o responsable inscripto |
+
+Cuando la postulación se aprueba, la cuenta pasa a ser de chofer. El equipo revisa cada documento.
+
+### 3.2 Mi documentación
+
+En el inicio del chofer, la tarjeta **Mi documentación** muestra si todo está en regla y lleva a la pantalla donde se ve el estado de cada documento (**en revisión**, **aprobado**, **por vencer**, **vencido** o **rechazado**, con el motivo) y se carga el nuevo. La app avisa **30 y 7 días antes** de cada vencimiento y el día que vence. Mientras falte un documento, esté vencido o haya sido rechazado, **no llegan ofertas de envío**.
+
+### 3.3 Recibir y hacer viajes
 
 1. En el inicio, activá **Disponible · Recibís ofertas de envío**. Las ofertas que aparecen son de envíos pagos que tu vehículo puede llevar.
 2. Tocá **Tomar este envío**. Se puede llevar un viaje a la vez.
@@ -106,7 +121,7 @@ Cuando la postulación se aprueba, la cuenta pasa a ser de chofer.
 |---|---|
 | ![Inicio del chofer](img/manual/13-inicio-chofer.jpg) | ![Viaje en curso](img/manual/14-viaje-en-curso.jpg) |
 
-### 3.3 Cobros
+### 3.4 Cobros
 
 En **Cobro** (barra de abajo) cargás tu cuenta: **titular**, **CUIT o CUIL** y **CBU o CVU** (22 números; la app los valida). Por cada viaje entregado te corresponde la **tarifa menos la comisión de Logitrak**, y se te transfiere **72 horas después de la entrega**, el plazo que tiene el cliente para reclamar. Ahí ves cuánto tenés **por cobrar** y cuánto **cobraste**, viaje por viaje. En **Estadísticas** están tus ganancias, viajes y calificaciones.
 
@@ -116,7 +131,7 @@ En **Cobro** (barra de abajo) cargás tu cuenta: **titular**, **CUIT o CUIL** y 
 
 Las cuentas del equipo entran al **panel** en lugar del inicio de cliente. El rol **admin** ve y hace todo; el rol **soporte** atiende consultas y ve pedidos, pero no mueve dinero ni cambia roles.
 
-- **Panel:** pedidos de las últimas 24 h, activos, pendientes y entregados, la serie por día y los atajos. Arriba aparecen las tarjetas que piden acción: **devoluciones** que hay que hacer a mano, **pagos a choferes** para transferir (con la cuenta de cada chofer y el botón **Ya lo transferí** para registrar el número de operación) y **pedidos de arrepentimiento**.
+- **Panel:** pedidos de las últimas 24 h, activos, pendientes y entregados, la serie por día y los atajos. Arriba aparecen las tarjetas que piden acción: **devoluciones** que hay que hacer a mano, **pagos a choferes** para transferir (con la cuenta de cada chofer y el botón **Ya lo transferí** para registrar el número de operación) **documentación de choferes** para revisar (con la foto de cada documento y los botones **Aprobar** y **Rechazar**, que pide el motivo que verá el chofer) y **pedidos de arrepentimiento**.
 - **Todos los pedidos:** búsqueda por código, filtros por estado, fechas y más; desde cada pedido se puede reembolsar, archivar o desbloquear el PIN.
 - **Todos los usuarios:** cuentas por rol, búsqueda, cambio de rol, edición de datos, **contraseña temporal** para quien la pidió por Soporte y documentos de verificación de los choferes (solo admin).
 - **Soporte:** las consultas escaladas, para responder en el mismo hilo y cerrarlas.
