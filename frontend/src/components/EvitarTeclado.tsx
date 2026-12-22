@@ -42,23 +42,34 @@ export default function EvitarTeclado({ style, children, ...props }: ViewProps) 
 
 /*
  * Safari en el iPhone no achica la página cuando aparece el teclado: lo dibuja
- * encima y corre la vista, así que lo que está abajo (el campo del chat, el
- * botón de enviar) queda tapado. Se ajusta la altura de la raíz a la parte
- * visible de la pantalla y se vuelve la página a su lugar.
+ * encima y corre la parte visible para centrar el campo. Si la app se queda en
+ * su lugar, lo de abajo queda tapado y, al correrse la vista, aparece una franja
+ * negra. Mientras el teclado está abierto, la raíz se fija exactamente sobre la
+ * parte visible (alto y posición) y la sigue cada vez que Safari la mueve.
  */
 export function ajustarAlturaWebAlTeclado() {
   if (Platform.OS !== "web" || typeof window === "undefined") return;
   const vista = window.visualViewport;
   const raiz = document.getElementById("root");
   if (!vista || !raiz) return;
+  const soltar = () => {
+    raiz.style.position = "";
+    raiz.style.top = "";
+    raiz.style.left = "";
+    raiz.style.width = "";
+    raiz.style.height = "";
+  };
   const ajustar = () => {
-    const tapado = window.innerHeight - vista.height;
+    const tapado = document.documentElement.clientHeight - vista.height;
     // Diferencias chicas son la barra de direcciones que aparece y desaparece.
     if (tapado > 120) {
+      raiz.style.position = "fixed";
+      raiz.style.top = `${vista.offsetTop}px`;
+      raiz.style.left = `${vista.offsetLeft}px`;
+      raiz.style.width = `${vista.width}px`;
       raiz.style.height = `${vista.height}px`;
-      if (window.scrollY !== 0 || vista.offsetTop !== 0) window.scrollTo(0, 0);
     } else {
-      raiz.style.height = "";
+      soltar();
     }
   };
   vista.addEventListener("resize", ajustar);
