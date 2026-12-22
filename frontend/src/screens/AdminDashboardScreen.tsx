@@ -174,6 +174,15 @@ function Dashboard({ navigation }: any) {
       {(solicitudes || usuarios || documentos) && <TextoAdmin tipo="heading">Solicitudes administrativas</TextoAdmin>}
       {documentos && <DocumentacionPorRevisar navigation={navigation} version={version} />}
       {solicitudes && <ArrepentimientosPendientes navigation={navigation} version={version} />}
+      {solicitudes && (
+        <PanelAdmin>
+          <TextoAdmin tipo="heading">Consultas de soporte</TextoAdmin>
+          <TextoAdmin tipo="muted">
+            Respondé las consultas escaladas, incluidos los pedidos para recuperar una cuenta.
+          </TextoAdmin>
+          <Boton texto="Ver consultas" icono="help" secundario onPress={() => navigation.navigate("Soporte")} />
+        </PanelAdmin>
+      )}
       {usuarios && (
         <PanelAdmin>
           <TextoAdmin tipo="heading">{recuperar ? "Usuarios y recuperación de cuentas" : "Gestión de usuarios"}</TextoAdmin>

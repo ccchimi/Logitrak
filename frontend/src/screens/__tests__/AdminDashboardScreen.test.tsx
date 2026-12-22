@@ -147,3 +147,11 @@ test("soporte puede abrir la recuperación sin editar roles ni generar claves al
   await fireEvent.changeText(screen.getByLabelText("Buscar usuarios"), "Prueba");
   await waitFor(() => expect(consultar).toHaveBeenLastCalledWith(expect.objectContaining({ busqueda: "Prueba" }), 1, 25));
 });
+
+test("el admin llega a las consultas de soporte desde el panel", async () => {
+  mockFinanzas = true;
+  await render(<AdminDashboardScreen navigation={navigation} />);
+  await fireEvent.press(await screen.findByText("Ver consultas"));
+  expect(navigation.navigate).toHaveBeenCalledWith("Soporte");
+  expect(screen.getByText("Consultas de soporte")).toBeOnTheScreen();
+});
