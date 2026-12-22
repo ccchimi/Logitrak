@@ -80,7 +80,7 @@ function Resumen({ totales, esperaHoras, liquidaciones }: ResumenCobros) {
         {esperaHoras === 0 ? "No hay espera después de la entrega." : `El plazo de espera es de ${esperaHoras} h desde la entrega.`}
         {" "}La acreditación depende de la gestión del pago y puede demorar más si hay un reclamo.
       </Text>
-      <Text style={estilo(s.texto)}>Los importes ya descuentan la comisión. El saldo por cobrar incluye pagos en proceso y fallidos.
+      <Text style={estilo(s.texto)}>Los importes ya descuentan la comisión. Por cobrar suma los viajes entregados que todavía no te transferimos, incluidos los que están en proceso o cuya transferencia falló y vamos a reintentar.
         {liquidaciones.length >= 100 && " Solo se incluyen las últimas 100 liquidaciones."}</Text>
     </>
   );
