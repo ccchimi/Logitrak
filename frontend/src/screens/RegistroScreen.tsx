@@ -17,9 +17,11 @@ import AuthFrame from "../components/AuthFrame";
 import { registrarUsuario } from "../services/authService";
 import CasillaAceptacion from "../components/legal/CasillaAceptacion";
 import { VERSION_LEGAL } from "../constants/legal";
+import { useCampoVisible } from "../hooks/useTeclado";
 
 export default function RegistroScreen({ navigation }: any) {
   const tema = useTema();
+  const { ref: scrollCampoRef, onScroll: alDesplazarCampo } = useCampoVisible();
   const nombreRef = useRef("");
   const usuarioRef = useRef("");
   const contrasenaRef = useRef("");
@@ -102,6 +104,9 @@ export default function RegistroScreen({ navigation }: any) {
     <AuthFrame variante="registro">
       <View style={styles.keyboardAvoiding}>
         <ScrollView
+          ref={scrollCampoRef}
+          onScroll={alDesplazarCampo}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.authScroll}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={

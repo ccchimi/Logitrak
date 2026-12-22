@@ -26,9 +26,11 @@ import {
 import CambioContrasenaTemporal from "../components/auth/CambioContrasenaTemporal";
 import { codigoCompleto, normalizarCodigo } from "../helpers/dobleFactor";
 import type { RefTextInput } from "../types/refs";
+import { useCampoVisible } from "../hooks/useTeclado";
 
 export default function LoginScreens({ navigation }: any) {
   const tema = useTema();
+  const { ref: scrollCampoRef, onScroll: alDesplazarCampo } = useCampoVisible();
   const usuarioRef = useRef("");
   const contrasenaRef = useRef("");
   const campoContrasenaRef = useRef<RefTextInput | null>(null);
@@ -129,11 +131,15 @@ export default function LoginScreens({ navigation }: any) {
   const contenido = (
     <AuthFrame>
       <ScrollView
+          ref={scrollCampoRef}
+          onScroll={alDesplazarCampo}
+          scrollEventThrottle={16}
         contentContainerStyle={[
           styles.authScroll,
           width >= 900 && { justifyContent: "flex-start" },
         ]}
         keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       >
         <View
           style={tema.estilo([

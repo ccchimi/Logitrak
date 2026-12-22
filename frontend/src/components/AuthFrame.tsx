@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { DISENO as D, RADIOS } from "../theme/diseno";
 import EvitarTeclado from "./EvitarTeclado";
+import { useTecladoVisible } from "../hooks/useTeclado";
 
 const vehiculos = require("../../assets/illustrations/vehiculos-acceso.png");
 
@@ -64,6 +65,10 @@ export default function AuthFrame({
   const registro = variante === "registro";
   const pago = variante === "pago";
   const acceso = variante === "login" || registro;
+  // En el celular, con el teclado abierto la ilustración de arriba se oculta
+  // para dejarle lugar al formulario.
+  const teclado = useTecladoVisible();
+  const altoIlustracion = Math.min(234, height * (height < 500 ? 0.18 : 0.28));
   return (
     <View
       style={tema.estilo([
@@ -77,7 +82,7 @@ export default function AuthFrame({
         style={[
           desktop ? s.visual : s.mobileVisual,
           desktop && pago && s.visualMetodos,
-          !desktop && { height: Math.min(234, height * (height < 500 ? 0.18 : 0.28)) },
+          !desktop && { height: teclado ? 0 : altoIlustracion },
         ]}
       >
         {acceso ? (

@@ -3,6 +3,7 @@ import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
 import React, { useRef, useState } from "react";
 import {
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -15,6 +16,7 @@ import { COLORS, styles, tamanosAuth } from "../styles/LoginStyles";
 import AuthFrame from "../components/AuthFrame";
 import { pedirRecuperacion } from "../services/authService";
 import type { RefTextInput } from "../types/refs";
+import { useCampoVisible } from "../hooks/useTeclado";
 
 type PropsCampo = React.ComponentProps<typeof TextInput> & {
   etiqueta: string;
@@ -48,6 +50,7 @@ function Campo({ etiqueta, multilinea = false, ...resto }: PropsCampo) {
 // verifica por el contacto indicado y le da una contraseña temporal.
 export default function RecuperarScreen({ navigation }: any) {
   const tema = useTema();
+  const { ref: scrollCampoRef, onScroll: alDesplazarCampo } = useCampoVisible();
   const usuarioRef = useRef("");
   const contactoRef = useRef("");
   const detalleRef = useRef("");
@@ -83,8 +86,12 @@ export default function RecuperarScreen({ navigation }: any) {
     <AuthFrame variante="recuperar">
       <View style={styles.keyboardAvoiding}>
         <ScrollView
+          ref={scrollCampoRef}
+          onScroll={alDesplazarCampo}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.authScroll}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
         >
           <View style={tema.estilo(styles.authStage)}>
