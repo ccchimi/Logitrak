@@ -22,6 +22,18 @@ export default ({ config }) => ({
   },
   plugins: [
     ...(config.plugins ?? []),
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // R8 eliminaba la clase que Room genera para WorkManager (WorkDatabase_Impl)
+          // y el APK se cerraba al abrirse. Sin minificar, la app arranca.
+          enableMinifyInReleaseBuilds: false,
+          enableShrinkResourcesInReleaseBuilds: false,
+          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+        },
+      },
+    ],
     ['expo-notifications', { color: '#FFDE00' }],
     ...(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
       ? [['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT }]]
