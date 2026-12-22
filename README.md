@@ -24,7 +24,7 @@ Versión presentada en el final del Seminario Final (23/12/2026).
 | **Web App** | [ccchimi.github.io/Logitrak](https://ccchimi.github.io/Logitrak/) |
 | **App para Android** | [Logitrak-1.0.0.apk](https://github.com/ccchimi/Logitrak/releases/download/v1.0.0-tesis/Logitrak-1.0.0.apk) ([Release v1.0.0-tesis](https://github.com/ccchimi/Logitrak/releases/tag/v1.0.0-tesis)) |
 | **Entregables** | [Análisis, diseño, pruebas, Gantt y manual de usuario](docs/seminario/README.md) |
-| **Pruebas automáticas** | 996 en la app y 497 en el backend, en la CI de cada push |
+| **Pruebas automáticas** | 997 en la app y 497 en el backend, en la CI de cada push |
 | **Carga de la Web App en el celular** | 2,4 a 2,7 s ([medición](docs/qa/medicion-de-calidad.md), sección 8) |
 | **Concurrencia** | 200 usuarios a la vez por debajo de 3 s en una API local ([pruebas de carga](docs/qa/pruebas-de-carga.md)) |
 | **Pagos** | Mercado Pago con credenciales de prueba: no hay cobros reales |
@@ -292,7 +292,7 @@ npm run build:web
 npm run verify:backend
 ```
 
-Jest corre dos grupos: **lógica** (servicios, helpers y el cotizador, `*.test.ts`) y **pantallas** (componentes renderizados con `jest-expo` y Testing Library, `*.test.tsx`: el botón, la tarjeta de cotización, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago). Hoy son 711 pruebas de lógica y 285 de pantallas. La cobertura se informa por separado: `test:coverage` exige el umbral sobre el cotizador (tarifas, cargas, direcciones y NLP, hoy 98,7 % de líneas) y `test:cobertura:app` mide toda la app (hoy 34 % de líneas), que la CI publica en el resumen de cada ejecución sin frenar. `verify:backend` solo consulta la salud de la API configurada.
+Jest corre dos grupos: **lógica** (servicios, helpers y el cotizador, `*.test.ts`) y **pantallas** (componentes renderizados con `jest-expo` y Testing Library, `*.test.tsx`: el botón, la tarjeta de cotización, la entrega con PIN y foto, el login con verificación en dos pasos y con contraseña temporal, el pedido de recuperación, el formulario de tarjeta, las direcciones que sugiere Boxy, la corrección de una respuesta en la charla y una auditoría de contraste y texto ampliable de Boxy y del pago). Hoy son 711 pruebas de lógica y 286 de pantallas. La cobertura se informa por separado: `test:coverage` exige el umbral sobre el cotizador (tarifas, cargas, direcciones y NLP, hoy 98,7 % de líneas) y `test:cobertura:app` mide toda la app (hoy 34 % de líneas), que la CI publica en el resumen de cada ejecución sin frenar. `verify:backend` solo consulta la salud de la API configurada.
 
 Desde `backend/`, con dependencias instaladas:
 
