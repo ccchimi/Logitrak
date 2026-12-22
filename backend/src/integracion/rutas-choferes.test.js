@@ -156,16 +156,22 @@ describe('/api/choferes y /api/asignaciones (integración)', { skip: SALTEAR }, 
             const camion = await chofer('cho.cap.cam', 'camion');
             // Entran por peso y bultos en la moto o el utilitario, pero el cotizador pidió otro vehículo.
             const frio = await e.crearEnvio(cli, { pesoKg: 3, descripcionCarga: 'helado congelado' });
-            const peligrosa = await e.crearEnvio(cli, { pesoKg: 20, descripcionCarga: 'solventes inflamables' });
+            const rechazo = await e.http('post', '/api/cotizaciones', { token: cli.token }).send({
+                codigo: 'COT-RIESGO-' + cli.perfil.id, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito',
+                pesoKg: 20, descripcionCarga: 'solventes inflamables',
+            });
+            assert.equal(rechazo.status, 422);
+            assert.equal(rechazo.body.problemas[0].codigo, 'carga_no_permitida');
+            const mueble = await e.crearEnvio(cli, { pesoKg: 20, descripcionCarga: 'escritorio' });
             const voluminosa = await e.crearEnvio(cli, { pesoKg: 30, descripcionCarga: 'cajas de ropa', medidasCm: [150, 150, 150] });
 
             const filas = (await e.pool.query(
                 'SELECT codigo, vehiculo_id, peso_facturable_kg, volumen_dm3, capacidad_requerida FROM envios WHERE codigo = ANY($1)',
-                [[frio.codigo, peligrosa.codigo, voluminosa.codigo]]
+                [[frio.codigo, mueble.codigo, voluminosa.codigo]]
             )).rows;
             const fila = (c) => filas.find((f) => f.codigo === c);
             assert.equal(fila(frio.codigo).capacidad_requerida, 'cadena_frio', 'el envío guarda la capacidad que pidió la cotización');
-            assert.equal(fila(peligrosa.codigo).capacidad_requerida, 'mercancia_peligrosa');
+            assert.equal(fila(mueble.codigo).capacidad_requerida, 'carga_voluminosa');
             assert.equal(Number(fila(voluminosa.codigo).volumen_dm3), 3375);
             assert.equal(Number(fila(voluminosa.codigo).peso_facturable_kg), 675, 'peso volumétrico');
 
@@ -174,17 +180,17 @@ describe('/api/choferes y /api/asignaciones (integración)', { skip: SALTEAR }, 
             assert.equal(deMoto.includes(frio.codigo), false, 'la moto no tiene cadena de frío');
             const deUtilitario = await ofertas(utilitario);
             assert.ok(deUtilitario.includes(frio.codigo), 'el utilitario sí tiene cadena de frío');
-            assert.equal(deUtilitario.includes(peligrosa.codigo), false, 'mercancía peligrosa solo en camión');
+            assert.equal(deUtilitario.includes(mueble.codigo), false, 'el utilitario no admite carga voluminosa');
             assert.equal(deUtilitario.includes(voluminosa.codigo), false, '3.375 dm³ y 675 kg facturables no entran');
             const deCamion = await ofertas(camion);
-            for (const envio of [frio, peligrosa, voluminosa]) assert.ok(deCamion.includes(envio.codigo), envio.codigo);
+            for (const envio of [frio, mueble, voluminosa]) assert.ok(deCamion.includes(envio.codigo), envio.codigo);
 
-            for (const [s, envio] of [[moto, frio], [utilitario, peligrosa], [utilitario, voluminosa]]) {
+            for (const [s, envio] of [[moto, frio], [utilitario, mueble], [utilitario, voluminosa]]) {
                 const r = await e.http('post', `/api/asignaciones/${envio.codigo}/tomar`, { token: s.token });
                 assert.equal(r.status, 409, `${envio.codigo}: ${JSON.stringify(r.body)}`);
                 assert.match(r.body.error, /vehículo/);
             }
-            assert.equal((await e.http('post', `/api/asignaciones/${peligrosa.codigo}/tomar`, { token: camion.token })).status, 201);
+            assert.equal((await e.http('post', `/api/asignaciones/${mueble.codigo}/tomar`, { token: camion.token })).status, 201);
         });
 
         test('un chofer lleva un envío a la vez: con un viaje en curso no ve ofertas ni puede tomar otro', async () => {

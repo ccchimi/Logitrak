@@ -3,6 +3,7 @@ import React from 'react';
 import { Animated, Text, TouchableOpacity, View } from 'react-native';
 import { styles } from '../../styles/SolicitudEnvioStyles';
 import { BOT_META, Cotizacion } from '../../services/botLogistica';
+import Icono from '../Icono';
 import AvatarBoxy from './AvatarBoxy';
 import TarjetaCotizacion from './TarjetaCotizacion';
 import { CampoEnvio, NOMBRE_CAMPO } from '../../helpers/pasosSolicitudEnvio';
@@ -15,6 +16,7 @@ export type ChatMessage = {
     result?: Cotizacion;
     /** Dato que respondió este mensaje del usuario; si está, se puede tocar para corregirlo. */
     campo?: CampoEnvio;
+    editado?: boolean;
 };
 
 type Props = {
@@ -29,6 +31,8 @@ type Props = {
     reemplazada?: boolean;
 };
 
+const avisoEdicion = (editado?: boolean) => editado ? 'Editado · Tocá para corregir' : 'Tocá para corregir';
+
 export default function MensajeChat({
     mensaje,
     opacidadPensando,
@@ -39,6 +43,7 @@ export default function MensajeChat({
     reemplazada = false,
 }: Props) {
   const tema = useTema();
+    const aviso = avisoEdicion(mensaje.editado);
     const isBot = mensaje.sender === 'bot';
 
     return (
@@ -72,7 +77,7 @@ export default function MensajeChat({
                                 onPress={() => mensaje.campo && onCorregir(mensaje.campo)}
                             >
                                 <Text style={tema.estilo(styles.userMessageText)}>{mensaje.text}</Text>
-                                <Text style={tema.estilo(styles.respuestaEditableAviso)}>Tocá para corregir</Text>
+                                <Text style={tema.estilo(styles.respuestaEditableAviso)}><Icono nombre="edit" size={14} /> {aviso}</Text>
                             </TouchableOpacity>
                         ) : (
                             <Text style={tema.estilo(isBot ? styles.botMessageText : styles.userMessageText)}>

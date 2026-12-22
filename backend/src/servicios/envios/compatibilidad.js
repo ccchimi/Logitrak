@@ -42,3 +42,16 @@ export function requisitosDeCarga(cotizacion) {
         capacidadRequerida: capacidad || null,
     };
 }
+
+export async function verificarUnidad(consultar, cotizacion, bultos, dimensiones) {
+    const { largoCm, anchoCm, altoCm } = dimensiones;
+    const volumen = largoCm && anchoCm && altoCm ? largoCm * anchoCm * altoCm * bultos / 1000 : 0;
+    const { rows } = await consultar(
+        'SELECT v.id FROM vehiculos v CROSS JOIN (SELECT $2::numeric AS peso_facturable_kg, $3::integer AS bultos, ' +
+        '$4::numeric AS volumen_dm3, $5::text AS capacidad_requerida) e WHERE v.id = $1 AND ' + puedeLlevar(),
+        [cotizacion.vehiculo.id, Math.max(cotizacion.pesoRealKg, cotizacion.pesoFacturableKg), bultos, volumen, cotizacion.carga.capacidadRequerida]
+    );
+    if (rows.length) return null;
+    const mensaje = 'No pudimos verificar una unidad compatible con esta carga. Consultá con soporte antes de continuar.';
+    return { exito: false, error: mensaje, problemas: [{ codigo: 'vehiculo_incompatible', severidad: 'critica', mensaje }] };
+}

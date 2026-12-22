@@ -33,7 +33,7 @@ describe("Cotización desde el chat de Boxy", () => {
     const r = await cotizarYGuardar(datos);
 
     expect(r.cotizacion).toBe(cotizacion);
-    expect(r.texto).toContain("92% de confianza");
+    expect(r.texto).toContain("confianza de 92/100");
     expect(r.texto).not.toContain("Ajusté el precio");
     expect(cotizar).toHaveBeenCalledWith(
       expect.objectContaining({ pesoKg: 2, bultos: 1, dimensiones: { largo: 30, ancho: undefined, alto: undefined } }),
@@ -72,7 +72,7 @@ describe("Cotización desde el chat de Boxy", () => {
     const r = await cotizarYGuardar(datos);
     expect(r.cotizacion).toBeUndefined();
     expect(r.texto).toBe(
-      'No pude cotizar.\n• El destino no existe. Revisá la altura.\n• Falta el peso.\n\nTocá "Nueva cotización" para corregir los datos.',
+      'No pude cotizar.\n• El destino no existe. Revisá la altura.\n• Falta el peso.\n\nTocá una respuesta para corregir los datos.',
     );
     expect(guardar).not.toHaveBeenCalled();
   });

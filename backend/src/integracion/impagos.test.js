@@ -59,7 +59,7 @@ describe('pedidos impagos (integración)', { skip: SALTEAR }, () => {
         await api('/api/cotizaciones', {
             metodo: 'POST',
             token: s.token,
-            cuerpo: { codigo, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 3, bultos: 1 },
+            cuerpo: { codigo, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 3, bultos: 1, descripcionCarga: 'ropa' },
         });
         const r = await api('/api/envios', { metodo: 'POST', token: s.token, cuerpo: { cotizacionCodigo: codigo } });
         assert.equal(r.status, 201, JSON.stringify(r.body));

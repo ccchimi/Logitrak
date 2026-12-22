@@ -38,13 +38,18 @@ const escenarios: [string, SolicitudCotizacion][] = [
     }],
     ['carga máxima de la flota', {
         origen: 'Av. Corrientes 1300, CABA', destino: 'Av. Santa Fe 3200, CABA',
-        pesoKg: 12000, bultos: 200, descripcionCarga: 'pallets de mercadería', fecha: MIERCOLES_VALLE,
+        pesoKg: 12000, bultos: 200, descripcionCarga: 'pallets de repuestos', fecha: MIERCOLES_VALLE,
     }],
 ];
 
 describe('caracterización de cotizarSync', () => {
     it.each(escenarios)('%s', (_, solicitud) => {
         const r = cotizarSync(solicitud);
+        if (_ === 'mercancía peligrosa') {
+            expect(r).toMatchObject({ exito: false, problemas: [{ codigo: 'carga_restringida' }] });
+            expect(r).toMatchSnapshot();
+            return;
+        }
         if (!r.exito) throw new Error(`Se esperaba éxito y vino: ${r.motivo}`);
         const c = r.cotizacion;
 

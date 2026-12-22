@@ -64,7 +64,7 @@ export async function levantarApi() {
     }
 
     let secuencia = 0;
-    async function crearEnvio(s, { pagar = true, pesoKg = 2, bultos = 1, descripcionCarga, medidasCm } = {}) {
+    async function crearEnvio(s, { pagar = true, pesoKg = 2, bultos = 1, descripcionCarga = 'ropa', medidasCm } = {}) {
         const codigo = `COT-PRUEBA-${Date.now()}-${++secuencia}-${randomBytes(2).toString('hex')}`;
         const [largoCm, anchoCm, altoCm] = medidasCm ?? [];
         const cot = await http('post', '/api/cotizaciones', { token: s.token }).send({

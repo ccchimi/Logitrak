@@ -1,115 +1,168 @@
+import { buscarFamilia, sugerirPalabra, type Familia } from './catalogoMercancias';
 import { CATEGORIAS_CARGA } from './conocimiento';
-import { normalizar, tokenizar } from './nlp';
-import { NivelConfianza, PerfilCarga } from './types';
+import { cantidadDe } from './extraccionDatos';
+import { esTextoIlegible, normalizar, tokenizar } from './nlp';
+import { cargaNoPermitida, partesDeCarga, terminoRestringido } from './restricciones';
+import type { CategoriaCarga, CategoriaCargaId, PerfilCarga } from './types';
 
-function nivelDesdePuntaje(puntaje: number): NivelConfianza {
-    if (puntaje >= 75) return 'alta';
-    if (puntaje >= 50) return 'media';
-    return 'baja';
+export { cargaNoPermitida, type MotivoNoPermitido } from './restricciones';
+
+type Estado = 'permitido' | 'aclaracion' | 'confirmacion' | 'restringido' | 'prohibido' | 'revision';
+export type Objeto = { nombre: string; cantidad: number; ficha: Familia };
+type Decision = { estado: Estado; mensaje: string; sugerencia?: string; opciones?: string[] };
+const aclarar = (mensaje: string, opciones?: string[]): Decision => ({ estado: 'aclaracion', mensaje, opciones });
+const revision = (mensaje: string): Decision => ({ estado: 'revision', mensaje, opciones: ['Hablar con soporte', 'Cambiar descripción'] });
+const generica = '¿Qué objeto querés enviar? Contame qué es y de qué material está hecho.';
+const temperaturas = ['Temperatura ambiente', 'Refrigerado', 'Congelado', 'No estoy seguro'];
+const frio = /\b(?:refrigerad|congelad|cadena de frio|pereceder|fresc|helado|pescado|carne|lacteo|yogur|queso)/;
+const envase = /\b((?:caja|paquete|bulto|pallet|bolsa|regalo|jaula|pecera|acuario|transportadora)s?)\b/;
+const ignorar = new Set([
+    'a al el la lo los las de del mi mis su sus un una unos unas en con para es son se que me par cada uno',
+    'quiero necesito mandar enviar llevar transportar tengo enviarle gustaria quisiera debo traslado envio trasladar transporto',
+    'pesa pesan kg kilos total aproximadamente aprox encomienda pequeno pequena grande muy nuevo nueva usados usadas usada usado',
+    'cajita producto productos material algun',
+].join(' ').split(' '));
+
+function identificar(parte: string) {
+    const tokens = tokenizar(parte);
+    const objetos: Objeto[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+        const hallazgo = buscarFamilia(tokens, i);
+        if (!hallazgo) continue;
+        const { ficha, nombre, largo } = hallazgo;
+        const cantidad = cantidadDe(tokens[i - 1] ?? '') ?? 1;
+        objetos.push({ nombre, cantidad, ficha });
+        i += largo - 1;
+    }
+    if (objetos.some(o => o.nombre === 'miniatura') && !parte.includes(' con ')) {
+        return objetos.filter(o => o.nombre === 'miniatura');
+    }
+    return objetos;
 }
 
-export function clasificarCarga(descripcion: string): PerfilCarga {
-    const texto = normalizar(descripcion);
-    const tokens = new Set(tokenizar(descripcion));
-
-    let mejor = CATEGORIAS_CARGA.find((c) => c.id === 'general')!;
-    let mejorEvidencia = 0;
-
-    for (const categoria of CATEGORIAS_CARGA) {
-        let evidencia = 0;
-
-        for (const indicador of categoria.indicadores) {
-            if (indicador.includes(' ')) {
-                if (texto.includes(indicador)) evidencia += 2;
-            } else if (tokens.has(indicador)) {
-                evidencia += 2;
-            } else if (indicador.length >= 5 && texto.includes(indicador)) {
-                evidencia += 1;
-            }
-        }
-
-        if (evidencia > mejorEvidencia) {
-            mejorEvidencia = evidencia;
-            mejor = categoria;
-        }
+function condiciones(parte: string): Decision | undefined {
+    if (/\b(?:(?:medicament|medicin|farmac|vacuna|biologic|muestra|quirurgic)\w*|insumos? medicos?|sangre|laboratorio|autorizacion especial)\b/.test(parte)) {
+        return revision('Consultá con soporte las condiciones de transporte y las autorizaciones sanitarias antes de cotizar.');
     }
+    if (/\b(?:(?:pintura|solvente|bateria|plaguicida|perfume)s?|quimic\w*|gas|aerosol(?:es)?|lavandina|valores|joyeria)\b/.test(parte)) {
+        return revision('Necesitamos revisar la composición, los riesgos y la documentación con soporte antes de cotizar.');
+    }
+    if (/\b(?:auto|automovil|vehiculo|moto)s?\b/.test(parte) && !/\b(?:de juguete|miniatura|repuestos?|accesorios?|maqueta)\b/.test(parte)) {
+        return revision('¿Es un vehículo real o una miniatura? Para un vehículo real consultá con soporte.');
+    }
+    if (/\blamparas?\b/.test(parte) && !/\b(?:vidrio|cristal|fragil|plastico|metal)\b/.test(parte)) {
+        return aclarar('¿La lámpara tiene partes de vidrio o necesita protección especial?', ['Con vidrio', 'Sin vidrio']);
+    }
+    if (/\b(?:comida|alimentos?|viandas?|pizza|catering|verduras?|frutas?|productos frescos|perecederos?)\b/.test(parte)
+        && !/\b(?:(?:envasad|sec|balancead|refrigerad|congelad)[oa]s?|para (?:perro|gato|mascota)s?|ambiente)\b/.test(parte)) {
+        return aclarar('¿Puede viajar a temperatura ambiente o necesita frío?', temperaturas);
+    }
+    if (frio.test(parte) && /\b(?:ambiente|sin frio)\b/.test(parte)) return revision('Las condiciones de temperatura se contradicen. Consultá con soporte.');
+}
 
-    const sinDescripcion = texto.length < 3;
-    const puntaje = sinDescripcion
-        ? 20
-        : mejorEvidencia === 0
-          ? 40
-          : Math.min(95, 55 + mejorEvidencia * 12);
+function desconocido(parte: string, descripcion: string): Decision {
+    const contenedor = parte.match(envase)?.[1];
+    const tokens = tokenizar(parte).filter(t => !ignorar.has(t) && !terminoRestringido(t) && !envase.test(t) && !cantidadDe(t));
+    for (const token of tokens.slice(0, 4)) {
+        const propuesta = sugerirPalabra(token);
+        if (!propuesta) continue;
+        const sugerencia = normalizar(descripcion).replace(new RegExp('\\b' + token + '\\b'), propuesta);
+        return { estado: 'confirmacion', sugerencia, mensaje: '¿Quisiste decir «' + sugerencia + '»?', opciones: ['Sí, exactamente', 'No, es otra cosa', 'Corregir descripción'] };
+    }
+    if (contenedor?.startsWith('regalo')) return aclarar('¿Qué contiene el regalo? No hace falta que me digas para quién es.');
+    if (contenedor) return aclarar('¿Qué contiene ' + (contenedor === 'caja' ? 'la caja' : 'el paquete o regalo') + '? Si está vacío, avisame.');
+    return aclarar(generica);
+}
 
+function soloAtributos(objetos: Objeto[]) {
+    return objetos.every(o => /^(?:fragil|frio|refrigerad[oa]s?|congelad[oa]s?|cadena de frio|fresc[oa]s?)$/.test(o.nombre));
+}
+
+function objetoDudoso(parte: string, descripcion: string) {
+    const tokens = tokenizar(parte);
+    for (const [i, token] of tokens.entries()) {
+        if (buscarFamilia(tokens, i)) return;
+        if (ignorar.has(token) || envase.test(token) || cantidadDe(token) !== undefined) continue;
+        if (terminoRestringido(token) || /^(?:vacia|sin|no|mi|quiero|son|desde|unico|necesitaria|traer|tipo)$/.test(token)) return;
+        if (['de', 'del', 'con', 'para'].includes(tokens[i + 1])) return desconocido(token, descripcion);
+    }
+}
+
+function evaluarParte(parte: string, descripcion: string, objetos: Objeto[]): Decision | undefined {
+    const especial = condiciones(parte);
+    if (especial) return especial;
+    if (/\b(?:desconocid[oa]s?|no se que|cosas? varias?|merca|varios|sin identificar)\b/.test(parte)) {
+        return aclarar('Necesito identificar el contenido. ¿Qué productos específicos querés enviar?');
+    }
+    if (!objetos.length) return desconocido(parte, descripcion);
+    if (soloAtributos(objetos)) return aclarar(generica);
+    const pendiente = objetoDudoso(parte, descripcion);
+    if (pendiente) return pendiente;
+    if (/\b(?:jaula|pecera|acuario|transportadora)s?\b/.test(parte) && !/\bvaci[oa]s?\b/.test(parte)) {
+        return aclarar('¿Está vacía o incluye algún contenido?', ['Vacía', 'Cambiar descripción']);
+    }
+    if (/\b(?:con|de) (?:un |una )?(?:cosa|algo|objeto|productos?)\b/.test(parte) && !/\bproductos? (?:de limpieza|envasados|frescos|refrigerados|congelados|perecederos)\b/.test(parte)) return aclarar(generica);
+    const agregado = parte.split(/\bcon\b/).slice(1);
+    for (const extra of agregado) {
+        if (!identificar(extra).length && !/\b(?:forma de|tapa|ruedas|embalaje|proteccion)\b/.test(extra)) return desconocido(extra, descripcion);
+    }
+}
+
+function decidir(descripcion: string, partes: string[], grupos: Objeto[][]): Decision {
+    if (!partes.length || descripcion.length > 300) return aclarar('Describí la carga en hasta 300 caracteres.');
+    const prohibida = cargaNoPermitida(descripcion);
+    if (prohibida) return { estado: 'prohibido', mensaje: prohibida.mensaje };
+    if (esTextoIlegible(descripcion) || /\b(?:algo|cosa|cosas|objetos?) de\b/.test(normalizar(descripcion))) return aclarar(generica);
+    const dudas = partes.map((p, i) => evaluarParte(p, descripcion, grupos[i])).filter((d): d is Decision => !!d);
+    if (dudas.length) return dudas.find(d => d.estado === 'revision') ?? dudas[0];
+    const categorias = grupos.flat().map(o => o.ficha.categoria);
+    const comida = (c: CategoriaCargaId) => c === 'alimentos' || c === 'refrigerado';
+    if (categorias.some(comida) && (grupos.some(g => !g.some(o => comida(o.ficha.categoria))) || categorias.some(c => !comida(c) && c !== 'fragil'))) {
+        return revision('Los alimentos deben viajar separados de otros productos. Dividí el envío o consultá con soporte.');
+    }
+    if (categorias.some(c => ['peligroso', 'medicinal'].includes(c))) return revision('El protocolo necesita revisión de soporte.');
+    const especial = categorias.some(c => ['fragil', 'refrigerado', 'voluminoso'].includes(c));
+    return { estado: especial ? 'restringido' : 'permitido', mensaje: '' };
+}
+
+function categoriaPrincipal(categorias: CategoriaCarga[], objetos: Objeto[]) {
+    const obligatoria = categorias.find(c => c.capacidadRequerida);
+    if (obligatoria) return obligatoria;
+    const evidencias = (categoria: CategoriaCarga) => objetos.filter(o => o.ficha.categoria === categoria.id).length;
+    const general = CATEGORIAS_CARGA.find(c => c.id === 'general')!;
+    return categorias.reduce((mejor, c) => evidencias(c) > evidencias(mejor) ? c : mejor, categorias[0] ?? general);
+}
+
+function perfilDe(descripcion: string, objetos: Objeto[], decision: Decision): PerfilCarga {
+    const presentes = new Set(objetos.map(o => o.ficha.categoria));
+    const categorias = CATEGORIAS_CARGA.filter(c => presentes.has(c.id));
+    const principal = categoriaPrincipal(categorias, objetos);
+    const base = descripcion ? 40 : 20;
+    const puntaje = objetos.length && decision.estado !== 'aclaracion' ? 92 : base;
+    const nivel = puntaje >= 75 ? 'alta' : 'baja';
     return {
-        descripcion: descripcion.trim() || 'Carga sin descripción',
-        categoria: mejor.id,
-        etiqueta: mejor.etiqueta,
-        recargoPct: mejor.recargoPct,
-        requisitos: [...mejor.requisitos],
-        capacidadRequerida: mejor.capacidadRequerida,
-        puntaje,
-        confianza: nivelDesdePuntaje(puntaje),
+        descripcion: descripcion || 'Carga sin descripción',
+        categoria: principal.id,
+        etiqueta: principal.etiqueta,
+        recargoPct: principal.recargoPct,
+        requisitos: [...new Set(categorias.flatMap(c => c.requisitos))],
+        capacidadRequerida: principal.capacidadRequerida,
+        puntaje: decision.estado === 'confirmacion' ? 60 : puntaje,
+        confianza: decision.estado === 'confirmacion' ? 'media' : nivel,
     };
 }
 
-// Lo que Logitrak no transporta (términos y condiciones, sección 8). Boxy lo
-// rechaza antes de cotizar y explica por qué, en lugar de tratarlo como carga
-// general. Las palabras se buscan enteras y con excepciones para no frenar
-// cosas válidas como "comida para perro" o "documentos personales".
-export type MotivoNoPermitido = 'personas' | 'animales' | 'armas' | 'drogas' | 'dinero';
+export function analizarCarga(texto: string) {
+    const descripcion = typeof texto === 'string' ? texto.trim() : '';
+    const partes = descripcion.length <= 300 ? partesDeCarga(descripcion) : [];
+    const grupos = partes.map(identificar);
+    const objetos = grupos.flat();
+    const decision = decidir(descripcion, partes, grupos);
+    const perfil = perfilDe(descripcion, objetos, decision);
+    const apta = decision.estado === 'permitido' || decision.estado === 'restringido';
+    return { ...decision, apta, objetos, perfil, lenguaje: apta ? 95 : Math.min(60, perfil.puntaje) };
+}
 
-const NO_PERMITIDO: { motivo: MotivoNoPermitido; patrones: RegExp[]; excepto?: RegExp[]; mensaje: string }[] = [
-    {
-        motivo: 'personas',
-        patrones: [
-            /\b(personas?|pasajer[oa]s?|gente|acompanantes?|ninos?|ninas?|nenes?|nenas?|bebes?)\b/,
-            /\b(llevarme|llevame|llevarnos|trasladarme|trasladarnos)\b/,
-            /\bme (llevas|llevan|lleva)\b/,
-            /\b(un|una) (hombre|mujer|senor|senora|adulto|adulta)\b/,
-            /\b(mi|mis) (hij[oa]s?|mama|papa|abuel[oa]s?|novi[oa]|amig[oa]s?|familia)\b/,
-        ],
-        excepto: [/\b(ropa|juguetes?|cochecito|carrito|silla|cuna|libros?|util(es)?|panales?) (de|para) (bebes?|ninos?|ninas?|chicos|nenes?)\b/, /\bcosas de\b/],
-        mensaje:
-            'Logitrak transporta cargas y paquetes, no personas. Si querés mandar algo, contame qué es (por ejemplo: "una caja con ropa" o "un sillón").',
-    },
-    {
-        motivo: 'animales',
-        patrones: [/\b(perros?|perritos?|gatos?|gatitos?|mascotas?|animales?|caballos?|vacas?|aves?|pajaros?|loros?|conejos?|tortugas?|peces|hamsters?)\b/],
-        excepto: [
-            /\b(comida|alimento|balanceado|cucha|cama|juguetes?|correa|piedras|arena|accesorios|jaula vacia|pecera vacia) (para|de)\b/,
-            /\b(peluche|de juguete|disecad[oa])\b/,
-        ],
-        mensaje:
-            'No transportamos animales vivos: es parte de lo que no se puede enviar según los términos. Si es algo para tu mascota (comida, una cucha, accesorios), contámelo así.',
-    },
-    {
-        motivo: 'armas',
-        patrones: [/\b(armas?|pistolas?|revolver|rifles?|escopetas?|municion(es)?|balas|explosivos?|polvora|granadas?|pirotecnia|fuegos artificiales)\b/],
-        excepto: [/\b(de juguete|de agua|de airsoft de juguete)\b/],
-        mensaje:
-            'No transportamos armas, municiones, explosivos ni pirotecnia. Si necesitás mandar otra cosa, contame qué es.',
-    },
-    {
-        motivo: 'drogas',
-        patrones: [/\b(drogas?|marihuana|porro|cocaina|estupefacientes?|faso)\b/],
-        mensaje: 'No transportamos drogas ni sustancias prohibidas. Si necesitás mandar otra cosa, contame qué es.',
-    },
-    {
-        motivo: 'dinero',
-        patrones: [/\b(dinero en efectivo|plata en efectivo|efectivo|billetes|dolares|pesos en efectivo)\b/],
-        excepto: [/\b(billetera|billeteras) (vacia|de cuero)\b/],
-        mensaje:
-            'No transportamos dinero en efectivo, títulos ni joyas. Para pagos usá una transferencia. Si necesitás mandar otra cosa, contame qué es.',
-    },
-];
-
-export function cargaNoPermitida(descripcion: string): { motivo: MotivoNoPermitido; mensaje: string } | null {
-    const texto = normalizar(descripcion).replace(/ñ/g, 'n');
-    for (const regla of NO_PERMITIDO) {
-        if (!regla.patrones.some((p) => p.test(texto))) continue;
-        if (regla.excepto?.some((p) => p.test(texto))) continue;
-        return { motivo: regla.motivo, mensaje: regla.mensaje };
-    }
-    return null;
+export function clasificarCarga(descripcion: string) {
+    return analizarCarga(descripcion).perfil;
 }

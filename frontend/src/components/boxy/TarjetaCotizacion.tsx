@@ -13,12 +13,11 @@ type Props = {
     reemplazada?: boolean;
 };
 
-const estiloConfianza = (nivel: Cotizacion['confianza']) =>
-    nivel === 'alta'
-        ? styles.badgeConfianzaAlta
-        : nivel === 'media'
-          ? styles.badgeConfianzaMedia
-          : styles.badgeConfianzaBaja;
+const estiloConfianza = {
+    alta: styles.badgeConfianzaAlta,
+    media: styles.badgeConfianzaMedia,
+    baja: styles.badgeConfianzaBaja,
+};
 
 export default function TarjetaCotizacion({ resultado, confirmando, onConfirmar, reemplazada = false }: Props) {
   const tema = useTema();
@@ -26,8 +25,8 @@ export default function TarjetaCotizacion({ resultado, confirmando, onConfirmar,
     <View style={tema.estilo(styles.resultadoCardChat)}>
         <View style={tema.estilo(styles.resultadoHeaderRow)}>
             <Text style={tema.estilo(styles.resultadoTitulo)}>Cotización de {BOT_META.nombre}</Text>
-            <Text style={tema.estilo([styles.badgeConfianza, estiloConfianza(resultado.confianza)])}>
-                Confianza {resultado.confianza} · {resultado.puntajeConfianza}%
+            <Text style={tema.estilo([styles.badgeConfianza, estiloConfianza[resultado.confianza]])}>
+                Confianza {resultado.confianza} · {resultado.puntajeConfianza}/100
             </Text>
         </View>
 

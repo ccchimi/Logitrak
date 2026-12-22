@@ -104,6 +104,7 @@ const cotizacion = (s) =>
             codigo: `COT-CARGA-${Date.now()}-${randomBytes(3).toString('hex')}`,
             origen: 'Cabildo 2000, Belgrano',
             destino: 'Rivadavia 5000, Caballito',
+            descripcionCarga: 'ropa',
             pesoKg: 2,
             bultos: 1,
         },

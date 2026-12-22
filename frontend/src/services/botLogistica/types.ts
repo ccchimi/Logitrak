@@ -18,6 +18,12 @@ export type CodigoProblema =
     | 'dimension_invalida'
     | 'dimension_fuera_de_rango'
     | 'relacion_peso_bultos_atipica'
+    | 'carga_no_permitida'
+    | 'carga_restringida'
+    | 'carga_requiere_aclaracion'
+    | 'peso_incoherente'
+    | 'dimensiones_incoherentes'
+    | 'vehiculo_incompatible'
     | 'descripcion_insuficiente';
 
 export interface ProblemaDeteccion {
@@ -180,6 +186,7 @@ export interface Cotizacion {
     tiempos: EstimacionTiempos;
     confianza: NivelConfianza;
     puntajeConfianza: number;
+    indicadores?: { lenguaje: number; carga: number; direcciones: number; fisica: number; cotizacion: number };
     advertencias: string[];
     explicacion: string;
     sla: string;

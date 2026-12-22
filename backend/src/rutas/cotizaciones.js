@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { consultar } from '../db/pool.js';
 import { autenticar, exigirRol } from '../middleware/auth.js';
-import { cotizarConDistanciaPorCalle } from '../servicios/cotizador/index.js';
+import { cotizarConDistanciaPorCalle, revalidarCargaGuardada } from '../servicios/cotizador/index.js';
+import { verificarUnidad } from '../servicios/envios/compatibilidad.js';
 import { limiteCotizaciones } from '../middleware/limites.js';
 import { validarRequest } from '../middleware/validar.js';
 import { guardarCotizacion } from '../esquemas/envios.js';
@@ -38,6 +39,14 @@ function publicar(fila) {
     };
 }
 
+function mismaSolicitud(fila, c, b) {
+    return fila.origen === c.origen.textoNormalizado && fila.destino === c.destino.textoNormalizado
+        && fila.descripcion_carga === c.carga.descripcion && num(fila.peso_kg) === c.pesoRealKg
+        && fila.bultos === (b.bultos ?? 1)
+        && ['largo', 'ancho', 'alto'].every(lado => num(fila[lado + '_cm']) === (b[lado + 'Cm'] ?? 0))
+        && num(fila.valor_declarado) === (b.valorDeclarado ?? 0);
+}
+
 const validarCotizacion = validarRequest({ body: guardarCotizacion });
 
 rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente', 'chofer', 'admin'), validarCotizacion, async (req, res) => {
@@ -52,6 +61,8 @@ rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente',
     c.id = codigo;
 
     try {
+        const incompatible = await verificarUnidad(consultar, c, b.bultos ?? 1, b);
+        if (incompatible) return res.status(422).json(incompatible);
         const { rows } = await consultar(
             `INSERT INTO cotizaciones
                  (codigo, cliente_id, origen, destino, descripcion_carga, categoria_carga,
@@ -68,7 +79,7 @@ rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente',
                 c.origen.textoNormalizado || c.origen.textoOriginal,
                 c.destino.textoNormalizado || c.destino.textoOriginal,
                 c.carga.descripcion, c.carga.categoria,
-                c.pesoRealKg, c.pesoFacturableKg, Math.max(1, Math.floor(num(b.bultos) ?? 1) || 1),
+                c.pesoRealKg, c.pesoFacturableKg, b.bultos ?? 1,
                 num(b.largoCm), num(b.anchoCm), num(b.altoCm), num(b.valorDeclarado),
                 c.vehiculo.id, c.vehiculo.nombre,
                 c.distanciaKm, c.distanciaEstimada,
@@ -84,6 +95,9 @@ rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente',
             return res.status(409).json({ exito: false, error: 'Ese código de cotización ya está en uso.' });
         }
 
+        if (!rows[0] && (!mismaSolicitud(fila, c, b) || !revalidarCargaGuardada(fila).exito)) {
+            return res.status(409).json({ exito: false, error: 'La cotización guardada no coincide. Volvé a cotizar.' });
+        }
         const precioCliente = num(b.precio);
         return res.status(201).json({
             exito: true,

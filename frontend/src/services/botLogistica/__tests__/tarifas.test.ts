@@ -116,11 +116,9 @@ describe('cotizarSync — camino feliz', () => {
         expect(pico.factores.descripcionFranja).toContain('domingo');
     });
 
-    it('normaliza la cantidad de bultos inválida a 1', () => {
-        const c = cotizacionOk(cotizarSync({ ...solicitudBase, bultos: 0 }));
-        const manipuleo = c.desglose.find((l) => l.concepto.startsWith('Manipuleo'));
-
-        expect(manipuleo?.concepto).toBe('Manipuleo de 1 bulto(s)');
+    it('rechaza una cantidad inválida en vez de facturar un solo bulto', () => {
+        const r = motivoError(cotizarSync({ ...solicitudBase, bultos: 0 }));
+        expect(r.problemas[0].codigo).toBe('bultos_invalido');
     });
 });
 
@@ -185,7 +183,7 @@ describe('cotizarSync — casos de borde y error', () => {
     });
 
     it('acepta exactamente el peso máximo (12.000 kg) y rechaza 12.001 kg', () => {
-        const limite = cotizacionOk(cotizarSync({ ...solicitudBase, pesoKg: 12000 }));
+        const limite = cotizacionOk(cotizarSync({ ...solicitudBase, descripcionCarga: "repuestos", pesoKg: 12000 }));
         const excedido = motivoError(cotizarSync({ ...solicitudBase, pesoKg: 12001 }));
 
         expect(limite.vehiculo.id).toBe('camion');
@@ -193,7 +191,7 @@ describe('cotizarSync — casos de borde y error', () => {
     });
 
     it('acepta 200 bultos y rechaza 201', () => {
-        expect(cotizarSync({ ...solicitudBase, pesoKg: 500, bultos: 200 }).exito).toBe(true);
+        expect(cotizarSync({ ...solicitudBase, descripcionCarga: "repuestos", pesoKg: 500, bultos: 200 }).exito).toBe(true);
 
         const r = motivoError(cotizarSync({ ...solicitudBase, pesoKg: 500, bultos: 201 }));
         expect(r.problemas[0].codigo).toBe('bultos_fuera_de_rango');
@@ -314,7 +312,7 @@ describe('cotizarEnvio (asíncrono)', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
 
-    it('resuelve con la misma respuesta que cotizarSync luego de la latencia simulada', async () => {
+    it('resuelve con la misma respuesta que cotizarSync sin exigir una pausa artificial', async () => {
         const promesa = cotizarEnvio(solicitudBase);
         jest.advanceTimersByTime(1000);
         const respuesta = await promesa;
@@ -341,7 +339,8 @@ describe('distancia por calle (pendiente #27)', () => {
         expect(recorrido?.concepto).toBe('Recorrido 12.3 km');
         expect(recorrido?.monto).toBe(Math.round(12.3 * FLOTA.find((v) => v.id === c.vehiculo.id)!.porKm));
         expect(c.explicacion).toContain('por calle, según Google Maps');
-        expect(c.puntajeConfianza).toBeGreaterThan(estimada.puntajeConfianza);
+        expect(c.indicadores!.cotizacion).toBeGreaterThan(estimada.indicadores!.cotizacion);
+        expect(c.puntajeConfianza).toBe(Math.min(...Object.values(c.indicadores!)));
     });
 
     it('la distancia por calle decide si el tramo es interurbano (peajes y margen del SLA)', () => {

@@ -199,42 +199,15 @@ exports[`caracterización de cotizarSync interurbano con peajes 1`] = `
 
 exports[`caracterización de cotizarSync mercancía peligrosa 1`] = `
 {
-  "categoria": "peligroso",
-  "desglose": [
-    [
-      "base",
-      14500,
-    ],
-    [
-      "variable",
-      3300,
-    ],
-    [
-      "variable",
-      255,
-    ],
-    [
-      "variable",
-      2002,
-    ],
-    [
-      "recargo",
-      6017,
-    ],
-    [
-      "recargo",
-      2607,
-    ],
+  "exito": false,
+  "motivo": "Necesitamos revisar la composición, los riesgos y la documentación con soporte antes de cotizar.",
+  "problemas": [
+    {
+      "codigo": "carga_restringida",
+      "mensaje": "Necesitamos revisar la composición, los riesgos y la documentación con soporte antes de cotizar.",
+      "severidad": "critica",
+    },
   ],
-  "distanciaKm": 7.7,
-  "pesoFacturableKg": 60,
-  "precio": 28700,
-  "tiempos": {
-    "etaRetiroMin": 11,
-    "tiempoViajeMin": 16,
-    "ventanaEntrega": "Hoy, 14:27 – 14:57 h",
-  },
-  "vehiculo": "camion",
 }
 `;
 

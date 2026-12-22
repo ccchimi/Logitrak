@@ -29,7 +29,7 @@ describe('trabajos en segundo plano (integración)', { skip: SALTEAR }, () => {
         await api('/api/cotizaciones', {
             metodo: 'POST',
             token: s.token,
-            cuerpo: { codigo, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 3, bultos: 1 },
+            cuerpo: { codigo, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 3, bultos: 1, descripcionCarga: 'ropa' },
         });
         const envio = (await api('/api/envios', { metodo: 'POST', token: s.token, cuerpo: { cotizacionCodigo: codigo, slaMin: 1 } })).body.envio;
         const pago = await api('/api/pagos/tarjeta', { metodo: 'POST', token: s.token, cuerpo: { envioCodigo: envio.codigo, ...TARJETA_OK } });

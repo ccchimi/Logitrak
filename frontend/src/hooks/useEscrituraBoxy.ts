@@ -10,6 +10,10 @@ const MS_POR_LETRA = 14;
 type TipeoEnCurso = { id: string; texto: string; resolver: () => void };
 type EsperaEnCurso = { timer: ReturnType<typeof setTimeout>; resolver: () => void };
 
+function escribirHasta(id: string, texto: string) {
+  return (mensajes: ChatMessage[]) => mensajes.map(m => m.id === id ? { ...m, text: texto } : m);
+}
+
 export function useEscrituraBoxy() {
   const reducido = useMovimientoReducido();
   const [mensajes, setMensajes] = useState<ChatMessage[]>([]);
@@ -38,10 +42,8 @@ export function useEscrituraBoxy() {
 
         let letras = 0;
         intervalo.current = setInterval(() => {
-          letras += 1;
-          setMensajes((prev) =>
-            prev.map((m) => (m.id === id ? { ...m, text: texto.slice(0, letras) } : m)),
-          );
+          letras += Math.max(1, Math.ceil(texto.length / 65));
+          setMensajes(escribirHasta(id, texto.slice(0, letras)));
           if (letras >= texto.length) {
             if (intervalo.current) {
               clearInterval(intervalo.current);
@@ -115,10 +117,10 @@ export function useEscrituraBoxy() {
 
   // Marca el mensaje con la respuesta guardada de un dato, para poder corregirlo
   // tocándolo (US-02). Solo la última respuesta de cada dato queda marcada.
-  const marcarRespuesta = useCallback((mensajeId: string, campo: CampoEnvio) => {
+  const marcarRespuesta = useCallback((mensajeId: string, campo: CampoEnvio, editado = false) => {
     setMensajes((prev) =>
       prev.map((m) => {
-        if (m.id === mensajeId) return { ...m, campo };
+        if (m.id === mensajeId) return { ...m, campo, editado };
         return m.campo === campo ? { ...m, campo: undefined } : m;
       }),
     );

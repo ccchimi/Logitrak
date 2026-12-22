@@ -30,7 +30,7 @@ test('DEF-02: ignora el precio, el vehículo y la distancia que manda el cliente
 test('DEF-02: una carga pesada declarada como liviana no baja de vehículo', () => {
     const c = cotizacionOk(
         cotizarEnServidor(
-            { ...documentos, pesoKg: 300, bultos: 10, precio: 3500, vehiculoId: 'moto' },
+            { ...documentos, descripcionCarga: 'repuestos', pesoKg: 300, bultos: 10, precio: 3500, vehiculoId: 'moto' },
             MIERCOLES_VALLE
         )
     );
@@ -77,21 +77,20 @@ test('rechaza datos inválidos con el motivo del cotizador', () => {
     }
 });
 
-test('trunca textos larguísimos al tamaño de las columnas', () => {
+test('rechaza descripciones que no caben en la columna sin truncar su contenido', () => {
     const r = cotizarEnServidor(
         { ...documentos, descripcionCarga: 'sobre con documentos ' + 'x'.repeat(5000) },
         MIERCOLES_VALLE
     );
 
-    assert.ok(cotizacionOk(r).carga.descripcion.length <= 300);
+    assert.equal(r.exito, false);
+    assert.match(r.motivo, /300/);
 });
 
-test('ignora dimensiones negativas en lugar de usarlas para el peso volumétrico', () => {
-    const c = cotizacionOk(
-        cotizarEnServidor({ ...documentos, largoCm: -100, anchoCm: -100, altoCm: 100 }, MIERCOLES_VALLE)
-    );
-
-    assert.equal(c.precio, 3500);
+test('rechaza dimensiones negativas antes de calcular el peso volumétrico', () => {
+    const r = cotizarEnServidor({ ...documentos, largoCm: -100, anchoCm: -100, altoCm: 100 }, MIERCOLES_VALLE);
+    assert.equal(r.exito, false);
+    assert.equal(r.problemas[0].codigo, 'dimension_fuera_de_rango');
 });
 
 describe('verificarCotizacionParaEnvio', () => {

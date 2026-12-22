@@ -29,7 +29,7 @@ describe('roles y permisos (integración)', { skip: SALTEAR }, () => {
         await api('/api/cotizaciones', {
             metodo: 'POST',
             token: cliente.token,
-            cuerpo: { codigo, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 2, bultos: 1 },
+            cuerpo: { codigo, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 2, bultos: 1, descripcionCarga: 'ropa' },
         });
         const envio = (await api('/api/envios', { metodo: 'POST', token: cliente.token, cuerpo: { cotizacionCodigo: codigo } })).body.envio;
         await api('/api/pagos/tarjeta', { metodo: 'POST', token: cliente.token, cuerpo: { envioCodigo: envio.codigo, ...TARJETA_OK } });

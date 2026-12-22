@@ -103,6 +103,8 @@ describe.each(['oscuro', 'claro'] as const)('contraste mínimo 4,5:1 y texto amp
         await saltar();
         await saltar();
         await saltar();
+        auditar('Boxy, resumen editable');
+        await fireEvent.press(await screen.findByRole('button', { name: 'Usar Confirmar y cotizar' }, TIEMPO));
         await screen.findByText('Confirmar y Solicitar Chofer', {}, TIEMPO);
         auditar('Boxy, cotización');
 

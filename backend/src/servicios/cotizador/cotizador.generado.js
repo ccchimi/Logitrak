@@ -343,6 +343,108 @@ function similitud(a, b) {
   if (max === 0) return 1;
   return 1 - levenshtein(na, nb) / max;
 }
+var NUMEROS_EN_PALABRAS = {
+  cero: 0,
+  medio: 0.5,
+  media: 0.5,
+  un: 1,
+  uno: 1,
+  una: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
+  once: 11,
+  doce: 12,
+  docena: 12,
+  trece: 13,
+  catorce: 14,
+  quince: 15,
+  dieciseis: 16,
+  diecisiete: 17,
+  dieciocho: 18,
+  diecinueve: 19,
+  veinte: 20,
+  veinticinco: 25,
+  treinta: 30,
+  cuarenta: 40,
+  cincuenta: 50,
+  sesenta: 60,
+  setenta: 70,
+  ochenta: 80,
+  noventa: 90,
+  cien: 100,
+  doscientos: 200,
+  quinientos: 500,
+  mil: 1e3
+};
+var UNIDADES = {
+  peso: {
+    kg: 1,
+    kilo: 1,
+    kilos: 1,
+    kilogramo: 1,
+    kilogramos: 1,
+    kgs: 1,
+    g: 1e-3,
+    gr: 1e-3,
+    grs: 1e-3,
+    gramo: 1e-3,
+    gramos: 1e-3,
+    t: 1e3,
+    tn: 1e3,
+    tonelada: 1e3,
+    toneladas: 1e3
+  },
+  longitud: {
+    cm: 1,
+    centimetro: 1,
+    centimetros: 1,
+    m: 100,
+    mt: 100,
+    mts: 100,
+    metro: 100,
+    metros: 100,
+    mm: 0.1,
+    milimetro: 0.1,
+    milimetros: 0.1
+  }
+};
+function extraerNumero(texto, dominio) {
+  const limpio = normalizar(texto).replace(/(\d)\s*,\s*(\d)/g, "$1.$2");
+  const conDigitos = limpio.match(/-?\d+(?:\.\d+)?/);
+  let valor = conDigitos ? parseFloat(conDigitos[0]) : null;
+  if (valor === null) {
+    const tokens = limpio.split(/[^a-z0-9ñ.]+/).filter(Boolean);
+    let acumulado = 0;
+    let encontrado = false;
+    for (const token of tokens) {
+      if (token in NUMEROS_EN_PALABRAS) {
+        acumulado += NUMEROS_EN_PALABRAS[token];
+        encontrado = true;
+      }
+    }
+    if (encontrado) valor = acumulado;
+  }
+  if (valor === null || !isFinite(valor)) return null;
+  let unidadDetectada = null;
+  if (dominio) {
+    const tabla = UNIDADES[dominio];
+    for (const token of limpio.split(/[^a-z]+/).filter(Boolean)) {
+      if (token in tabla) {
+        valor *= tabla[token];
+        unidadDetectada = token;
+        break;
+      }
+    }
+  }
+  return { valor, unidadDetectada };
+}
 var SECUENCIAS_TECLADO = [
   "qwert",
   "werty",
@@ -401,45 +503,426 @@ function esTextoIlegible(texto) {
   return sospechosas / palabras.length > 0.5;
 }
 
-// ../frontend/src/services/botLogistica/cargas.ts
-function nivelDesdePuntaje(puntaje) {
-  if (puntaje >= 75) return "alta";
-  if (puntaje >= 50) return "media";
-  return "baja";
+// ../frontend/src/services/botLogistica/catalogoMercancias.ts
+var indice = /* @__PURE__ */ new Map();
+var candidatos = /* @__PURE__ */ new Map();
+function indexarVariantes(palabra) {
+  if (palabra.length < 5 || palabra.length > 24 || palabra.includes(" ")) return;
+  const grupo = candidatos.get(palabra.length) ?? /* @__PURE__ */ new Set();
+  grupo.add(palabra);
+  candidatos.set(palabra.length, grupo);
 }
-function clasificarCarga(descripcion) {
-  const texto = normalizar(descripcion);
-  const tokens = new Set(tokenizar(descripcion));
-  let mejor = CATEGORIAS_CARGA.find((c) => c.id === "general");
-  let mejorEvidencia = 0;
-  for (const categoria of CATEGORIAS_CARGA) {
-    let evidencia = 0;
-    for (const indicador of categoria.indicadores) {
-      if (indicador.includes(" ")) {
-        if (texto.includes(indicador)) evidencia += 2;
-      } else if (tokens.has(indicador)) {
-        evidencia += 2;
-      } else if (indicador.length >= 5 && texto.includes(indicador)) {
-        evidencia += 1;
-      }
-    }
-    if (evidencia > mejorEvidencia) {
-      mejorEvidencia = evidencia;
-      mejor = categoria;
+function variantes(palabra) {
+  if (palabra.includes(" ")) return [palabra];
+  if (palabra.endsWith("z")) return [palabra, palabra.slice(0, -1) + "ces"];
+  const plural = palabra + (/[aeiou]$/.test(palabra) ? "s" : "es");
+  return [palabra, plural];
+}
+function familia(categoria, lista, kg, ladoCm) {
+  const palabras = lista.split("|");
+  for (const palabra of palabras) {
+    const ficha = { nombre: kg ? palabras[0] : palabra, categoria, kg, ladoCm };
+    indexarVariantes(palabra);
+    for (const variante of variantes(palabra)) indice.set(variante, ficha);
+  }
+}
+for (const { id, indicadores } of CATEGORIAS_CARGA) {
+  for (const indicador of indicadores) familia(id, indicador);
+}
+familia("documentos", "documento|documentacion|papel|cuaderno|papeleria|libro|revista|apunte|certificado|fotocopia|manual");
+familia("documentos", "sobre|sobrecito", [0.01, 20]);
+familia("electronica", "celular|celu|celus|telefono|telefonito|smartphone|iphone|movil");
+familia("electronica", "computadora|computador|compu|ordenador|pc|cpu|torre");
+familia("electronica", "notebook|laptop|netbook|macbook", [0.2, 30], 15);
+familia("electronica", "televisor|tele|tv|smart tv|smarttv|televisores", [0.3, 180]);
+familia("electronica", "monitor|pantalla|display");
+familia("electronica", "periferico|teclado|mouse|raton optico|cargador|cable|auricular|router|modem|disco rigido|placa|componente electronico|componentes electronicos|accesorios tecnologicos|pendrive|joystick|playstation|xbox|drone");
+familia("voluminoso", "heladera|heladerita|refrigerador|nevera", [12, 500], 40);
+familia("voluminoso", "lavarropas|lavarropa|lavadora|secarropa|secarropas|lavavajillas", [8, 350], 35);
+familia("voluminoso", "aire acondicionado|aires acondicionados|split|electrodomestico");
+familia("general", "microondas|tostadora|ventilador|cafetera|aspiradora|pava|licuadora|plancha|batidora");
+familia("voluminoso", "sillon|silloncito|sofa", [3, 600], 45);
+familia("voluminoso", "colchon|sommier|somier", [1, 300], 60);
+familia("voluminoso", "mueble|cama|cuna|placar|placard|placares|placards|estanteria|biblioteca|armario|comoda|rack|mesa|mesita|escritorio");
+familia("general", "silla|banqueta|sillita|cochecito|carrito");
+familia("indumentaria", "ropa|prenda|remera|camiseta|camisa|campera|pantalon|jean|vestido|buzo|uniforme|zapatilla|zapa|zapato|bota|bolso|cartera|valija|mochila|sabana|manta|toalla|media|bandera|billetera|accesorio");
+familia("alimentos", "cafe|te en hebras|yerba|arroz|fideo|harina|azucar|galletita|pan|bebida|gaseosa|jugo|conserva|snack|alimentos secos|productos envasados|chocolate|vino");
+familia("refrigerado", "refrigerada|congelada|perecedera|fresca|en frio|cadena de frio");
+familia("refrigerado", "pescado|helado|carne|yogur|queso|lacteo|pollo congelado|productos frescos|productos perecederos|productos refrigerados|productos congelados");
+familia("general", "herramienta|taladro|martillo|destornillador|tornillo|materiales de construccion|cemento|madera|tabla|ladrillo|sanitario|repuesto|autoparte|maquinaria|maquina|equipamiento industrial|insumos de oficina|articulos de oficina|utiles|lapiz|birome|resma");
+familia("fragil", "vajilla|copa|vaso|taza|plato|ceramico|lampara|obra de arte|obras de arte|instrumento musical|instrumentos musicales|guitarra|violin|piano|florero|adorno|decoracion|pecera|acuario");
+familia("voluminoso", "bicicleta|bici|bicis|bici de carrera", [1, 120], 40);
+familia("general", "monopatin|cubierta|neumatico|rueda|casco|pelota|raqueta|equipamiento deportivo|articulos deportivos|pesas|patin|patineta");
+familia("general", "balanceado|cucha|correa|comedero|rascador|jaula|transportadora|alimento balanceado|alimentos balanceados|alimento para mascotas");
+familia("general", "pistola de agua|vehiculos de juguete|automovil de juguete|moto de juguete|autito|cajon vacio|juguetito|juguetes de madera|munequita");
+familia("general", "juguete|peluchito|peluche|muneco|muneca|figura|foto|fotografia|dibujo|estatua|escultura|miniatura|maqueta|coleccionable|rompecabezas|juego|cartas");
+familia("general", "cosmetico|cosmetica|maquillaje|higiene personal|jabon|panal|shampoo|toallita|detergente|productos de limpieza|escoba|trapo|jardineria|maceta|pala|regadera|manguera|semilla|planta|caja vacia|cajas vacias|cajita vacia|caja para juguetes|pallet vacio");
+familia("refrigerado", "comida congelada|alimentos congelados|alimentos refrigerados|comida refrigerada");
+familia("general", "jaulas vacias|transportadoras vacias|paquete vacio|cajas para juguetes|paquetes vacios");
+familia("general", "heladera portatil|conservadora|heladerita portatil|lampara sin vidrio|lampara de plastico|cama para perro|cama para gato|cama para mascotas|auto de juguete|vehiculo de juguete");
+function buscarFamilia(tokens, posicion) {
+  for (let largo = Math.min(3, tokens.length - posicion); largo > 0; largo--) {
+    const nombre = tokens.slice(posicion, posicion + largo).join(" ");
+    const ficha = indice.get(nombre);
+    if (ficha) return { ficha, largo, nombre };
+  }
+  return null;
+}
+function comienzoSimilar(otra, token) {
+  return otra[0] === token[0] || otra.slice(1) === token;
+}
+var frecuentes = /* @__PURE__ */ new Map([["valena", "ballena"], ["lavarrropas", "lavarropas"], ["microndas", "microondas"]]);
+function sugerirPalabra(token) {
+  if (token.length < 5 || token.length > 24 || indice.has(token)) return;
+  if (frecuentes.has(token)) return frecuentes.get(token);
+  const opciones = /* @__PURE__ */ new Set();
+  for (let n = token.length - 1; n <= token.length + 1; n++) {
+    for (const otra of candidatos.get(n) ?? []) {
+      if (!comienzoSimilar(otra, token)) continue;
+      if (levenshtein(token, otra) === 1) opciones.add(otra);
     }
   }
-  const sinDescripcion = texto.length < 3;
-  const puntaje = sinDescripcion ? 20 : mejorEvidencia === 0 ? 40 : Math.min(95, 55 + mejorEvidencia * 12);
+  for (let i = 1; i < token.length; i++) {
+    const permutada = token.slice(0, i - 1) + token[i] + token[i - 1] + token.slice(i + 1);
+    if (candidatos.get(token.length)?.has(permutada)) opciones.add(permutada);
+  }
+  if (opciones.size === 1) return [...opciones][0];
+}
+
+// ../frontend/src/services/botLogistica/extraccionDatos.ts
+var UNIDAD = /\b(?:kgs?|kilos?|kilogramos?|gramos?|grs?|g|tn|toneladas?)\b/gi;
+function pesosEn(texto) {
+  const compacto = texto.replace(/(\d)([a-z])/gi, "$1 $2");
+  const pesos = [];
+  const descripcion = compacto.replace(UNIDAD, (unidad, posicion) => {
+    const previo = compacto.slice(0, posicion).trimEnd().split(" ").pop() ?? "";
+    const numero = extraerNumero(previo + " " + unidad, "peso");
+    if (!numero || !numero.unidadDetectada) return unidad;
+    pesos.push(numero.valor);
+    return "|";
+  }).replace(/\S{1,24} \|/g, "|");
+  return { pesos, descripcion };
+}
+var PAQUETE = /\b(\d+|[a-z]+) (?:caja|bulto|paquete|pallet|bolsa)s?\b/g;
+function cantidadDe(palabra) {
+  return extraerNumero(palabra)?.valor;
+}
+function pesoAmbiguo(frase, pesos, unitario, total, varios, bultos) {
+  const anidados = /\b(?:caja|bulto|paquete)s? con (?:\d+|dos|tres|cuatro|cinco|veinte) \w+s\b/.test(frase);
+  if (unitario && (anidados || !bultos || total)) return true;
+  return pesos.length > 1 || !unitario && !total && (varios || (bultos ?? 0) > 1);
+}
+function contarPaquetes(frase) {
+  const partes = frase.split(/, | y | \+ /);
+  const paquetes = [];
+  for (const parte of partes) {
+    const cantidad = [...parte.matchAll(PAQUETE)].map((m) => cantidadDe(m[1])).find((n) => n !== void 0);
+    if (cantidad !== void 0) {
+      paquetes.push(cantidad);
+      continue;
+    }
+    const elipsis = parte.match(/^(\d+|[a-z]+) de \w+/);
+    if (!elipsis || !paquetes.length) return;
+    const adicionales = cantidadDe(elipsis[1]);
+    if (!adicionales) return;
+    paquetes.push(adicionales);
+  }
+  return paquetes.reduce((a, b) => a + b, 0);
+}
+function datosFisicos(texto) {
+  const frase = normalizar(texto);
+  const bultos = contarPaquetes(frase);
+  const { pesos, descripcion } = pesosEn(frase);
+  const unitario = /\bcada (?:un[oa]|caja|paquete|bulto|pieza)\b/.test(frase);
+  const total = /\b(?:en total|peso total|en conjunto)\b/.test(frase);
+  const varios = /\b(?:[2-9]|\d{2,}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|veinte) \w+s\b/.test(descripcion);
+  const ambiguo = pesoAmbiguo(frase, pesos, unitario, total, varios, bultos);
+  const factor = unitario ? bultos : 1;
+  const peso = pesos.length === 1 && !ambiguo ? pesos[0] * (factor ?? 1) : void 0;
+  return { bultos, peso, unitario: unitario && !ambiguo ? pesos[0] : void 0, ambiguo: ambiguo && pesos.length > 0, pesos };
+}
+
+// ../frontend/src/services/botLogistica/restricciones.ts
+var mensajes = {
+  personas: "En Logitrak transportamos objetos y mercader\xEDa, no personas. \xBFQu\xE9 producto quer\xE9s enviar?",
+  animales: "No transportamos animales vivos. Si es un juguete o un accesorio, contame cu\xE1l.",
+  armas: "No transportamos armas, municiones, explosivos ni pirotecnia. \xBFQuer\xE9s cambiar la carga?",
+  drogas: "No transportamos drogas ni sustancias prohibidas. \xBFQu\xE9 otro producto quer\xE9s enviar?",
+  dinero: "No transportamos efectivo, t\xEDtulos ni joyas. \xBFQu\xE9 otro objeto quer\xE9s enviar?",
+  peligro: "Los t\xE9rminos excluyen materiales inflamables, t\xF3xicos o peligrosos. Cambi\xE1 la descripci\xF3n para continuar.",
+  ilegal: "No podemos transportar mercader\xEDa robada, ilegal o de contrabando."
+};
+var gentilicios = /* @__PURE__ */ new Set();
+var motivos = /* @__PURE__ */ new Map();
+function registrar(motivo, lista, gentilicio = false) {
+  for (const base of lista.split(" ")) {
+    for (const palabra of base.endsWith("@") ? [base.slice(0, -1) + "o", base.slice(0, -1) + "a"] : [base]) {
+      indexarVariantes(palabra);
+      for (const forma of variantes(palabra)) {
+        motivos.set(forma, motivo);
+        if (gentilicio) gentilicios.add(forma);
+      }
+    }
+  }
+}
+registrar("personas", "persona pasajer@ gente acompanante hombre mujer senor senora adult@ bebe nin@ nene nena chic@ pib@ muchach@ adolescente chabon flac@ menor familiar familia pareja amig@ hij@ herman@ prim@ sobrin@ ti@ madre padre mama papa abuel@ niet@ novi@ espos@ marid@ vecin@ suegr@ colega companer@");
+registrar("personas", "medic@ doctor doctora enfermer@ profesor profesora docente maestr@ abogad@ actor actriz policia plomero electricista mecanic@ chofer chofera conductor conductora trabajador trabajadora emplead@ jugador jugadora escritora escritor cociner@ ingenier@ tecnico pasajera");
+registrar("personas", "peruan@ argentin@ brasilen@ brasiler@ frances francesa chilen@ bolivian@ paraguay@ uruguay@ colombian@ venezolan@ ecuatorian@ mexican@ espanol espanola american@ estadounidense canadiense cuban@ dominican@ italian@ aleman alemana ingles inglesa japones japonesa chin@ corean@ rus@ portugues portuguesa australian@ african@ indi@ porten@ cordobes cordobesa", true);
+registrar("animales", "animal mascota bicho cria perro perra perrito perrita perrazo cachorro cachorra caniche firulais gato gata gatito gatita michi michis conejo conejito cobayo hamster huron raton rata chinchilla tortuga pez peces pececito loro lorito pajaro pajarito ave canario cotorra paloma gallina gallo pollito pato ganso aguila buho pinguino");
+registrar("animales", "ballena ballenita delfin tiburon orca foca pulpo medusa caballito caballo yegua potrillo pony vaca toro ternero oveja cabra cerdo chancho burro llama alpaca elefante leon leona tigre jaguar puma oso mono gorila jirafa cebra zorro lobo carpincho ciervo rinoceronte canguro");
+registrar("animales", "reptil cocodrilo yacare serpiente vibora cobra boa iguana lagarto lagartija camaleon rana sapo anfibio insecto arana tarantula alacran mariposa abeja hormiga grillo");
+registrar("armas", "arma pistola revolver fusil rifle escopeta metralleta municion bala cartucho explosivo dinamita polvora granada pirotecnia cohete petardo");
+registrar("drogas", "droga marihuana cannabis porro cocaina estupefaciente faso heroina narcotico");
+registrar("dinero", "dinero efectivo billete dolar titulo joya alhaja");
+registrar("peligro", "inflamable combustible nafta gasolina gasoil garrafa explosiva toxic@ peligros@ corrosiv@ radiactiv@ venen@ venenos@ acido");
+registrar("ilegal", "robado robada contrabando ilegal prohibid@");
+function partesDeCarga(descripcion) {
+  return normalizar(descripcion).replace(/(\d),(\d)/g, "$1.$2").replace(/([a-z])\./g, "$1,").split(/[,;+/&\n]|\b(?:y|e|mas|junto a|ademas de|pero|sino|tambien)\b/).map((parte) => parte.trim()).filter(Boolean).filter((parte) => !/^no (?:quiero |necesito )?(?:enviar|mandar|llevar|envio|mando) (?:un |una |mi )?\w+$/.test(parte));
+}
+var destinatario = /\bpara (?:mi |mis |su |sus |el |la |un |una |los |las )?$/;
+var representacion = /\b(?:figura|muneco|peluche|juguete|foto|fotografia|estatua|dibujo|imagen|escultura|maqueta|miniatura)s? (?:de |del |con forma de )(?:un |una |mi |la |el )?$/;
+var nacionalidad = /\b(?:cafe|camiseta|bandera|libro|yerba|escritor|jugador|remera|vino|producto|uniforme|marca)s? $/;
+function esReferencia(motivo, antes, despues) {
+  if (motivo === "personas") {
+    return destinatario.test(antes) || representacion.test(antes) || /\bde (?:mi |mis |su )$/.test(antes) || /\blibro de (?:un |una )$/.test(antes) || /\b(?:ropa|uniforme|juguetes?|cochecito|carrito|silla|cuna|libros?|utiles|panales|camiseta|documentos) de $/.test(antes);
+  }
+  if (motivo !== "animales" && motivo !== "armas") return false;
+  if (representacion.test(antes) || /^(?:de (?:juguete|peluche)|en miniatura)\b/.test(despues)) return true;
+  if (motivo === "armas") return /^de (?:agua|airsoft de juguete)\b/.test(despues);
+  return destinatario.test(antes) || antes.endsWith("marca ") || /\b(?:comida|alimento|balanceado|cucha|cama|juguete|correa|arena|accesorio|jaula vacia|pecera vacia)s? de $/.test(antes);
+}
+function detectar(parte) {
+  if (/\b(?:llevarme|llevame|llevarnos|trasladarme|trasladarnos|viajar|me (?:llevas|llevan|lleva|lleven|trasladen))\b/.test(parte)) return "personas";
+  if (/\bfuegos? artificiales?\b/.test(parte)) return "armas";
+  if (/\b(?:titulos? valores?|valores? negociables?|plata en efectivo)\b/.test(parte)) return "dinero";
+  const tokens = tokenizar(parte);
+  for (const [i, token] of tokens.entries()) {
+    const motivo = motivos.get(token);
+    if (!motivo) continue;
+    const antes = tokens.slice(0, i).join(" ") + " ";
+    const despues = tokens.slice(i + 1).join(" ");
+    if (gentilicios.has(token) && nacionalidad.test(antes)) continue;
+    if (token === "chicos" && antes.endsWith("paquetes ")) continue;
+    if (!esReferencia(motivo, antes, despues)) return motivo;
+  }
+}
+function terminoRestringido(token) {
+  return motivos.has(token);
+}
+function cargaNoPermitida(descripcion) {
+  for (const parte of partesDeCarga(descripcion)) {
+    const motivo = detectar(parte);
+    if (motivo) return { motivo, mensaje: mensajes[motivo] };
+  }
+  return null;
+}
+
+// ../frontend/src/services/botLogistica/cargas.ts
+var aclarar = (mensaje, opciones) => ({ estado: "aclaracion", mensaje, opciones });
+var revision = (mensaje) => ({ estado: "revision", mensaje, opciones: ["Hablar con soporte", "Cambiar descripci\xF3n"] });
+var generica = "\xBFQu\xE9 objeto quer\xE9s enviar? Contame qu\xE9 es y de qu\xE9 material est\xE1 hecho.";
+var temperaturas = ["Temperatura ambiente", "Refrigerado", "Congelado", "No estoy seguro"];
+var frio = /\b(?:refrigerad|congelad|cadena de frio|pereceder|fresc|helado|pescado|carne|lacteo|yogur|queso)/;
+var envase = /\b((?:caja|paquete|bulto|pallet|bolsa|regalo|jaula|pecera|acuario|transportadora)s?)\b/;
+var ignorar = new Set([
+  "a al el la lo los las de del mi mis su sus un una unos unas en con para es son se que me par cada uno",
+  "quiero necesito mandar enviar llevar transportar tengo enviarle gustaria quisiera debo traslado envio trasladar transporto",
+  "pesa pesan kg kilos total aproximadamente aprox encomienda pequeno pequena grande muy nuevo nueva usados usadas usada usado",
+  "cajita producto productos material algun"
+].join(" ").split(" "));
+function identificar(parte) {
+  const tokens = tokenizar(parte);
+  const objetos = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const hallazgo = buscarFamilia(tokens, i);
+    if (!hallazgo) continue;
+    const { ficha, nombre, largo } = hallazgo;
+    const cantidad = cantidadDe(tokens[i - 1] ?? "") ?? 1;
+    objetos.push({ nombre, cantidad, ficha });
+    i += largo - 1;
+  }
+  if (objetos.some((o) => o.nombre === "miniatura") && !parte.includes(" con ")) {
+    return objetos.filter((o) => o.nombre === "miniatura");
+  }
+  return objetos;
+}
+function condiciones(parte) {
+  if (/\b(?:(?:medicament|medicin|farmac|vacuna|biologic|muestra|quirurgic)\w*|insumos? medicos?|sangre|laboratorio|autorizacion especial)\b/.test(parte)) {
+    return revision("Consult\xE1 con soporte las condiciones de transporte y las autorizaciones sanitarias antes de cotizar.");
+  }
+  if (/\b(?:(?:pintura|solvente|bateria|plaguicida|perfume)s?|quimic\w*|gas|aerosol(?:es)?|lavandina|valores|joyeria)\b/.test(parte)) {
+    return revision("Necesitamos revisar la composici\xF3n, los riesgos y la documentaci\xF3n con soporte antes de cotizar.");
+  }
+  if (/\b(?:auto|automovil|vehiculo|moto)s?\b/.test(parte) && !/\b(?:de juguete|miniatura|repuestos?|accesorios?|maqueta)\b/.test(parte)) {
+    return revision("\xBFEs un veh\xEDculo real o una miniatura? Para un veh\xEDculo real consult\xE1 con soporte.");
+  }
+  if (/\blamparas?\b/.test(parte) && !/\b(?:vidrio|cristal|fragil|plastico|metal)\b/.test(parte)) {
+    return aclarar("\xBFLa l\xE1mpara tiene partes de vidrio o necesita protecci\xF3n especial?", ["Con vidrio", "Sin vidrio"]);
+  }
+  if (/\b(?:comida|alimentos?|viandas?|pizza|catering|verduras?|frutas?|productos frescos|perecederos?)\b/.test(parte) && !/\b(?:(?:envasad|sec|balancead|refrigerad|congelad)[oa]s?|para (?:perro|gato|mascota)s?|ambiente)\b/.test(parte)) {
+    return aclarar("\xBFPuede viajar a temperatura ambiente o necesita fr\xEDo?", temperaturas);
+  }
+  if (frio.test(parte) && /\b(?:ambiente|sin frio)\b/.test(parte)) return revision("Las condiciones de temperatura se contradicen. Consult\xE1 con soporte.");
+}
+function desconocido(parte, descripcion) {
+  const contenedor = parte.match(envase)?.[1];
+  const tokens = tokenizar(parte).filter((t) => !ignorar.has(t) && !terminoRestringido(t) && !envase.test(t) && !cantidadDe(t));
+  for (const token of tokens.slice(0, 4)) {
+    const propuesta = sugerirPalabra(token);
+    if (!propuesta) continue;
+    const sugerencia = normalizar(descripcion).replace(new RegExp("\\b" + token + "\\b"), propuesta);
+    return { estado: "confirmacion", sugerencia, mensaje: "\xBFQuisiste decir \xAB" + sugerencia + "\xBB?", opciones: ["S\xED, exactamente", "No, es otra cosa", "Corregir descripci\xF3n"] };
+  }
+  if (contenedor?.startsWith("regalo")) return aclarar("\xBFQu\xE9 contiene el regalo? No hace falta que me digas para qui\xE9n es.");
+  if (contenedor) return aclarar("\xBFQu\xE9 contiene " + (contenedor === "caja" ? "la caja" : "el paquete o regalo") + "? Si est\xE1 vac\xEDo, avisame.");
+  return aclarar(generica);
+}
+function soloAtributos(objetos) {
+  return objetos.every((o) => /^(?:fragil|frio|refrigerad[oa]s?|congelad[oa]s?|cadena de frio|fresc[oa]s?)$/.test(o.nombre));
+}
+function objetoDudoso(parte, descripcion) {
+  const tokens = tokenizar(parte);
+  for (const [i, token] of tokens.entries()) {
+    if (buscarFamilia(tokens, i)) return;
+    if (ignorar.has(token) || envase.test(token) || cantidadDe(token) !== void 0) continue;
+    if (terminoRestringido(token) || /^(?:vacia|sin|no|mi|quiero|son|desde|unico|necesitaria|traer|tipo)$/.test(token)) return;
+    if (["de", "del", "con", "para"].includes(tokens[i + 1])) return desconocido(token, descripcion);
+  }
+}
+function evaluarParte(parte, descripcion, objetos) {
+  const especial = condiciones(parte);
+  if (especial) return especial;
+  if (/\b(?:desconocid[oa]s?|no se que|cosas? varias?|merca|varios|sin identificar)\b/.test(parte)) {
+    return aclarar("Necesito identificar el contenido. \xBFQu\xE9 productos espec\xEDficos quer\xE9s enviar?");
+  }
+  if (!objetos.length) return desconocido(parte, descripcion);
+  if (soloAtributos(objetos)) return aclarar(generica);
+  const pendiente = objetoDudoso(parte, descripcion);
+  if (pendiente) return pendiente;
+  if (/\b(?:jaula|pecera|acuario|transportadora)s?\b/.test(parte) && !/\bvaci[oa]s?\b/.test(parte)) {
+    return aclarar("\xBFEst\xE1 vac\xEDa o incluye alg\xFAn contenido?", ["Vac\xEDa", "Cambiar descripci\xF3n"]);
+  }
+  if (/\b(?:con|de) (?:un |una )?(?:cosa|algo|objeto|productos?)\b/.test(parte) && !/\bproductos? (?:de limpieza|envasados|frescos|refrigerados|congelados|perecederos)\b/.test(parte)) return aclarar(generica);
+  const agregado = parte.split(/\bcon\b/).slice(1);
+  for (const extra of agregado) {
+    if (!identificar(extra).length && !/\b(?:forma de|tapa|ruedas|embalaje|proteccion)\b/.test(extra)) return desconocido(extra, descripcion);
+  }
+}
+function decidir(descripcion, partes, grupos) {
+  if (!partes.length || descripcion.length > 300) return aclarar("Describ\xED la carga en hasta 300 caracteres.");
+  const prohibida = cargaNoPermitida(descripcion);
+  if (prohibida) return { estado: "prohibido", mensaje: prohibida.mensaje };
+  if (esTextoIlegible(descripcion) || /\b(?:algo|cosa|cosas|objetos?) de\b/.test(normalizar(descripcion))) return aclarar(generica);
+  const dudas = partes.map((p, i) => evaluarParte(p, descripcion, grupos[i])).filter((d) => !!d);
+  if (dudas.length) return dudas.find((d) => d.estado === "revision") ?? dudas[0];
+  const categorias = grupos.flat().map((o) => o.ficha.categoria);
+  const comida = (c) => c === "alimentos" || c === "refrigerado";
+  if (categorias.some(comida) && (grupos.some((g) => !g.some((o) => comida(o.ficha.categoria))) || categorias.some((c) => !comida(c) && c !== "fragil"))) {
+    return revision("Los alimentos deben viajar separados de otros productos. Divid\xED el env\xEDo o consult\xE1 con soporte.");
+  }
+  if (categorias.some((c) => ["peligroso", "medicinal"].includes(c))) return revision("El protocolo necesita revisi\xF3n de soporte.");
+  const especial = categorias.some((c) => ["fragil", "refrigerado", "voluminoso"].includes(c));
+  return { estado: especial ? "restringido" : "permitido", mensaje: "" };
+}
+function categoriaPrincipal(categorias, objetos) {
+  const obligatoria = categorias.find((c) => c.capacidadRequerida);
+  if (obligatoria) return obligatoria;
+  const evidencias = (categoria) => objetos.filter((o) => o.ficha.categoria === categoria.id).length;
+  const general = CATEGORIAS_CARGA.find((c) => c.id === "general");
+  return categorias.reduce((mejor, c) => evidencias(c) > evidencias(mejor) ? c : mejor, categorias[0] ?? general);
+}
+function perfilDe(descripcion, objetos, decision) {
+  const presentes = new Set(objetos.map((o) => o.ficha.categoria));
+  const categorias = CATEGORIAS_CARGA.filter((c) => presentes.has(c.id));
+  const principal = categoriaPrincipal(categorias, objetos);
+  const base = descripcion ? 40 : 20;
+  const puntaje = objetos.length && decision.estado !== "aclaracion" ? 92 : base;
+  const nivel = puntaje >= 75 ? "alta" : "baja";
   return {
-    descripcion: descripcion.trim() || "Carga sin descripci\xF3n",
-    categoria: mejor.id,
-    etiqueta: mejor.etiqueta,
-    recargoPct: mejor.recargoPct,
-    requisitos: [...mejor.requisitos],
-    capacidadRequerida: mejor.capacidadRequerida,
-    puntaje,
-    confianza: nivelDesdePuntaje(puntaje)
+    descripcion: descripcion || "Carga sin descripci\xF3n",
+    categoria: principal.id,
+    etiqueta: principal.etiqueta,
+    recargoPct: principal.recargoPct,
+    requisitos: [...new Set(categorias.flatMap((c) => c.requisitos))],
+    capacidadRequerida: principal.capacidadRequerida,
+    puntaje: decision.estado === "confirmacion" ? 60 : puntaje,
+    confianza: decision.estado === "confirmacion" ? "media" : nivel
   };
+}
+function analizarCarga(texto) {
+  const descripcion = typeof texto === "string" ? texto.trim() : "";
+  const partes = descripcion.length <= 300 ? partesDeCarga(descripcion) : [];
+  const grupos = partes.map(identificar);
+  const objetos = grupos.flat();
+  const decision = decidir(descripcion, partes, grupos);
+  const perfil = perfilDe(descripcion, objetos, decision);
+  const apta = decision.estado === "permitido" || decision.estado === "restringido";
+  return { ...decision, apta, objetos, perfil, lenguaje: apta ? 95 : Math.min(60, perfil.puntaje) };
+}
+
+// ../frontend/src/services/botLogistica/coherencia.ts
+function problema(codigo, mensaje) {
+  return { codigo, mensaje, severidad: "critica" };
+}
+function medidas(dimensiones) {
+  const lados = [dimensiones?.largo, dimensiones?.ancho, dimensiones?.alto].filter((v) => v !== void 0);
+  const max = CONFIG_OPERATIVA.limites.dimensionMaxCm;
+  if (lados.some((v) => !Number.isFinite(v) || v < 0.1 || v > max)) {
+    return problema("dimension_fuera_de_rango", "Revis\xE1 las medidas. Cada lado debe ser positivo y de hasta " + max + " cm.");
+  }
+  return lados;
+}
+function medidasAtipicas(objetos, texto, lados) {
+  const pulgadas = texto.match(/\b(\d{2,3}) *(?:pulgadas?|["″])/);
+  const diagonal = pulgadas && objetos.some((o) => o.ficha.nombre === "televisor") ? Number(pulgadas[1]) * 2.54 : 0;
+  const ladoDeclarado = texto.match(/\b(?:caja|bicicleta|bici) de (\d+) cm\b/);
+  const lado = ladoDeclarado ? Number(ladoDeclarado[1]) : Math.max(...lados);
+  if (ladoDeclarado || lados.length === 3) {
+    const corto = objetos.some((o) => o.ficha.ladoCm && lado < o.ficha.ladoCm);
+    if (corto || diagonal > Math.sqrt(3) * lado) {
+      return problema("dimensiones_incoherentes", "Las medidas parecen peque\xF1as para esa carga. Revis\xE1 los lados o aclarame si es una miniatura.");
+    }
+  }
+}
+function pesoAtipico(objetos, peso) {
+  const minimo = objetos.reduce((suma, o) => suma + (o.ficha.kg?.[0] ?? 0) * o.cantidad, 0);
+  const referencia = objetos.find((o) => o.ficha.kg);
+  if (!referencia?.ficha.kg) return;
+  const maximo = referencia.ficha.kg[1] * referencia.cantidad;
+  const solo = objetos.every((o) => o === referencia || o.ficha.categoria === "documentos");
+  if (peso < minimo || solo && peso > maximo) {
+    const detalle = referencia.ficha.nombre === "heladera" ? " \xBFEs port\xE1til o una miniatura?" : " \xBFQuer\xE9s corregir el peso o la descripci\xF3n?";
+    return problema("peso_incoherente", "El peso parece at\xEDpico para " + referencia.nombre + "." + detalle);
+  }
+}
+function contrastar(texto, peso, bultos) {
+  const datos = datosFisicos(texto);
+  if (datos.bultos !== void 0 && datos.bultos !== bultos) {
+    return problema("bultos_invalido", "La cantidad de paquetes de la descripci\xF3n no coincide con los bultos. Revis\xE1 ambos datos.");
+  }
+  if (datos.ambiguo || datos.peso !== void 0 && Math.abs(datos.peso - peso) > 5e-3) {
+    return problema("peso_incoherente", "Revis\xE1 el peso unitario y el total. Indic\xE1 el peso total por separado.");
+  }
+}
+var codigos = {
+  prohibido: "carga_no_permitida",
+  revision: "carga_restringida",
+  aclaracion: "carga_requiere_aclaracion",
+  confirmacion: "carga_requiere_aclaracion"
+};
+function validarCarga(solicitud) {
+  const { pesoKg, bultos, dimensiones, descripcionCarga } = solicitud;
+  const lados = medidas(dimensiones);
+  if (!Array.isArray(lados)) return lados;
+  const analisis = analizarCarga(descripcionCarga ?? "");
+  const { estado, mensaje, perfil, objetos } = analisis;
+  if (estado !== "permitido" && estado !== "restringido") return problema(codigos[estado], mensaje);
+  const texto = normalizar(perfil.descripcion);
+  const contradiccion = contrastar(texto, pesoKg, bultos);
+  if (contradiccion) return contradiccion;
+  const fisica = pesoAtipico(objetos, pesoKg) ?? medidasAtipicas(objetos, texto, lados);
+  if (fisica) return fisica;
+  return { perfil, lenguaje: analisis.lenguaje, fisica: lados.length === 3 ? 95 : 85 };
 }
 
 // ../frontend/src/services/botLogistica/direcciones.ts
@@ -507,7 +990,8 @@ function extraerComponentes(texto) {
   let nombreVia = null;
   let altura = null;
   let indiceAltura = -1;
-  for (let i = 0; i < palabras.length; i++) {
+  const inicio = TIPOS_VIA.includes(normalizar(palabras[0] ?? "").replace(".", "")) ? 2 : 1;
+  for (let i = inicio; i < palabras.length; i++) {
     const hayViaPrevia = palabras.slice(0, i).some((p) => /[a-zñáéíóú]/i.test(p));
     if (hayViaPrevia && /^\d{1,5}$/.test(palabras[i])) {
       indiceAltura = i;
@@ -527,7 +1011,7 @@ function extraerComponentes(texto) {
   }
   return { tipoVia, nombreVia, altura, pisoDepto, codigoPostal };
 }
-function nivelDesdePuntaje2(puntaje) {
+function nivelDesdePuntaje(puntaje) {
   if (puntaje >= 75) return "alta";
   if (puntaje >= 50) return "media";
   return "baja";
@@ -621,7 +1105,8 @@ function analizarDireccion(textoOriginal) {
   const localidadCorregida = resolucion?.corregida ?? false;
   const barrio = resolucion?.barrio ?? null;
   let puntaje = 0;
-  if (componentes.nombreVia && componentes.nombreVia.length >= 3 && /[aeiouáéíóú]/i.test(componentes.nombreVia)) {
+  const numerada = componentes.tipoVia && /^\d{1,4}$/.test(componentes.nombreVia ?? "");
+  if (numerada || componentes.nombreVia && componentes.nombreVia.length >= 3 && /[aeiouáéíóú]/i.test(componentes.nombreVia)) {
     puntaje += 35;
   } else {
     problemas.push({
@@ -693,7 +1178,7 @@ function analizarDireccion(textoOriginal) {
     barrio,
     veredicto,
     puntaje,
-    confianza: nivelDesdePuntaje2(puntaje),
+    confianza: nivelDesdePuntaje(puntaje),
     problemas
   };
 }
@@ -739,7 +1224,7 @@ function estimarDistancia(origen, destino) {
 }
 
 // ../frontend/src/services/botLogistica/tarifas.ts
-function nivelDesdePuntaje3(puntaje) {
+function nivelDesdePuntaje2(puntaje) {
   if (puntaje >= 75) return "alta";
   if (puntaje >= 50) return "media";
   return "baja";
@@ -773,7 +1258,7 @@ function calcularFactoresContexto(fecha, origen, destino) {
   };
 }
 function seleccionarVehiculo(pesoFacturableKg, bultos, volumenDm3, carga, distanciaKm) {
-  const candidatos = FLOTA.filter((v) => {
+  const candidatos2 = FLOTA.filter((v) => {
     if (pesoFacturableKg > v.maxKg || bultos > v.maxBultos || volumenDm3 > v.maxVolumenDm3) {
       return false;
     }
@@ -782,9 +1267,9 @@ function seleccionarVehiculo(pesoFacturableKg, bultos, volumenDm3, carga, distan
     }
     return true;
   });
-  if (candidatos.length === 0) return null;
+  if (candidatos2.length === 0) return null;
   let mejor = null;
-  for (const vehiculo of candidatos) {
+  for (const vehiculo of candidatos2) {
     const costo = vehiculo.tarifaBase + Math.ceil(pesoFacturableKg) * vehiculo.porKg + bultos * vehiculo.porBulto + distanciaKm * vehiculo.porKm;
     if (!mejor || costo < mejor.costoEstimado) {
       const razones = [`cubre ${Math.ceil(pesoFacturableKg)} kg facturables y ${bultos} bulto(s)`];
@@ -874,6 +1359,10 @@ function cotizarSync(solicitud) {
       }))
     };
   }
+  const incompletas = [origen, destino].flatMap((d) => d.problemas.filter(
+    (p) => ["sin_nombre_de_via", "sin_altura", "altura_implausible"].includes(p.codigo)
+  ));
+  if (incompletas.length) return { exito: false, motivo: "Complet\xE1 calle y altura en ambas direcciones.", problemas: incompletas };
   if (esMismaDireccion(origen, destino)) {
     return {
       exito: false,
@@ -888,7 +1377,7 @@ function cotizarSync(solicitud) {
       ]
     };
   }
-  if (!isFinite(solicitud.pesoKg) || solicitud.pesoKg < limites.pesoMinKg) {
+  if (!Number.isFinite(solicitud.pesoKg) || solicitud.pesoKg < limites.pesoMinKg) {
     return {
       exito: false,
       motivo: "El peso informado no es v\xE1lido.",
@@ -915,7 +1404,11 @@ function cotizarSync(solicitud) {
       ]
     };
   }
-  const bultos = Math.max(1, Math.floor(solicitud.bultos) || 1);
+  const { bultos } = solicitud;
+  if (!Number.isInteger(bultos) || bultos < 1) {
+    const mensaje = "Indic\xE1 una cantidad entera y positiva de bultos.";
+    return { exito: false, motivo: mensaje, problemas: [{ codigo: "bultos_invalido", severidad: "critica", mensaje }] };
+  }
   if (bultos > limites.bultosMax) {
     return {
       exito: false,
@@ -929,7 +1422,9 @@ function cotizarSync(solicitud) {
       ]
     };
   }
-  const carga = clasificarCarga(solicitud.descripcionCarga ?? "");
+  const validacion = validarCarga(solicitud);
+  if ("codigo" in validacion) return { exito: false, motivo: validacion.mensaje, problemas: [validacion] };
+  const carga = validacion.perfil;
   const dim = solicitud.dimensiones;
   const volumenUnitarioCm3 = dim?.largo && dim?.ancho && dim?.alto ? dim.largo * dim.ancho * dim.alto : 0;
   const volumenTotalDm3 = volumenUnitarioCm3 * bultos / 1e3;
@@ -945,7 +1440,7 @@ function cotizarSync(solicitud) {
       motivo: "Ninguna unidad de la flota puede tomar esta carga con los requisitos indicados.",
       problemas: [
         {
-          codigo: "peso_fuera_de_rango",
+          codigo: "vehiculo_incompatible",
           severidad: "critica",
           mensaje: "La combinaci\xF3n de peso, volumen y tipo de carga excede la flota disponible.",
           sugerencia: "Divid\xED el env\xEDo en m\xE1s de un viaje o consult\xE1 al \xE1rea comercial."
@@ -1005,9 +1500,17 @@ function cotizarSync(solicitud) {
   }
   const precio = redondear(desglose.reduce((acc, l) => acc + l.monto, 0));
   const tiempos = estimarTiempos(fecha, distancia.km, vehiculo, factores);
-  const puntajeConfianza = Math.round(
+  const estimacion = Math.round(
     origen.puntaje * 0.32 + destino.puntaje * 0.32 + carga.puntaje * 0.2 + (distancia.estimada ? 45 : 95) * 0.16
   );
+  const indicadores = {
+    lenguaje: validacion.lenguaje,
+    carga: carga.puntaje,
+    direcciones: Math.min(origen.puntaje, destino.puntaje),
+    fisica: validacion.fisica,
+    cotizacion: estimacion
+  };
+  const puntajeConfianza = Math.min(...Object.values(indicadores));
   const advertencias = [];
   for (const analisis of [origen, destino]) {
     for (const p of analisis.problemas) {
@@ -1016,9 +1519,6 @@ function cotizarSync(solicitud) {
         advertencias.push(`${lado}: ${p.mensaje}`);
       }
     }
-  }
-  if (carga.confianza === "baja" && solicitud.descripcionCarga) {
-    advertencias.push("No pude clasificar la carga con precisi\xF3n: se aplic\xF3 tratamiento de carga general.");
   }
   const explicacion = `Asign\xE9 ${vehiculo.nombre} porque ${seleccion.motivo}. Calcul\xE9 ${distancia.km} km (${distancia.detalle}) con ${Math.ceil(pesoFacturableKg)} kg facturables${pesoVolumetricoKg > pesoRealKg ? " \u2014domin\xF3 el peso volum\xE9trico\u2014" : ""} y apliqu\xE9 el ajuste de contexto por ${factores.descripcionFranja}.`;
   const plazo = plazoRetiroMin(distancia.km, tiempos.etaRetiroMin);
@@ -1041,8 +1541,9 @@ function cotizarSync(solicitud) {
     destino,
     factores,
     tiempos,
-    confianza: nivelDesdePuntaje3(puntajeConfianza),
+    confianza: nivelDesdePuntaje2(puntajeConfianza),
     puntajeConfianza,
+    indicadores,
     advertencias,
     explicacion,
     sla
@@ -1050,9 +1551,7 @@ function cotizarSync(solicitud) {
   return { exito: true, cotizacion };
 }
 function cotizarEnvio(solicitud) {
-  const respuesta = cotizarSync(solicitud);
-  const latenciaMs = 500 + Math.random() * 500;
-  return new Promise((res) => setTimeout(() => res(respuesta), latenciaMs));
+  return Promise.resolve(cotizarSync(solicitud));
 }
 export {
   BONIFICACION_SLA_PCT,

@@ -31,6 +31,7 @@ export function horaOperativa(instante = new Date()) {
 
 function numero(v) {
     if (v === null || v === undefined || v === '') return undefined;
+    if (typeof v !== 'number' && typeof v !== 'string') return NaN;
     const n = Number(v);
     return Number.isFinite(n) ? n : NaN;
 }
@@ -42,6 +43,10 @@ function texto(v, max) {
 // `distanciaPorCalleKm` no sale de `datos` (lo que mandó el cliente): solo la
 // pasa cotizarConDistanciaPorCalle después de consultarla a Google.
 export function cotizarEnServidor(datos, instante = new Date(), { distanciaPorCalleKm } = {}) {
+    if ([datos.origen, datos.destino].some(v => typeof v === 'string' && v.trim().length > 200)) {
+        const mensaje = 'Usá hasta 200 caracteres por dirección.';
+        return { exito: false, motivo: mensaje, problemas: [{ codigo: 'direccion_invalida', severidad: 'critica', mensaje }] };
+    }
     const largo = numero(datos.largoCm);
     const ancho = numero(datos.anchoCm);
     const alto = numero(datos.altoCm);
@@ -52,11 +57,11 @@ export function cotizarEnServidor(datos, instante = new Date(), { distanciaPorCa
         destino: texto(datos.destino, 200),
         pesoKg: numero(datos.pesoKg) ?? NaN,
         bultos: numero(datos.bultos) ?? 1,
-        descripcionCarga: texto(datos.descripcionCarga, 300) || undefined,
+        descripcionCarga: datos.descripcionCarga,
         dimensiones: {
-            largo: largo > 0 ? largo : undefined,
-            ancho: ancho > 0 ? ancho : undefined,
-            alto: alto > 0 ? alto : undefined,
+            largo,
+            ancho,
+            alto,
         },
         valorDeclarado: valorDeclarado > 0 ? valorDeclarado : undefined,
         fecha: horaOperativa(instante),
@@ -116,4 +121,22 @@ export function verificarCotizacionParaEnvio(fila, clienteId, instante = new Dat
         return { valida: false, motivo: 'La cotización venció. Volvé a cotizar para tener el precio vigente.' };
     }
     return { valida: true };
+}
+
+export function revalidarCargaGuardada(fila) {
+    const control = cotizarEnServidor({
+        origen: fila.origen, destino: fila.destino, descripcionCarga: fila.descripcion_carga,
+        pesoKg: fila.peso_kg, bultos: fila.bultos, largoCm: fila.largo_cm,
+        anchoCm: fila.ancho_cm, altoCm: fila.alto_cm, valorDeclarado: fila.valor_declarado,
+    }, new Date(fila.emitida_en), { distanciaPorCalleKm: numero(fila.distancia_km) });
+    if (!control.exito) return control;
+    const c = control.cotizacion;
+    const anterior = fila.detalle?.carga;
+    const compatible = c.vehiculo.id === fila.vehiculo_id && c.carga.categoria === fila.categoria_carga
+        && c.carga.capacidadRequerida === (anterior?.capacidadRequerida ?? null)
+        && c.pesoFacturableKg === numero(fila.peso_facturable_kg)
+        && c.carga.requisitos.every(r => anterior?.requisitos?.includes(r));
+    if (compatible) return control;
+    const mensaje = 'Los requisitos de la carga cambiaron. Volvé a cotizar el envío.';
+    return { exito: false, motivo: mensaje, problemas: [{ codigo: 'vehiculo_incompatible', severidad: 'critica', mensaje }] };
 }

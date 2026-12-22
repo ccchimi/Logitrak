@@ -105,7 +105,7 @@ describe('eliminar cuenta (integración)', { skip: SALTEAR }, () => {
         const cot = `COT-ELIM-SINPAGO-${Date.now()}`;
         await api('/api/cotizaciones', {
             metodo: 'POST', token: s.token,
-            cuerpo: { codigo: cot, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 2, bultos: 1 },
+            cuerpo: { codigo: cot, origen: 'Cabildo 2000, Belgrano', destino: 'Rivadavia 5000, Caballito', pesoKg: 2, bultos: 1, descripcionCarga: 'ropa' },
         });
         const sinPagar = (await api('/api/envios', { metodo: 'POST', token: s.token, cuerpo: { cotizacionCodigo: cot } })).body.envio;
         await pool.query(

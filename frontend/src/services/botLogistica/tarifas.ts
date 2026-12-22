@@ -1,4 +1,4 @@
-import { clasificarCarga } from './cargas';
+import { validarCarga } from './coherencia';
 import { CONFIG_OPERATIVA, FLOTA } from './conocimiento';
 import { analizarDireccion, esMismaDireccion, estimarDistancia, type EstimacionDistancia } from './direcciones';
 import {
@@ -214,6 +214,11 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
         };
     }
 
+    const incompletas = [origen, destino].flatMap(d => d.problemas.filter(p =>
+        ['sin_nombre_de_via', 'sin_altura', 'altura_implausible'].includes(p.codigo)
+    ));
+    if (incompletas.length) return { exito: false, motivo: 'Completá calle y altura en ambas direcciones.', problemas: incompletas };
+
     if (esMismaDireccion(origen, destino)) {
         return {
             exito: false,
@@ -229,7 +234,7 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
         };
     }
 
-    if (!isFinite(solicitud.pesoKg) || solicitud.pesoKg < limites.pesoMinKg) {
+    if (!Number.isFinite(solicitud.pesoKg) || solicitud.pesoKg < limites.pesoMinKg) {
         return {
             exito: false,
             motivo: 'El peso informado no es válido.',
@@ -257,7 +262,11 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
         };
     }
 
-    const bultos = Math.max(1, Math.floor(solicitud.bultos) || 1);
+    const { bultos } = solicitud;
+    if (!Number.isInteger(bultos) || bultos < 1) {
+        const mensaje = 'Indicá una cantidad entera y positiva de bultos.';
+        return { exito: false, motivo: mensaje, problemas: [{ codigo: 'bultos_invalido', severidad: 'critica', mensaje }] };
+    }
     if (bultos > limites.bultosMax) {
         return {
             exito: false,
@@ -272,7 +281,9 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
         };
     }
 
-    const carga = clasificarCarga(solicitud.descripcionCarga ?? '');
+    const validacion = validarCarga(solicitud);
+    if ('codigo' in validacion) return { exito: false, motivo: validacion.mensaje, problemas: [validacion] };
+    const carga = validacion.perfil;
 
     const dim = solicitud.dimensiones;
     const volumenUnitarioCm3 =
@@ -293,7 +304,7 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
             motivo: 'Ninguna unidad de la flota puede tomar esta carga con los requisitos indicados.',
             problemas: [
                 {
-                    codigo: 'peso_fuera_de_rango',
+                    codigo: 'vehiculo_incompatible',
                     severidad: 'critica',
                     mensaje: 'La combinación de peso, volumen y tipo de carga excede la flota disponible.',
                     sugerencia: 'Dividí el envío en más de un viaje o consultá al área comercial.',
@@ -364,13 +375,18 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
     const precio = redondear(desglose.reduce((acc, l) => acc + l.monto, 0));
     const tiempos = estimarTiempos(fecha, distancia.km, vehiculo, factores);
 
-    const puntajeConfianza = Math.round(
+    const estimacion = Math.round(
         origen.puntaje * 0.32 +
             destino.puntaje * 0.32 +
             carga.puntaje * 0.2 +
             (distancia.estimada ? 45 : 95) * 0.16
     );
 
+    const indicadores = {
+        lenguaje: validacion.lenguaje, carga: carga.puntaje, direcciones: Math.min(origen.puntaje, destino.puntaje),
+        fisica: validacion.fisica, cotizacion: estimacion,
+    };
+    const puntajeConfianza = Math.min(...Object.values(indicadores));
     const advertencias: string[] = [];
     for (const analisis of [origen, destino]) {
         for (const p of analisis.problemas) {
@@ -380,10 +396,6 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
             }
         }
     }
-    if (carga.confianza === 'baja' && solicitud.descripcionCarga) {
-        advertencias.push('No pude clasificar la carga con precisión: se aplicó tratamiento de carga general.');
-    }
-
     const explicacion =
         `Asigné ${vehiculo.nombre} porque ${seleccion.motivo}. ` +
         `Calculé ${distancia.km} km (${distancia.detalle}) con ${Math.ceil(pesoFacturableKg)} kg facturables` +
@@ -416,6 +428,7 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
         tiempos,
         confianza: nivelDesdePuntaje(puntajeConfianza),
         puntajeConfianza,
+        indicadores,
         advertencias,
         explicacion,
         sla,
@@ -425,7 +438,5 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
 }
 
 export function cotizarEnvio(solicitud: SolicitudCotizacion): Promise<RespuestaCotizacion> {
-    const respuesta = cotizarSync(solicitud);
-    const latenciaMs = 500 + Math.random() * 500;
-    return new Promise((res) => setTimeout(() => res(respuesta), latenciaMs));
+    return Promise.resolve(cotizarSync(solicitud));
 }

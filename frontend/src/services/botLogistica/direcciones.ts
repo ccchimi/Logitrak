@@ -111,7 +111,8 @@ function extraerComponentes(texto: string): ComponentesDireccion {
     let altura: number | null = null;
 
     let indiceAltura = -1;
-    for (let i = 0; i < palabras.length; i++) {
+    const inicio = TIPOS_VIA.includes(normalizar(palabras[0] ?? '').replace('.', '')) ? 2 : 1;
+    for (let i = inicio; i < palabras.length; i++) {
         const hayViaPrevia = palabras.slice(0, i).some((p) => /[a-zñáéíóú]/i.test(p));
         if (hayViaPrevia && /^\d{1,5}$/.test(palabras[i])) {
             indiceAltura = i;
@@ -244,7 +245,8 @@ export function analizarDireccion(textoOriginal: string): AnalisisDireccion {
 
     let puntaje = 0;
 
-    if (componentes.nombreVia && componentes.nombreVia.length >= 3 && /[aeiouáéíóú]/i.test(componentes.nombreVia)) {
+    const numerada = componentes.tipoVia && /^\d{1,4}$/.test(componentes.nombreVia ?? '');
+    if (numerada || (componentes.nombreVia && componentes.nombreVia.length >= 3 && /[aeiouáéíóú]/i.test(componentes.nombreVia))) {
         puntaje += 35;
     } else {
         problemas.push({

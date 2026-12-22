@@ -1,4 +1,4 @@
-import { cargaNoPermitida, clasificarCarga } from './cargas';
+import { analizarCarga } from './cargas';
 import { CONFIG_OPERATIVA } from './conocimiento';
 import {
     analizarDireccion,
@@ -7,7 +7,7 @@ import {
     sugerirDirecciones,
     type DatoDireccion,
 } from './direcciones';
-import { elegirVariante, esTextoIlegible, extraerNumero } from './nlp';
+import { elegirVariante, extraerNumero } from './nlp';
 import {
     AnalisisDireccion,
     CampoConversacion,
@@ -78,6 +78,7 @@ function interpretarDireccion(
     texto: string,
     contexto: ContextoConversacion
 ): InterpretacionRespuesta {
+    if (texto.trim().length > 200) return { resultado: 'rechazado', mensajeBot: 'Acortá la dirección a 200 caracteres.' };
     const analisis = analizarDireccion(texto);
 
     if (analisis.veredicto === 'invalida') {
@@ -94,6 +95,10 @@ function interpretarDireccion(
         );
     }
 
+    if (analisis.problemas.some(p => ['sin_nombre_de_via', 'sin_altura', 'altura_implausible'].includes(p.codigo))) {
+        return rechazoDeDireccion(analisis, 'Necesito calle y altura válidas para el retiro o la entrega.');
+    }
+
     if (campo === 'destino' && contexto.origen && esMismaDireccion(contexto.origen, analisis)) {
         return {
             resultado: 'rechazado',
@@ -102,9 +107,9 @@ function interpretarDireccion(
         };
     }
 
-    if (analisis.veredicto === 'dudosa') {
+    if (analisis.veredicto === 'dudosa' || analisis.localidadCorregida) {
         const dudas = analisis.problemas
-            .filter((p) => p.severidad !== 'info')
+            .filter((p) => p.severidad !== 'info' || p.codigo === 'localidad_corregida')
             .map((p) => p.mensaje.toLowerCase().replace(/\.$/, ''));
         return {
             resultado: 'confirmar',
@@ -123,31 +128,15 @@ function interpretarDireccion(
 }
 
 function interpretarDescripcion(texto: string): InterpretacionRespuesta {
-    const limpio = texto.trim();
-
-    if (limpio.length < 3 || esTextoIlegible(limpio)) {
-        return {
-            resultado: 'rechazado',
-            mensajeBot:
-                'Necesito una descripción real de la carga para asignar el vehículo y los protocolos correctos. Ej: "una caja con repuestos", "un sillón", "documentos".',
-        };
-    }
-
-    const prohibida = cargaNoPermitida(limpio);
-    if (prohibida) return { resultado: 'rechazado', mensajeBot: prohibida.mensaje };
-
-    const perfil = clasificarCarga(limpio);
-    const detalle =
-        perfil.categoria === 'general'
-            ? 'La trato como carga general.'
-            : `La clasifico como ${perfil.etiqueta.toLowerCase()}${
-                  perfil.recargoPct > 0 ? ` — aplica protocolo especial (+${perfil.recargoPct}%)` : ''
-              }.`;
-
+    const carga = analizarCarga(texto);
+    if (carga.sugerencia) return { resultado: 'confirmar', mensajeBot: carga.mensaje, valorNormalizado: carga.sugerencia };
+    if (!carga.apta) return { resultado: 'rechazado', mensajeBot: carga.mensaje, sugerencias: carga.opciones };
+    const { perfil } = carga;
+    const detalle = perfil.recargoPct ? ' El manejo especial tiene un recargo del ' + perfil.recargoPct + '%.' : '';
     return {
         resultado: 'aceptado',
-        valorNormalizado: limpio,
-        reconocimiento: `${elegirVariante(RECONOCIMIENTOS_DATO, limpio)} ${detalle}`,
+        valorNormalizado: perfil.descripcion,
+        reconocimiento: elegirVariante(RECONOCIMIENTOS_DATO, texto) + ' ' + perfil.etiqueta + '.' + detalle,
     };
 }
 
@@ -217,7 +206,8 @@ function interpretarBultos(texto: string, contexto: ContextoConversacion): Inter
         };
     }
 
-    const bultos = Math.round(numero.valor);
+    const bultos = numero.valor;
+    if (!Number.isInteger(bultos)) return { resultado: 'rechazado', mensajeBot: 'Indicá la cantidad de bultos con un número entero.' };
 
     if (bultos > limites.bultosMax) {
         return {
@@ -256,6 +246,7 @@ function interpretarDimension(campo: 'largo' | 'ancho' | 'alto', texto: string):
 
     const cm = Math.round(numero.valor * 10) / 10;
 
+    if (cm <= 0) return { resultado: 'rechazado', mensajeBot: 'Revisá la medida en centímetros.' };
     if (cm > limites.dimensionMaxCm) {
         return {
             resultado: 'rechazado',

@@ -10,3 +10,6 @@ export { clasificarCarga } from './cargas';
 export { cotizarEnvio } from './tarifas';
 export { interpretarRespuesta } from './conversacion';
 export { esAfirmacion, esNegacion, extraerNumero, normalizar, similitud } from './nlp';
+export { analizarCarga } from './cargas';
+export { intencion } from './intenciones';
+export { extraerSolicitud } from './extraccionDatos';

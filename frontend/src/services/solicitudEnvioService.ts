@@ -2,7 +2,7 @@ import { analizarDireccion, Cotizacion, ContextoConversacion, cotizarEnvio } fro
 import { guardarCotizacion } from "./cotizacionesService";
 import type { EnvioData } from "../helpers/pasosSolicitudEnvio";
 
-const numero = (valor: string) => parseFloat(valor) || undefined;
+const numero = (valor: string) => valor ? Number(valor) : undefined;
 
 export function contextoDeConversacion(data: EnvioData): ContextoConversacion {
   return {
@@ -18,22 +18,26 @@ export type ResultadoCotizacionChat = {
   cotizacion?: Cotizacion;
 };
 
-export async function cotizarYGuardar(data: EnvioData): Promise<ResultadoCotizacionChat> {
-  try {
-    const respuesta = await cotizarEnvio({
+export function datosSolicitud(data: EnvioData) {
+  return {
       origen: data.origen,
       destino: data.destino,
-      pesoKg: parseFloat(data.peso),
-      bultos: parseInt(data.bultos, 10),
+      pesoKg: Number(data.peso),
+      bultos: Number(data.bultos),
       descripcionCarga: data.descripcion || undefined,
       dimensiones: { largo: numero(data.largo), ancho: numero(data.ancho), alto: numero(data.alto) },
-    });
+    };
+}
+
+export async function cotizarYGuardar(data: EnvioData): Promise<ResultadoCotizacionChat> {
+  try {
+    const respuesta = await cotizarEnvio(datosSolicitud(data));
 
     if (!respuesta.exito) {
       const detalles = respuesta.problemas
         .map((p) => `• ${p.mensaje}${p.sugerencia ? ` ${p.sugerencia}` : ""}`)
         .join("\n");
-      return { texto: `${respuesta.motivo}\n${detalles}\n\nTocá "Nueva cotización" para corregir los datos.` };
+      return { texto: `${respuesta.motivo}\n${detalles}\n\nTocá una respuesta para corregir los datos.` };
     }
 
     const guardado = await guardarCotizacion(respuesta.cotizacion, {
@@ -48,10 +52,10 @@ export async function cotizarYGuardar(data: EnvioData): Promise<ResultadoCotizac
     });
 
     if (!guardado.exito) {
-      return { texto: `No pude registrar la cotización: ${guardado.error}\n\nTocá "Nueva cotización" para intentarlo de nuevo.` };
+      return { texto: `No pude registrar la cotización: ${guardado.error}\n\nRevisá el resumen para volver a intentar.` };
     }
 
-    let texto = `Listo. Analicé ruta, carga y contexto operativo: esta es mi cotización con un ${guardado.cotizacion.puntajeConfianza}% de confianza.`;
+    let texto = `Listo, ya tengo tu cotización. Índice orientativo de confianza de ${guardado.cotizacion.puntajeConfianza}/100.`;
     if (guardado.precioAjustado) {
       const kmServidor = guardado.cotizacion.distanciaKm;
       texto +=
