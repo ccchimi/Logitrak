@@ -24,6 +24,8 @@ import EditarUsuarioModal from "../components/admin/EditarUsuarioModal";
 import ContrasenaTemporalModal from "../components/admin/ContrasenaTemporalModal";
 import { ToastStack, useToasts } from "../components/Toasts";
 
+const ICONO_METRICA: Record<string, "truck" | "group"> = { chofer: "truck", todos: "group" };
+
 const METRICAS = [
   ["todos", "Usuarios registrados", "total", "Todas las cuentas de la aplicación"],
   ["cliente", "Clientes", "clientes", "Cuentas con rol de cliente"],
@@ -228,7 +230,7 @@ function Usuarios() {
               titulo={titulo}
               valor={datos?.resumen[clave] ?? "—"}
               nota={nota}
-              icono={rol === "chofer" ? "truck" : "person"}
+              icono={ICONO_METRICA[rol] ?? "person"}
               destacado={filtros.rol === rol}
               onPress={() => cambiar("rol", rol)}
             />

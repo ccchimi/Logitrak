@@ -345,6 +345,8 @@ export default function SeguimientoScreen({ navigation, route }: any) {
   const etapaVisible = !envioCodigo || ["Buscando chofer", "Chofer asignado", "En viaje", "Entregado"].includes(estado);
   const aviso = toasts[toasts.length - 1];
   const slaVencido = plazo && (plazo.entregado ?? ahora) > plazo.vence;
+  const prefijoPlazo = plazo?.entregado && !slaVencido ? "Sobraron " : "";
+  const textoPlazo = tiempoRestante === null ? "—" : `${prefijoPlazo}${formatearTiempo(tiempoRestante)}`;
   const progresoSla = plazo && tiempoRestante !== null ? Math.min(1, tiempoRestante / plazo.total) : 0;
 
   function renderMapa() {
@@ -461,7 +463,10 @@ export default function SeguimientoScreen({ navigation, route }: any) {
             <Text style={tema.estilo(layout.muted)}>
               {slaVencido ? "SLA excedido" : etiquetaPlazo}
             </Text>
-            <Text style={tema.estilo(layout.value)}>{tiempoRestante === null ? "—" : formatearTiempo(tiempoRestante)}</Text>
+            {/* Ya retirado: el número es lo que sobró del plazo, no una hora. */}
+            <Text style={tema.estilo(layout.value)}>
+              {textoPlazo}
+            </Text>
           </View>
           <View style={tema.estilo({ height: 4, backgroundColor: "#444", marginTop: 14 })}>
             <View

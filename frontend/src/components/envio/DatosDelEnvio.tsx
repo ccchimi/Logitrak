@@ -60,7 +60,7 @@ export function TarjetaCarga({ envio }: { envio: Envio }) {
   return (
     <Tarjeta titulo="Qué se envía">
       <Dato etiqueta="Descripción" valor={envio.descripcionCarga} primera largo />
-      <Dato etiqueta="Categoría" valor={envio.categoriaCarga} />
+      <Dato etiqueta="Categoría" valor={envio.categoriaCarga ? envio.categoriaCarga.charAt(0).toUpperCase() + envio.categoriaCarga.slice(1) : null} />
       <Dato etiqueta="Carga" valor={textoDeLaCarga(envio) || null} />
       <Dato etiqueta="Vehículo" valor={envio.choferVehiculo ?? envio.vehiculoNombre} />
     </Tarjeta>

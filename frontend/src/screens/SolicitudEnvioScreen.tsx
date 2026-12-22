@@ -158,24 +158,26 @@ export default function SolicitudEnvioScreen({ navigation, route }: any) {
   };
 
   const respondiendo = useRef(false);
-  const submitAnswer = async (value: string, skipped = false) => {
+  const submitAnswer = async (value: string, skipped = false, limpiarCampo = true) => {
     if (respondiendo.current || ocupado) return;
     respondiendo.current = true;
     try {
-      await procesarRespuesta(value, skipped);
+      await procesarRespuesta(value, skipped, limpiarCampo);
     } finally {
       respondiendo.current = false;
     }
   };
 
-  const procesarRespuesta = async (value: string, skipped = false) => {
+  const procesarRespuesta = async (value: string, skipped = false, limpiarCampo = true) => {
     const pregunta = preguntaActiva;
     if (!pregunta || boxy.pensando || boxy.escribiendo || cargando) return;
 
     const cleanValue = value.trim();
     if (!cleanValue && !pregunta.optional) return;
 
-    setInputValue("");
+    // Una respuesta que estaba en espera ya salió del campo: no se borra lo que
+    // se esté escribiendo ahora para la pregunta siguiente.
+    if (limpiarCampo) setInputValue("");
     setSugerencias([]);
     const mensajeId = boxy.agregarDelUsuario(skipped ? "Prefiero no indicarlo" : cleanValue);
 
@@ -254,10 +256,41 @@ export default function SolicitudEnvioScreen({ navigation, route }: any) {
     await submitAnswer(cleanValue);
   };
 
+  // Si se aprieta Enter mientras Boxy todavía escribe o procesa la respuesta
+  // anterior, la respuesta queda en una cola y se manda sola apenas termina.
+  // El campo se vacía en el momento, así lo que se escribe después es la
+  // respuesta siguiente y no se pega a la que espera.
+  const enEspera = useRef<string[]>([]);
+  const [enEsperaVersion, setEnEsperaVersion] = useState(0);
   const manejarEnter = () => {
-    if (boxy.saltear()) return;
+    const estabaEscribiendo = boxy.saltear();
+    if (estabaEscribiendo || ocupado || enEspera.current.length > 0) {
+      const texto = inputValue.trim();
+      if (texto) {
+        enEspera.current.push(texto);
+        setInputValue("");
+        setEnEsperaVersion((n) => n + 1);
+      }
+      return;
+    }
     void handleSend();
   };
+  // La pantalla se actualiza un instante antes de que termine la respuesta
+  // anterior (respondiendo): mientras tanto se vuelve a intentar.
+  const [reintento, setReintento] = useState(0);
+  const enviarEnEspera = useRef(submitAnswer);
+  useEffect(() => {
+    enviarEnEspera.current = submitAnswer;
+  });
+  useEffect(() => {
+    if (enEspera.current.length === 0 || ocupado || boxy.escribiendo) return;
+    if (respondiendo.current) {
+      const t = setTimeout(() => setReintento((n) => n + 1), 60);
+      return () => clearTimeout(t);
+    }
+    const texto = enEspera.current.shift() as string;
+    void enviarEnEspera.current(texto, false, false);
+  }, [enEsperaVersion, ocupado, boxy.escribiendo, reintento]);
 
   const handleSkip = async () => {
     if (!preguntaActiva?.optional || confirmacion) return;
@@ -307,6 +340,7 @@ export default function SolicitudEnvioScreen({ navigation, route }: any) {
 
   const resetChat = () => {
     boxy.reiniciar();
+    enEspera.current = [];
     setCurrentStep(0);
     setInputValue("");
     setEnvioData(INITIAL_DATA);

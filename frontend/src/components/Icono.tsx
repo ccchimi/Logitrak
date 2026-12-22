@@ -7,6 +7,7 @@ const GLIFOS = {
   ticket: "\ue638",
   wallet: "\ue850",
   person: "\ue7fd",
+  group: "\ue7ef",
   lock: "\ue897",
   edit: "\ue3c9",
   flash: "\ue3e7",

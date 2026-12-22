@@ -50,7 +50,8 @@ export const fechaLarga = (iso: string | null) => {
 
 // "3 kg · 2 bultos", o vacío si no hay datos.
 export function textoDeLaCarga(envio: Pick<Envio, "pesoKg" | "bultos">): string {
-  return [envio.pesoKg ? `${envio.pesoKg} kg` : null, envio.bultos ? `${envio.bultos} bultos` : null]
+  const bultos = envio.bultos === 1 ? "1 bulto" : `${envio.bultos} bultos`;
+  return [envio.pesoKg ? `${envio.pesoKg} kg` : null, envio.bultos ? bultos : null]
     .filter(Boolean)
     .join(" · ");
 }

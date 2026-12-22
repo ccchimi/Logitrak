@@ -38,6 +38,7 @@ describe("Formatos del detalle del envío", () => {
   test("resume peso y bultos", () => {
     expect(textoDeLaCarga({ pesoKg: 3, bultos: 2 })).toBe("3 kg · 2 bultos");
     expect(textoDeLaCarga({ pesoKg: 3, bultos: null })).toBe("3 kg");
+    expect(textoDeLaCarga({ pesoKg: 8, bultos: 1 })).toBe("8 kg · 1 bulto");
     expect(textoDeLaCarga({ pesoKg: null, bultos: null })).toBe("");
   });
 });

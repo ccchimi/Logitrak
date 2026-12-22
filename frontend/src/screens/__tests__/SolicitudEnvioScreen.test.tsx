@@ -6,7 +6,8 @@ import { cotizarSync } from '../../services/botLogistica/tarifas';
 import type { EnvioData } from '../../helpers/pasosSolicitudEnvio';
 
 // Sin animación de tipeo: los mensajes de Boxy aparecen completos.
-jest.mock('../../hooks/useMovimientoReducido', () => ({ useMovimientoReducido: () => true }));
+let mockReducido = true;
+jest.mock('../../hooks/useMovimientoReducido', () => ({ useMovimientoReducido: () => mockReducido }));
 jest.mock('../../services/enviosService', () => ({ crearEnvio: jest.fn() }));
 jest.mock('../../services/cotizacionesService', () => ({ guardarCotizacion: jest.fn() }));
 jest.mock('../../services/solicitudEnvioService', () => ({
@@ -24,7 +25,7 @@ cotizar.mockImplementation(async (d: EnvioData) => {
 });
 
 const navigation = { navigate: jest.fn(), addListener: jest.fn(() => () => undefined) };
-const TIEMPO = { timeout: 5000 };
+const TIEMPO = { timeout: 15000 };
 
 async function responder(texto: string) {
     // Espera a que Boxy termine de responder y el campo vuelva a estar habilitado.
@@ -98,4 +99,35 @@ describe('SolicitudEnvioScreen: corregir una respuesta (US-02)', () => {
         expect(screen.queryByText('Corregí el punto de retiro')).toBeNull();
         expect(screen.getByLabelText('Tu respuesta a Boxy').props.value).toBe('');
     });
+});
+
+describe('SolicitudEnvioScreen: Enter mientras Boxy responde', () => {
+    // Acá Boxy sí escribe con animación, para que esté ocupado al apretar Enter.
+    beforeEach(() => { mockReducido = false; });
+    afterEach(() => { mockReducido = true; });
+
+    test('la respuesta queda en espera y se manda sola cuando Boxy termina', async () => {
+        await render(<SolicitudEnvioScreen navigation={navigation} />);
+        // Boxy termina el saludo y se contesta el retiro.
+        const enviar = screen.getByRole('button', { name: 'Enviar mensaje a Boxy' });
+        await fireEvent.changeText(screen.getByLabelText('Tu respuesta a Boxy'), 'Cabildo 2000, Belgrano');
+        await waitFor(() => expect(enviar).toBeEnabled(), TIEMPO);
+        await fireEvent.press(enviar);
+        // Boxy queda ocupado respondiendo al retiro.
+        await waitFor(() => expect(enviar).toBeDisabled(), TIEMPO);
+
+        // Sin esperar a Boxy: se escribe la entrega y se aprieta Enter enseguida.
+        const campo = screen.getByLabelText('Tu respuesta a Boxy');
+        await fireEvent.changeText(campo, 'Rivadavia 5000, Caballito');
+        await fireEvent(campo, 'submitEditing');
+        // El campo se vacía enseguida, y lo que se escribe después es la respuesta siguiente.
+        expect(screen.getByLabelText('Tu respuesta a Boxy').props.value).toBe('');
+        await fireEvent.changeText(campo, 'Ropa');
+        await fireEvent(campo, 'submitEditing');
+
+        // Nada se pierde ni se pega: cada respuesta sale sola y en orden.
+        expect(await screen.findByRole('button', { name: /^Corregir el punto de entrega: Rivadavia 5000, Caballito/ }, TIEMPO)).toBeOnTheScreen();
+        expect(await screen.findByRole('button', { name: /: Ropa$/ }, TIEMPO)).toBeOnTheScreen();
+        expect(await screen.findByText(/peso total aproximado/, {}, TIEMPO)).toBeOnTheScreen();
+    }, 30000);
 });

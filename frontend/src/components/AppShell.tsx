@@ -26,7 +26,7 @@ const CLIENTE: { ruta: string; icono: NombreIcono; label: string }[] = [
 const ADMIN = [
   CLIENTE[0],
   { ruta: "TodosPedidos", icono: "box" as const, label: "Pedidos" },
-  { ruta: "UsuariosAdmin", icono: "person" as const, label: "Usuarios" },
+  { ruta: "UsuariosAdmin", icono: "group" as const, label: "Usuarios" },
   CLIENTE[3],
 ];
 const SOPORTE = [
