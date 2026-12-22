@@ -198,11 +198,6 @@ export default function AppShell({ children, navigation, route }: Props) {
           paddingTop: insets.top,
           paddingLeft: insets.left,
           paddingRight: insets.right,
-          backgroundColor:
-            desktop &&
-            ["Home", "Chofer", "Cuponera", "Estadisticas"].includes(route.name)
-              ? "#080808"
-              : D.fondo,
         },
       ])}
     >
