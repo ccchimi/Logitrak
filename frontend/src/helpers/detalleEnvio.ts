@@ -91,3 +91,8 @@ export function accionesDelEnvio(envio: Envio, usuarioId: number | undefined) {
     puedeCancelar: esCliente && envio.estado === "pendiente" && !envio.choferNombre && !envio.archivadoEn,
   };
 }
+
+// El admin puede cancelar un envío mientras no se haya entregado, cancelado ni archivado.
+export function cancelablePorElEquipo(envio: Pick<Envio, "estado" | "archivadoEn">): boolean {
+  return !envio.archivadoEn && envio.estado !== "entregado" && envio.estado !== "cancelado";
+}

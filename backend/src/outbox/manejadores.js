@@ -165,6 +165,35 @@ export const MANEJADORES = {
         }, ctx);
     },
 
+    async 'envio.cancelado_por_equipo'(cliente, evento, ctx) {
+        const p = evento.payload;
+        let devolucion = '';
+        if (p.estabaPago) {
+            devolucion = p.reembolsado
+                ? ' Te devolvimos el pago al medio original.'
+                : ' La devolución del pago quedó en revisión: te avisamos cuando se acredite.';
+        }
+        await notificar(cliente, {
+            usuarioId: p.clienteId,
+            eventoId: evento.id,
+            tipo: evento.event_type,
+            titulo: 'Envío cancelado',
+            cuerpo: `Cancelamos el envío ${p.envioCodigo}. Motivo: ${p.motivo}.${devolucion}`,
+            datos: { envioCodigo: p.envioCodigo },
+        }, ctx);
+        if (!p.choferId) return;
+        const { rows } = await cliente.query('SELECT usuario_id FROM choferes WHERE id = $1', [p.choferId]);
+        if (!rows[0]) return;
+        await notificar(cliente, {
+            usuarioId: rows[0].usuario_id,
+            eventoId: evento.id,
+            tipo: evento.event_type,
+            titulo: 'Viaje cancelado',
+            cuerpo: `Logitrak canceló el viaje del envío ${p.envioCodigo}. Motivo: ${p.motivo}. Ya no tenés que hacer la entrega.`,
+            datos: { envioCodigo: p.envioCodigo },
+        }, ctx);
+    },
+
     async 'envio.valorado'(cliente, evento, ctx) {
         const p = evento.payload;
         const { rows } = await cliente.query('SELECT usuario_id FROM choferes WHERE id = $1', [p.choferId]);

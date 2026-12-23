@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   cancelarEnvio,
+  cancelarEnvioPorEquipo,
   obtenerComprobante,
   obtenerEnvio,
   reembolsarEnvio,
@@ -34,7 +35,7 @@ import {
   TarjetaRecorrido,
 } from "../components/envio/DatosDelEnvio";
 import type { Puntaje } from "../helpers/valoraciones";
-import { accionesDelEnvio, NOMBRE_ESTADO_PAGO } from "../helpers/detalleEnvio";
+import { accionesDelEnvio, cancelablePorElEquipo, NOMBRE_ESTADO_PAGO } from "../helpers/detalleEnvio";
 import { COLORS, ESTADO_ENVIO_COLOR, ESTADO_PAGO_COLOR, styles } from "../styles/DetalleEnvioStyles";
 
 export default function DetalleEnvioScreen({ navigation, route }: any) {
@@ -45,7 +46,8 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
 
   const [datos, setDatos] = useState<DetalleEnvio | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [confirmacion, setConfirmacion] = useState<"devolver" | "cancelar" | null>(null);
+  const [confirmacion, setConfirmacion] = useState<"devolver" | "cancelar" | "cancelarEquipo" | null>(null);
+  const [motivoCancelacion, setMotivoCancelacion] = useState("");
   const [procesando, setProcesando] = useState(false);
   const [valorando, setValorando] = useState(false);
   const [descargando, setDescargando] = useState(false);
@@ -55,6 +57,7 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
 
   const esAdmin = puede("envios.ver_todos");
   const puedeReembolsar = puede("envios.reembolsar");
+  const puedeCancelarComoEquipo = puede("envios.archivar");
 
   const consulta = useRef(0);
   const cargar = useCallback(async () => {
@@ -130,6 +133,19 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
     void cargar();
   };
 
+  const confirmarCancelacionEquipo = async () => {
+    if (procesando) return;
+    setProcesando(true);
+    const r = await cancelarEnvioPorEquipo(codigo, motivoCancelacion.trim());
+    setProcesando(false);
+    mostrar(r.exito ? "exito" : "error", r.exito ? "Envío cancelado" : "No se pudo cancelar", r.mensaje);
+    if (r.exito) {
+      setConfirmacion(null);
+      setMotivoCancelacion("");
+    }
+    void cargar();
+  };
+
   const enviarValoracion = async (puntaje: Puntaje, comentario?: string) => {
     if (valorando) return;
     setValorando(true);
@@ -179,6 +195,7 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
 
   const { envio, eventos, pagos, entrega, valoracion = null, reputacionChofer = null, chat = null } = datos;
   const { esCliente, puedeCalificar, puedeCancelar } = accionesDelEnvio(envio, obtenerUsuarioSesion()?.id);
+  const cancelablePorEquipo = cancelablePorElEquipo(envio);
   const eventosVisibles = esAdmin
     ? eventos.filter((ev) => ev.titulo !== "Envío archivado por un administrador")
     : eventos;
@@ -306,12 +323,28 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
             </View>
           )}
 
-          {puedeReembolsar && (
+          {(puedeReembolsar || puedeCancelarComoEquipo) && (
             <View style={tema.estilo([styles.tarjeta, styles.zonaAdmin])}>
               <Text style={tema.estilo(styles.tarjetaTitulo)}>
                 Acciones de administrador
               </Text>
+              {puedeCancelarComoEquipo && cancelablePorEquipo && (
+                <Text style={tema.estilo([styles.vacio, { marginBottom: 12 }])}>
+                  Si el viaje no puede seguir (el paquete llegó dañado, el chofer tuvo un inconveniente o el cliente reportó una falla), cancelalo: se devuelve el importe, se archiva y les avisamos al cliente y al chofer.
+                </Text>
+              )}
               <View style={tema.estilo(styles.accionesFila)}>
+                {puedeCancelarComoEquipo && cancelablePorEquipo && (
+                  <TouchableOpacity
+                    style={tema.estilo([styles.boton, styles.botonPeligro, procesando && styles.botonDeshabilitado])}
+                    disabled={procesando}
+                    onPress={() => setConfirmacion("cancelarEquipo")}
+                    accessibilityRole="button"
+                  >
+                    <Text style={tema.estilo(styles.botonPeligroTexto)}>Cancelar envío</Text>
+                  </TouchableOpacity>
+                )}
+{puedeReembolsar && (
                 <TouchableOpacity
                   style={tema.estilo([
                     styles.boton,
@@ -325,6 +358,7 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
                     {pagoAprobado ? "Devolver el importe" : "Nada que devolver"}
                   </Text>
                 </TouchableOpacity>
+                )}
 
               </View>
             </View>
@@ -385,6 +419,35 @@ export default function DetalleEnvioScreen({ navigation, route }: any) {
           void confirmarCancelacion().finally(() => setConfirmacion(null));
         }}
       />
+      <Confirmacion
+        visible={confirmacion === "cancelarEquipo"}
+        ocupado={procesando}
+        titulo="¿Cancelar el envío?"
+        textoCancelar="Volver"
+        textoConfirmar="Sí, cancelar y archivar"
+        detalle={`Se cancela para el cliente y para el chofer${estaPago ? ", se devuelve el importe al medio de pago" : ""} y el envío queda archivado. Les mostramos el motivo a los dos. No se puede deshacer.`}
+        onCancelar={() => {
+          setConfirmacion(null);
+          setMotivoCancelacion("");
+        }}
+        onConfirmar={() => {
+          if (motivoCancelacion.trim().length < 5) {
+            mostrar("error", "Falta el motivo", "Escribí por qué se cancela: se lo mostramos al cliente y al chofer.");
+            return;
+          }
+          void confirmarCancelacionEquipo();
+        }}
+      >
+        <TextInput
+          style={tema.estilo(styles.campoReferencia)}
+          value={motivoCancelacion}
+          onChangeText={setMotivoCancelacion}
+          placeholder="Motivo (por ejemplo, el paquete llegó dañado)"
+          placeholderTextColor={tema.color(COLORS.muted)}
+          maxLength={200}
+          accessibilityLabel="Motivo de la cancelación"
+        />
+      </Confirmacion>
       <ToastStack toasts={toasts} onCerrar={cerrar} />
     </SafeAreaView>
   );

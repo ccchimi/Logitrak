@@ -1,5 +1,6 @@
 import type { Envio } from "../../services/enviosService";
 import {
+  cancelablePorElEquipo,
   accionesDelEnvio,
   fechaLarga,
   pesos,
@@ -70,6 +71,15 @@ describe("Chat del envío", () => {
 });
 
 describe("Qué puede hacer quien mira el envío", () => {
+  test("el admin cancela un envío en curso, pero no uno entregado, cancelado o archivado", () => {
+    expect(cancelablePorElEquipo(envio({ estado: "en_viaje" }))).toBe(true);
+    expect(cancelablePorElEquipo(envio({ estado: "asignado" }))).toBe(true);
+    expect(cancelablePorElEquipo(envio({ estado: "entregado" }))).toBe(false);
+    expect(cancelablePorElEquipo(envio({ estado: "cancelado" }))).toBe(false);
+    expect(cancelablePorElEquipo(envio({ archivadoEn: "2026-12-23T11:00:00Z" }))).toBe(false);
+  });
+
+
   test("el cliente cancela solo mientras ningún chofer lo tomó", () => {
     expect(accionesDelEnvio(envio(), 10).puedeCancelar).toBe(true);
     expect(accionesDelEnvio(envio({ choferNombre: "Ana" }), 10).puedeCancelar).toBe(false);

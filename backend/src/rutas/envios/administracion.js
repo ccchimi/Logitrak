@@ -1,10 +1,11 @@
-// Acciones del equipo: desbloquear el PIN, reembolsar, archivar y desarchivar.
+// Acciones del equipo: desbloquear el PIN, reembolsar, cancelar, archivar y desarchivar.
 import { Router } from 'express';
 import { consultar, pool } from '../../db/pool.js';
 import { autenticar } from '../../middleware/auth.js';
 import { reembolsarPagoDelEnvio } from '../../servicios/pagos/reembolsos.js';
 import { registrarError } from '../../observabilidad/logger.js';
 import { exigirPermiso } from '../../middleware/permisos.js';
+import { registrarEvento } from '../../outbox/index.js';
 import { buscarEnvioPorCodigo } from './comun.js';
 
 export const rutasAdministracion = Router();
@@ -74,6 +75,94 @@ rutasAdministracion.post('/:codigo/reembolsar', autenticar, exigirPermiso('envio
         await cliente.query('ROLLBACK');
         registrarError(e, 'No se pudo reembolsar el envío');
         return res.status(500).json({ exito: false, error: 'No se pudo procesar la devolución.' });
+    } finally {
+        cliente.release();
+    }
+});
+
+const textoDevolucion = (reembolsado) =>
+    (reembolsado ? 'Se devolvió el importe.' : 'La devolución quedó pendiente de revisión.');
+
+function mensajeCancelacion(estabaPago, reembolsado) {
+    if (!estabaPago) return 'Envío cancelado y archivado. Les avisamos al cliente y al chofer.';
+    if (reembolsado) return 'Envío cancelado y archivado. Se devolvió el importe y les avisamos al cliente y al chofer.';
+    return 'Envío cancelado y archivado. La devolución quedó anotada para resolverla a mano.';
+}
+
+// Cancelación por el equipo: para cuando el viaje no puede seguir (el paquete
+// llegó dañado, el chofer tuvo un inconveniente, el cliente reportó una falla).
+// A diferencia de la del cliente, vale con chofer asignado o en viaje. Devuelve
+// el importe si estaba pago, archiva el envío y les avisa al cliente y al chofer.
+rutasAdministracion.post('/:codigo/cancelar-por-equipo', autenticar, exigirPermiso('envios.archivar'), async (req, res) => {
+    const motivo = (req.body?.motivo || '').toString().trim().slice(0, 200);
+    if (motivo.length < 5) {
+        return res.status(400).json({ exito: false, error: 'Escribí el motivo de la cancelación: se lo mostramos al cliente y al chofer.' });
+    }
+
+    const cliente = await pool.connect();
+    try {
+        await cliente.query('BEGIN');
+        const envio = (await cliente.query('SELECT * FROM envios WHERE codigo = $1 FOR UPDATE', [req.params.codigo])).rows[0];
+        if (!envio) {
+            await cliente.query('ROLLBACK');
+            return res.status(404).json({ exito: false, error: 'Envío no encontrado.' });
+        }
+        const motivoNoCancelable = envio.archivado_en
+            ? 'Este envío ya estaba archivado.'
+            : { entregado: 'El envío ya fue entregado: no se puede cancelar.', cancelado: 'El envío ya estaba cancelado.' }[envio.estado];
+        if (motivoNoCancelable) {
+            await cliente.query('ROLLBACK');
+            return res.status(409).json({ exito: false, error: motivoNoCancelable });
+        }
+
+        const estabaPago = envio.estado_pago === 'pagado';
+        let reembolso = { estado: 'sin_pago' };
+        if (estabaPago) {
+            reembolso = await reembolsarPagoDelEnvio(cliente, envio.id);
+            if (reembolso.estado === 'reintentar') {
+                await cliente.query('ROLLBACK');
+                return res.status(502).json({
+                    exito: false,
+                    error: 'No pudimos contactar a la pasarela para devolver el importe. El envío no se canceló: probá de nuevo en un rato.',
+                    motivo: reembolso.motivo,
+                });
+            }
+        } else {
+            await cliente.query(
+                `UPDATE pagos SET estado = 'cancelado', actualizado_en = now() WHERE envio_id = $1 AND estado = 'pendiente'`,
+                [envio.id]
+            );
+        }
+        const reembolsado = reembolso.estado === 'reembolsado';
+
+        await cliente.query(
+            `UPDATE envios
+             SET estado = 'cancelado',
+                 estado_pago = CASE WHEN $4 THEN 'reembolsado' ELSE estado_pago END,
+                 pin_entrega = NULL,
+                 archivado_en = now(), archivado_por = $2, archivado_motivo = $3,
+                 actualizado_en = now()
+             WHERE id = $1`,
+            [envio.id, req.usuario.id, motivo, reembolsado]
+        );
+        const devolucion = estabaPago ? textoDevolucion(reembolsado) : null;
+        await cliente.query(
+            `INSERT INTO envio_eventos (envio_id, tipo, titulo, detalle) VALUES ($1, 'cancelado', 'Cancelado por Logitrak', $2)`,
+            [envio.id, [motivo, devolucion].filter(Boolean).join(' ')]
+        );
+        await registrarEvento(cliente, {
+            tipoAgregado: 'envio',
+            idAgregado: envio.codigo,
+            tipo: 'envio.cancelado_por_equipo',
+            datos: { clienteId: envio.cliente_id, choferId: envio.chofer_id, envioCodigo: envio.codigo, motivo, estabaPago, reembolsado },
+        });
+        await cliente.query('COMMIT');
+
+        return res.json({ exito: true, estado: 'cancelado', reembolso: reembolso.estado, mensaje: mensajeCancelacion(estabaPago, reembolsado) });
+    } catch (e) {
+        await cliente.query('ROLLBACK').catch(() => {});
+        registrarError(e, 'No se pudo cancelar el envío desde el panel');
+        return res.status(500).json({ exito: false, error: 'No se pudo cancelar el envío.' });
     } finally {
         cliente.release();
     }

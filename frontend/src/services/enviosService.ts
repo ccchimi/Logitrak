@@ -254,6 +254,19 @@ export async function cancelarEnvio(codigo: string): Promise<ResultadoAccionAdmi
     };
 }
 
+// El admin cancela un envío en curso (paquete dañado, problema del chofer o del
+// cliente): se devuelve el importe, se archiva y se les avisa a los dos.
+export async function cancelarEnvioPorEquipo(codigo: string, motivo: string): Promise<ResultadoAccionAdmin> {
+    const r = await llamarApi<{ exito: boolean; mensaje: string }>(
+        `/api/envios/${encodeURIComponent(codigo)}/cancelar-por-equipo`,
+        { metodo: 'POST', conAuth: true, cuerpo: { motivo } }
+    );
+    return {
+        exito: Boolean(r.exito),
+        mensaje: ('mensaje' in r && r.mensaje) || ('error' in r && r.error) || 'No se pudo cancelar el envío.',
+    };
+}
+
 export interface NuevoEvento {
     tipo: TipoEventoEnvio;
     titulo: string;

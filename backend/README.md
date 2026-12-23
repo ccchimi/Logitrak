@@ -591,6 +591,7 @@ reglas de acceso del recurso.
 | POST | `/api/envios/:codigo/valoracion` | Calificación del chofer por el cliente dueño: `puntaje` entero de 1 a 5 y `comentario` opcional de hasta 500 caracteres. Solo con el envío entregado (409 si no) y una sola vez (409 si se repite). |
 | POST | `/api/envios/:codigo/pin/desbloquear` | Desbloqueo de PIN; permiso `envios.desbloquear_pin`. |
 | POST | `/api/envios/:codigo/reembolsar` | Solicita devolución; permiso `envios.reembolsar`. |
+| POST | `/api/envios/:codigo/cancelar-por-equipo` | El admin cancela un envío no entregado, aunque tenga chofer o esté en viaje (paquete dañado, problema del chofer o del cliente). Pide un motivo, devuelve el importe si estaba pago, lo archiva y avisa al cliente y al chofer (`envio.cancelado_por_equipo`); permiso `envios.archivar`. |
 | POST | `/api/envios/:codigo/archivar` | Operación administrativa sobre envío, con opciones y validaciones de devolución; permiso `envios.archivar`. |
 | POST | `/api/envios/:codigo/desarchivar` | Restauración administrativa de visibilidad; permiso `envios.archivar`. |
 | GET | `/api/asignaciones/disponibles` | Ofertas vigentes que el vehículo del chofer puede llevar; vacío con un aviso si tiene un viaje en curso; solo chofer. |

@@ -142,6 +142,77 @@ describe('/api/envios (integración)', { skip: SALTEAR }, () => {
         });
     });
 
+    describe('POST /:codigo/cancelar-por-equipo (admin)', () => {
+        const cancelar = (s, codigo, motivo = 'El paquete llegó dañado') =>
+            e.http('post', `/api/envios/${codigo}/cancelar-por-equipo`, { token: s.token }).send({ motivo });
+
+        test('con chofer en viaje: se cancela, se devuelve el importe, se archiva y se avisa a los dos', async () => {
+            const s = await e.cuenta('env.ceq.pag');
+            const env = await e.crearEnvio(s);
+            const chofer = await e.conRol('env.ceq.chof', 'chofer');
+            const ficha = (await e.pool.query(
+                `INSERT INTO choferes (codigo, usuario_id, nombre_completo, email, telefono, domicilio, dni, vehiculo_id)
+                 VALUES ($1, $2, 'Beto Chofer', 'b@mail.com', '1155550000', 'Calle 1', $3, 'moto') RETURNING id`,
+                [`CH-Q${chofer.perfil.id}`, chofer.perfil.id, String(74000000 + chofer.perfil.id)]
+            )).rows[0];
+            await e.pool.query(`UPDATE envios SET estado = 'en_viaje', chofer_id = $2 WHERE id = $1`, [env.id, ficha.id]);
+
+            const r = await cancelar(admin, env.codigo);
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.equal(r.body.reembolso, 'reembolsado');
+
+            const f = (await e.pool.query('SELECT * FROM envios WHERE id = $1', [env.id])).rows[0];
+            assert.equal(f.estado, 'cancelado');
+            assert.equal(f.estado_pago, 'reembolsado');
+            assert.ok(f.archivado_en, 'queda archivado');
+            assert.equal(f.archivado_motivo, 'El paquete llegó dañado');
+            const ev = await e.pool.query(`SELECT titulo, detalle FROM envio_eventos WHERE envio_id = $1 AND tipo = 'cancelado'`, [env.id]);
+            assert.equal(ev.rows[0].titulo, 'Cancelado por Logitrak');
+            assert.match(ev.rows[0].detalle, /dañado.*Se devolvió el importe/);
+            const aviso = (await e.pool.query(
+                `SELECT payload FROM outbox_events WHERE event_type = 'envio.cancelado_por_equipo' AND aggregate_id = $1`, [env.codigo]
+            )).rows[0];
+            assert.deepEqual(
+                { clienteId: aviso.payload.clienteId, choferId: aviso.payload.choferId, reembolsado: aviso.payload.reembolsado },
+                { clienteId: s.perfil.id, choferId: ficha.id, reembolsado: true },
+            );
+
+            const { despachar } = await import('../outbox/index.js');
+            const ev2 = (await e.pool.query(
+                `SELECT id FROM outbox_events WHERE event_type = 'envio.cancelado_por_equipo' AND aggregate_id = $1`, [env.codigo]
+            )).rows[0];
+            await despachar({ ids: [ev2.id] });
+            const avisos = (await e.pool.query(
+                `SELECT usuario_id, titulo, cuerpo FROM notificaciones WHERE tipo = 'envio.cancelado_por_equipo' AND evento_id = $1 ORDER BY titulo`, [ev2.id]
+            )).rows;
+            assert.deepEqual(avisos.map((a) => [a.usuario_id, a.titulo]), [[s.perfil.id, 'Envío cancelado'], [chofer.perfil.id, 'Viaje cancelado']]);
+            assert.match(avisos[0].cuerpo, /Motivo: El paquete llegó dañado\. Te devolvimos el pago/);
+
+            assert.equal((await cancelar(admin, env.codigo)).status, 409, 'ya estaba archivado');
+        });
+
+        test('sin pagar se cancela sin devolución; pide motivo, no vale para entregados y es solo del admin', async () => {
+            const s = await e.cuenta('env.ceq.imp');
+            const env = await e.crearEnvio(s, { pagar: false });
+            assert.equal((await cancelar(admin, env.codigo, '')).status, 400, 'sin motivo');
+            assert.equal((await cancelar(s, env.codigo)).status, 403, 'el cliente no usa esta ruta');
+            assert.equal((await cancelar(admin, 'TRK-0000-000000')).status, 404);
+
+            const r = await cancelar(admin, env.codigo, 'El cliente reportó una falla');
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.equal(r.body.reembolso, 'sin_pago');
+            const f = (await e.pool.query('SELECT estado, estado_pago, archivado_en FROM envios WHERE id = $1', [env.id])).rows[0];
+            assert.deepEqual({ estado: f.estado, estado_pago: f.estado_pago, archivado: Boolean(f.archivado_en) },
+                { estado: 'cancelado', estado_pago: 'pendiente', archivado: true });
+
+            const entregado = await e.crearEnvio(s);
+            await e.pool.query(`UPDATE envios SET estado = 'entregado' WHERE id = $1`, [entregado.id]);
+            const r2 = await cancelar(admin, entregado.codigo);
+            assert.equal(r2.status, 409);
+            assert.match(r2.body.error, /entregado/);
+        });
+    });
+
     describe('POST /:codigo/cancelar (cliente)', () => {
         const cancelar = (s, codigo) => e.http('post', `/api/envios/${codigo}/cancelar`, { token: s.token }).send({});
         const fila = async (codigo) => (await e.pool.query('SELECT * FROM envios WHERE codigo = $1', [codigo])).rows[0];
