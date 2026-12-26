@@ -16,8 +16,8 @@ Otros documentos con pendientes de un tema puntual:
 - [Política de datos](politica-de-datos.md#pendiente): datos personales.
 - [Conclusiones de QA](qa/conclusiones-qa.md#4-qué-haríamos-distinto) y
   [plan de mantenimiento](qa/plan-de-mantenimiento.md#4-estado-de-implementación):
-  protección de la rama principal, análisis estático bloqueante en la CI,
-  pruebas de carga y tiempo de carga en el celular.
+  pruebas de carga y tiempo de carga en el celular (la protección de la rama
+  y la auditoría bloqueante en la CI se resolvieron el 26/12/2026).
 - [Pruebas de usabilidad](qa/pruebas-de-usabilidad.md#4-backlog): los cuatro
   tickets que salieron de las sesiones con usuarios.
 - Sección de limitaciones de cada README ([raíz](../README.md),

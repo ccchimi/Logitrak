@@ -24,7 +24,8 @@ en el repo) o **equipo** (cuentas, consolas, trámites o pagos).
 - [ ] Confirmar que ningún admin de producción tiene la contraseña igual al usuario (14). **Equipo**
 - [ ] Activar Sentry en el backend, la app y la Web App (15). **Equipo**
 - [ ] Health check de Render en `/api/salud/vivo` (16). **Equipo**
-- [ ] Proteger la rama `main`: exigir la CI en verde antes de mezclar. **Equipo**
+- [x] Proteger la rama `main`: exigir la CI en verde antes de mezclar. **Equipo**, 26/12/2026
+- [ ] En Render, desplegar solo cuando la CI pasa (Settings > Auto-Deploy: *After CI checks pass*). **Equipo**
 - [ ] Pasar Render a un plan pago (7) y armar un servicio de staging (16). **Equipo**
 
 ## Fase 2. Mails
