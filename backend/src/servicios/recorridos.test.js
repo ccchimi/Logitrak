@@ -13,29 +13,25 @@ import { consultaRecorrido } from '../esquemas/recorridos.js';
 const ORIGEN = { lat: -34.5627, lng: -58.4565 };
 const DESTINO = { lat: -34.6186, lng: -58.4373 };
 
-function googleResponde(cuerpo) {
+// Simula la Routes API: guarda cada pedido (URL, encabezados y cuerpo) y
+// responde con el cuerpo y el código HTTP indicados.
+function googleResponde(cuerpo, { status = 200 } = {}) {
     const llamadas = [];
-    const fetchImpl = async (url) => {
-        llamadas.push(String(url));
-        return { json: async () => cuerpo };
+    const fetchImpl = async (url, opciones = {}) => {
+        llamadas.push({ url: String(url), headers: opciones.headers ?? {}, cuerpo: JSON.parse(opciones.body ?? '{}'), metodo: opciones.method });
+        return { ok: status < 400, status, json: async () => cuerpo };
     };
     return { fetchImpl, llamadas };
 }
 
 const RUTA_OK = {
-    status: 'OK',
     routes: [{
-        overview_polyline: { points: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' },
-        legs: [{
-            distance: { value: 8200 },
-            duration: { value: 1260 },
-            steps: [
-                { polyline: { points: '_p~iF~ps|U_ulLnnqC' } },
-                { polyline: { points: '_flwFn`faVoy|Ab}vC' } },
-            ],
-        }],
+        distanceMeters: 8200,
+        duration: '1260s',
+        polyline: { encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' },
     }],
 };
+const DENEGADA = { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Routes API has not been used in project' } };
 
 describe('decodificarPolilinea', () => {
     test('decodifica el ejemplo de la documentación de Google', () => {
@@ -51,16 +47,23 @@ describe('decodificarPolilinea', () => {
 describe('obtenerRecorrido', () => {
     beforeEach(() => limpiarCacheRecorridos());
 
-    test('une los pasos sin repetir puntos y suma distancia y duración', async () => {
+    test('pide la ruta en auto a la Routes API y devuelve la polilínea, la distancia y la duración', async () => {
         const { fetchImpl, llamadas } = googleResponde(RUTA_OK);
-        const r = await obtenerRecorrido(ORIGEN, DESTINO, { clave: 'clave-servidor', fetchImpl });
+        const r = await obtenerRecorrido(ORIGEN, DESTINO, { clave: ' clave-servidor ', fetchImpl });
 
         assert.equal(r.coordenadas.length, 3);
         assert.deepEqual(r.coordenadas[1], { latitude: 40.7, longitude: -120.95 });
         assert.equal(r.distanciaMetros, 8200);
         assert.equal(r.duracionSegundos, 1260);
-        assert.match(llamadas[0], /origin=-34\.5627%2C-58\.4565/);
-        assert.match(llamadas[0], /key=clave-servidor/);
+
+        const [pedido] = llamadas;
+        assert.equal(pedido.url, 'https://routes.googleapis.com/directions/v2:computeRoutes');
+        assert.equal(pedido.metodo, 'POST');
+        assert.equal(pedido.headers['X-Goog-Api-Key'], 'clave-servidor', 'la clave viaja en un encabezado, no en la URL');
+        assert.match(pedido.headers['X-Goog-FieldMask'], /routes\.polyline\.encodedPolyline/);
+        assert.deepEqual(pedido.cuerpo.origin, { location: { latLng: { latitude: -34.5627, longitude: -58.4565 } } });
+        assert.equal(pedido.cuerpo.travelMode, 'DRIVE');
+        assert.equal(pedido.cuerpo.regionCode, 'ar');
     });
 
     test('la segunda consulta igual sale de la caché, hasta que vence', async () => {
@@ -82,10 +85,11 @@ describe('obtenerRecorrido', () => {
 
     test('sin ruta posible es 404; clave rechazada o caída de Google es 502 y no se cachea', async () => {
         await assert.rejects(
-            obtenerRecorrido(ORIGEN, DESTINO, { clave: 'k', fetchImpl: googleResponde({ status: 'ZERO_RESULTS', routes: [] }).fetchImpl }),
-            (e) => e.status === 404
+            obtenerRecorrido(ORIGEN, DESTINO, { clave: 'k', fetchImpl: googleResponde({}).fetchImpl }),
+            (e) => e.status === 404,
+            'sin ruta, la Routes API responde un objeto vacío'
         );
-        const denegada = googleResponde({ status: 'REQUEST_DENIED', error_message: 'API key not valid' });
+        const denegada = googleResponde(DENEGADA, { status: 403 });
         await assert.rejects(obtenerRecorrido(ORIGEN, DESTINO, { clave: 'k', fetchImpl: denegada.fetchImpl }), (e) => e.status === 502);
         await assert.rejects(obtenerRecorrido(ORIGEN, DESTINO, { clave: 'k', fetchImpl: denegada.fetchImpl }), (e) => e.status === 502);
         assert.equal(denegada.llamadas.length, 2);
@@ -111,21 +115,18 @@ describe('consultaRecorrido', () => {
 describe('obtenerDistanciaPorCalle (cotización, pendiente #27)', () => {
     beforeEach(() => limpiarCacheDistancias());
 
-    const ROSARIO = {
-        status: 'OK',
-        routes: [{ legs: [{ distance: { value: 300400 }, duration: { value: 11700 } }] }],
-    };
+    const ROSARIO = { routes: [{ distanceMeters: 300400, duration: '11700s' }] };
 
     test('consulta por dirección (con ", Argentina") y devuelve km y minutos', async () => {
         const { fetchImpl, llamadas } = googleResponde(ROSARIO);
         const d = await obtenerDistanciaPorCalle('Av. Corrientes 1300, CABA', 'Bv. Oroño 1200, Rosario, Santa Fe', { clave: 'k', fetchImpl });
 
         assert.deepEqual(d, { km: 300.4, duracionMin: 195 });
-        const url = new URL(llamadas[0]);
-        assert.equal(url.searchParams.get('origin'), 'Av. Corrientes 1300, CABA, Argentina');
-        assert.equal(url.searchParams.get('destination'), 'Bv. Oroño 1200, Rosario, Santa Fe, Argentina');
-        assert.equal(url.searchParams.get('region'), 'ar');
-        assert.equal(url.searchParams.get('key'), 'k');
+        const { cuerpo, headers } = llamadas[0];
+        assert.deepEqual(cuerpo.origin, { address: 'Av. Corrientes 1300, CABA, Argentina' });
+        assert.deepEqual(cuerpo.destination, { address: 'Bv. Oroño 1200, Rosario, Santa Fe, Argentina' });
+        assert.equal(cuerpo.regionCode, 'ar');
+        assert.equal(headers['X-Goog-Api-Key'], 'k');
     });
 
     test('sin clave no consulta a Google y devuelve null', async () => {
@@ -145,9 +146,15 @@ describe('obtenerDistanciaPorCalle (cotización, pendiente #27)', () => {
     });
 
     test('sin ruta, con la clave rechazada o sin respuesta devuelve null en lugar de fallar', async () => {
-        for (const cuerpo of [{ status: 'ZERO_RESULTS' }, { status: 'REQUEST_DENIED', error_message: 'clave' }, { status: 'OK', routes: [{ legs: [] }] }]) {
+        const casos = [
+            [{}, 200],
+            [DENEGADA, 403],
+            [{ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'origen sin geocodificar' } }, 400],
+            [{ routes: [{ duration: '0s' }] }, 200],
+        ];
+        for (const [cuerpo, status] of casos) {
             limpiarCacheDistancias();
-            const { fetchImpl } = googleResponde(cuerpo);
+            const { fetchImpl } = googleResponde(cuerpo, { status });
             assert.equal(await obtenerDistanciaPorCalle('A 1, CABA', 'B 2, CABA', { clave: 'k', fetchImpl }), null);
         }
         const caido = async () => { throw new Error('timeout'); };

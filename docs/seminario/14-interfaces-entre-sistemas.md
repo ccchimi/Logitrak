@@ -137,9 +137,9 @@ sequenceDiagram
 - Si Expo informa que un token ya no sirve, se borra. Los avisos también quedan en la bandeja de la app (`GET /api/notificaciones`).
 - **Estado:** real en Android; iOS necesita credenciales de APNs (pendiente #4).
 
-## 14.9 I-09 · API ↔ Google Directions
+## 14.9 I-09 · API ↔ Google Routes API
 
-- `GET /api/recorridos?origen=…&destino=…` llama a `https://maps.googleapis.com/maps/api/directions/json` y devuelve la ruta decodificada, la distancia y la duración.
+- `GET /api/recorridos?origen=…&destino=…` llama a `https://routes.googleapis.com/directions/v2:computeRoutes` (Routes API, que reemplazó a la Directions API desde el 26/12/2026) y devuelve la ruta decodificada, la distancia y la duración.
 - Las respuestas se guardan en memoria 30 minutos (hasta 500 rutas) para no repetir consultas.
 - **Si falla o no hay clave:** la API responde 503 ("El trazado de rutas no está configurado") o 502, y la app muestra los puntos de origen y destino sin la ruta por calle. La cotización estima la distancia en línea recta.
 - **Estado:** sin clave en producción (pendiente #20).

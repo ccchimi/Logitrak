@@ -1,6 +1,10 @@
 import { log } from '../observabilidad/logger.js';
 
-const URL_DIRECTIONS = 'https://maps.googleapis.com/maps/api/directions/json';
+// Routes API de Google (computeRoutes), que reemplazó a la Directions API: la
+// vieja quedó como "legacy" y los proyectos nuevos ya no la pueden habilitar.
+// La clave sigue en GOOGLE_DIRECTIONS_KEY y tiene que tener habilitada la Routes API.
+const URL_ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+const CAMPOS = 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline';
 const TTL_MS = 30 * 60 * 1000;
 const MAX_CACHE = 500;
 const ESPERA_MS = 8000;
@@ -36,15 +40,46 @@ export function decodificarPolilinea(texto) {
     return puntos;
 }
 
-function coordenadasDeLaRuta(ruta) {
-    const pasos = (ruta.legs ?? []).flatMap((tramo) => tramo.steps ?? []);
-    const coords = [];
-    for (const paso of pasos) {
-        const puntos = decodificarPolilinea(paso.polyline?.points ?? '');
-        coords.push(...(coords.length ? puntos.slice(1) : puntos));
+// "1260s" -> 1260
+const segundos = (duracion) => Math.round(Number.parseFloat(String(duracion ?? '0').replace(/s$/, '')) || 0);
+
+/**
+ * Pide la ruta en auto a la Routes API. Devuelve { ruta } con la primera ruta,
+ * { sinRuta: true } si Google no encontró ninguna, o { error } si rechazó el
+ * pedido (clave inválida, API sin habilitar, cuota). Si Google no responde a
+ * tiempo, lanza el error de la red.
+ */
+async function consultarRoutes(origen, destino, { clave, fetchImpl, esperaMs }) {
+    const r = await fetchImpl(URL_ROUTES, {
+        method: 'POST',
+        signal: AbortSignal.timeout(esperaMs),
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': clave.trim(),
+            'X-Goog-FieldMask': CAMPOS,
+        },
+        body: JSON.stringify({
+            origin: origen,
+            destination: destino,
+            travelMode: 'DRIVE',
+            routingPreference: 'TRAFFIC_UNAWARE',
+            polylineQuality: 'HIGH_QUALITY',
+            languageCode: 'es-419',
+            regionCode: 'ar',
+        }),
+    });
+    const datos = await r.json().catch(() => ({}));
+    if (r.ok === false || datos.error) {
+        const err = datos.error ?? {};
+        // Una dirección que Google no reconoce llega como 400 INVALID_ARGUMENT o NOT_FOUND.
+        if (err.status === 'NOT_FOUND') return { sinRuta: true };
+        return { error: { estado: err.status ?? r.status, detalle: err.message } };
     }
-    return coords.length ? coords : decodificarPolilinea(ruta.overview_polyline?.points ?? '');
+    const ruta = datos.routes?.[0];
+    return ruta ? { ruta } : { sinRuta: true };
 }
+
+const porCoordenadas = (p) => ({ location: { latLng: { latitude: p.lat, longitude: p.lng } } });
 
 const cache = new Map();
 const redondear = (n) => n.toFixed(5);
@@ -63,37 +98,27 @@ export async function obtenerRecorrido(origen, destino, { clave = process.env.GO
     const guardado = cache.get(k);
     if (guardado && guardado.vence > ahora) return guardado.recorrido;
 
-    const url = new URL(URL_DIRECTIONS);
-    url.searchParams.set('origin', `${origen.lat},${origen.lng}`);
-    url.searchParams.set('destination', `${destino.lat},${destino.lng}`);
-    url.searchParams.set('mode', 'driving');
-    url.searchParams.set('language', 'es');
-    url.searchParams.set('region', 'ar');
-    url.searchParams.set('key', clave.trim());
-
-    let datos;
+    let respuesta;
     try {
-        const r = await fetchImpl(url, { signal: AbortSignal.timeout(ESPERA_MS) });
-        datos = await r.json();
+        respuesta = await consultarRoutes(porCoordenadas(origen), porCoordenadas(destino), { clave, fetchImpl, esperaMs: ESPERA_MS });
     } catch (e) {
-        log().warn({ err: e }, 'Directions: Google no respondió');
+        log().warn({ err: e }, 'Routes: Google no respondió');
         throw new ErrorRecorrido(502, 'No se pudo calcular la ruta. Probá de nuevo en un rato.');
     }
 
-    if (datos.status === 'ZERO_RESULTS' || datos.status === 'NOT_FOUND') {
+    if (respuesta.sinRuta) {
         throw new ErrorRecorrido(404, 'No hay una ruta por calles entre esos puntos.');
     }
-    if (datos.status !== 'OK' || !datos.routes?.length) {
-        log().error({ googleStatus: datos.status, detalle: datos.error_message }, 'Directions rechazó el pedido (clave o cuota)');
+    if (respuesta.error) {
+        log().error({ googleStatus: respuesta.error.estado, detalle: respuesta.error.detalle }, 'Routes rechazó el pedido (clave, API sin habilitar o cuota)');
         throw new ErrorRecorrido(502, 'No se pudo calcular la ruta. Probá de nuevo en un rato.');
     }
 
-    const ruta = datos.routes[0];
-    const tramos = ruta.legs ?? [];
+    const { ruta } = respuesta;
     const recorrido = {
-        coordenadas: coordenadasDeLaRuta(ruta),
-        distanciaMetros: tramos.reduce((s, t) => s + (t.distance?.value ?? 0), 0),
-        duracionSegundos: tramos.reduce((s, t) => s + (t.duration?.value ?? 0), 0),
+        coordenadas: decodificarPolilinea(ruta.polyline?.encodedPolyline ?? ''),
+        distanciaMetros: ruta.distanceMeters ?? 0,
+        duracionSegundos: segundos(ruta.duration),
     };
 
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
@@ -121,36 +146,27 @@ export async function obtenerDistanciaPorCalle(origen, destino, { clave = proces
     const guardado = cacheDistancias.get(k);
     if (guardado && guardado.vence > ahora) return guardado.distancia;
 
-    const url = new URL(URL_DIRECTIONS);
-    url.searchParams.set('origin', direccion(origen));
-    url.searchParams.set('destination', direccion(destino));
-    url.searchParams.set('mode', 'driving');
-    url.searchParams.set('language', 'es');
-    url.searchParams.set('region', 'ar');
-    url.searchParams.set('key', clave.trim());
-
-    let datos;
+    let respuesta;
     try {
-        const r = await fetchImpl(url, { signal: AbortSignal.timeout(ESPERA_COTIZACION_MS) });
-        datos = await r.json();
+        respuesta = await consultarRoutes(
+            { address: direccion(origen) },
+            { address: direccion(destino) },
+            { clave, fetchImpl, esperaMs: ESPERA_COTIZACION_MS }
+        );
     } catch (e) {
-        log().warn({ err: e }, 'Directions no respondió a tiempo: la cotización usa la distancia estimada');
+        log().warn({ err: e }, 'Routes no respondió a tiempo: la cotización usa la distancia estimada');
         return null;
     }
 
-    if (datos.status !== 'OK' || !datos.routes?.length) {
-        if (datos.status !== 'ZERO_RESULTS' && datos.status !== 'NOT_FOUND') {
-            log().error({ googleStatus: datos.status, detalle: datos.error_message }, 'Directions rechazó la consulta de distancia (clave o cuota)');
-        }
+    if (respuesta.error) {
+        log().error({ googleStatus: respuesta.error.estado, detalle: respuesta.error.detalle }, 'Routes rechazó la consulta de distancia (clave, API sin habilitar o cuota)');
         return null;
     }
-
-    const tramos = datos.routes[0].legs ?? [];
-    const metros = tramos.reduce((s, t) => s + (t.distance?.value ?? 0), 0);
+    const metros = respuesta.ruta?.distanceMeters ?? 0;
     if (!(metros > 0)) return null;
     const distancia = {
         km: metros / 1000,
-        duracionMin: Math.round(tramos.reduce((s, t) => s + (t.duration?.value ?? 0), 0) / 60),
+        duracionMin: Math.round(segundos(respuesta.ruta.duration) / 60),
     };
 
     if (cacheDistancias.size >= MAX_CACHE) cacheDistancias.delete(cacheDistancias.keys().next().value);

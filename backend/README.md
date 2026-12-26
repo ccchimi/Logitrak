@@ -757,7 +757,7 @@ app pasa a mostrar.
 
 **Distancia por calle.** La app estima la distancia entre localidades
 (`estimarDistancia`: línea recta por un factor de ruta, o un valor fijo dentro
-de la misma ciudad). El servidor, en cambio, la pide a Google Directions
+de la misma ciudad). El servidor, en cambio, la pide a la Routes API de Google
 (`cotizarConDistanciaPorCalle` en `src/servicios/cotizador/index.js`):
 
 1. Cotiza primero con la estimación. Si los datos no sirven, rechaza sin
@@ -1201,9 +1201,11 @@ No se puede eliminar una cuenta de soporte o admin, ni la de un cliente con un e
 todavía en curso, ni la de un chofer con un viaje asignado: primero tienen que
 terminar (responde 409 explicando el motivo).
 
-**Claves de Google**: `GOOGLE_DIRECTIONS_KEY` se usa en dos lugares, y nunca
-sale del servidor. `GET /api/recorridos` devuelve la ruta por calles del mapa
-del teléfono: exige sesión, tiene un límite de 60 consultas cada 10 minutos por
+**Claves de Google**: `GOOGLE_DIRECTIONS_KEY` es una clave de la **Routes API**
+(`computeRoutes`; la Directions API vieja quedó como *legacy* y los proyectos
+nuevos no la pueden habilitar). Se usa en dos lugares y nunca sale del
+servidor. `GET /api/recorridos` devuelve la ruta por calles del mapa, en la web
+y en el teléfono: exige sesión, tiene un límite de 60 consultas cada 10 minutos por
 IP y, sin la clave, responde 503 y la app muestra solo los puntos de retiro y
 entrega. `POST /api/cotizaciones` pide la distancia por calle para el precio
 (ver [Cómo se calcula el precio](#cómo-se-calcula-el-precio)), con el límite de

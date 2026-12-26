@@ -25,7 +25,7 @@ Todo lo que necesita sesión o datos pasa por la API; los mapas y Sentry usan ad
 | Errores | Integración opcional con Sentry |
 | Pruebas | Jest: `ts-jest` para la lógica y `jest-expo` con Testing Library para las pantallas; comprobación de tipos con `tsc` |
 
-El mapa web tiene su implementación en `MapaSeguimiento.web.tsx`. No se utiliza `react-native-maps-directions` ni una variable pública `EXPO_PUBLIC_GOOGLE_DIRECTIONS_KEY`. El contrato de rutas del móvil y su clave de servidor están explicados en la guía de Mobile App.
+El mapa web tiene su implementación en `MapaSeguimiento.web.tsx`. No se utiliza `react-native-maps-directions` ni una variable pública `EXPO_PUBLIC_GOOGLE_DIRECTIONS_KEY`. La ruta por calles, en la web y en el móvil, la pide a `GET /api/recorridos` (Routes API desde el servidor); la clave web solo necesita Maps JavaScript y Geocoding.
 
 ## Estructura
 

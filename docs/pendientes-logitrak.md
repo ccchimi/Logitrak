@@ -61,19 +61,16 @@ Otros documentos con pendientes de un tema puntual:
    pago: Free tiene 0,1 CPU y la [prueba de carga](qa/pruebas-de-carga.md)
    muestra que unos pocos ingresos simultáneos ya pueden tardar segundos.
 8. Aplicar las restricciones de las claves de Google en la Cloud Console (no
-    se puede hacer desde el código). Desde el Hito 0.6 la ruta del móvil la
-    calcula el backend, así que la clave de Directions ya no viaja en la app.
-    Falta: restringir la de Android a `com.logitrak.frontend` + SHA-1 y solo
-    Maps SDK for Android; la web a `https://ccchimi.github.io/*` y solo Maps
-    JavaScript y Directions; la del servidor (`GOOGLE_DIRECTIONS_KEY` en Render)
-    solo a Directions. Después, rotar la clave de Directions vieja, que estuvo
-    expuesta en versiones anteriores de la app. (El 03/12/2026 se borró
-    `EXPO_PUBLIC_GOOGLE_DIRECTIONS_KEY` de los tres entornos de EAS; en GitHub
-    ya no estaba. Queda en el `.env` local del frontend, que no se sube.)
-    **Falta además la clave del mapa en la Web App:** el workflow lee
-    `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` de los secretos del repositorio, que no
-    existe, así que el mapa del seguimiento no carga en la web. Se carga con
-    `gh secret set EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` (pide el valor).
+    se puede hacer desde el código). Desde el 26/12/2026 la ruta del mapa (web y
+    móvil) y la distancia de la cotización las calcula el backend con la
+    **Routes API** (la Directions API vieja quedó como *legacy* y no se puede
+    habilitar en proyectos nuevos). Falta: restringir la de Android a
+    `com.logitrak.frontend` + SHA-1 y solo Maps SDK for Android; la web a
+    `https://ccchimi.github.io/*` y solo Maps JavaScript y Geocoding; la del
+    servidor (`GOOGLE_DIRECTIONS_KEY` en Render) solo a Routes API. Después,
+    borrar la clave de Directions vieja, que estuvo expuesta en versiones
+    anteriores de la app. El secreto `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` ya existe
+    en GitHub (desde el 03/12/2026).
 9. Verificación de identidad tiers 2 y 3 (prueba de vida y comparación facial).
     La prueba de vida con ML Kit funciona solo en un build nativo, no en Expo Go
     ni en la web, y se exige con `LIVENESS_REQUERIDO=true`. La comparación facial
@@ -134,7 +131,7 @@ Otros documentos con pendientes de un tema puntual:
     Realtime y su política solo deja leer los mensajes de envíos que la
     persona puede ver (verificado el 03/12/2026). Falta verlo funcionar con un
     viaje real y probar en el teléfono la cámara para mandar fotos.
-20. Cargar `GOOGLE_DIRECTIONS_KEY` en Render. Sin esa clave, `/api/salud`
+20. Cargar `GOOGLE_DIRECTIONS_KEY` (una clave con la Routes API habilitada) en Render. Sin esa clave, `/api/salud`
     muestra `googleDirections: no_configurado`, el mapa del seguimiento en el
     teléfono muestra solo los puntos de retiro y entrega, y la cotización usa
     la distancia estimada entre localidades. Con la clave, el servidor cobra

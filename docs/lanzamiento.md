@@ -18,9 +18,10 @@ en el repo) o **equipo** (cuentas, consolas, trámites o pagos).
 
 - [x] Quitar el token largo de compatibilidad (11). **Código**, 26/12/2026
 - [x] Auditoría de dependencias limpia y bloqueante en la CI. **Código**, 26/12/2026
-- [ ] Restringir las claves de Google y rotar la de Directions (8). **Equipo**
-- [ ] Cargar `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` como secreto del repo para el mapa de la Web App (8). **Equipo**
-- [ ] Cargar `GOOGLE_DIRECTIONS_KEY` en Render para cobrar por la distancia por calle (20). **Equipo**
+- [x] Migrar la ruta y la distancia por calle a la Routes API (la Directions API quedó *legacy*). **Código**, 26/12/2026
+- [ ] Restringir las claves de Google y borrar la de Directions vieja (8). **Equipo**
+- [x] Secreto `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` del mapa de la Web App (8). **Equipo**, ya estaba desde el 03/12/2026
+- [ ] Crear una clave con la Routes API y cargarla en Render como `GOOGLE_DIRECTIONS_KEY` (20). **Equipo**
 - [ ] Confirmar que ningún admin de producción tiene la contraseña igual al usuario (14). **Equipo**
 - [ ] Activar Sentry en el backend, la app y la Web App (15). **Equipo**
 - [ ] Health check de Render en `/api/salud/vivo` (16). **Equipo**

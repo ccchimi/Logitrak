@@ -124,7 +124,7 @@ La persistencia incluye usuarios, sesiones, choferes, vehículos, cotizaciones, 
 | Aplicación | Expo SDK 58, React Native 0.88, React 19.3 y TypeScript 6.0 |
 | Navegación y web | React Navigation 7 y `react-native-web` |
 | UI y recursos | Componentes propios, fuentes Poppins y DM Sans; Material Icons |
-| Mapas y ubicación | `react-native-maps`, Google Maps JavaScript, Directions y `expo-location` |
+| Mapas y ubicación | `react-native-maps`, Google Maps JavaScript, Routes API (desde el backend) y `expo-location` |
 | Identidad | `expo-camera`, ML Kit en móvil y comparación facial en backend |
 | Persistencia local | `expo-secure-store` para la sesión en el teléfono; AsyncStorage para las preferencias y la sesión en la web |
 | API y datos | Express 4, `pg`, PostgreSQL, `node-pg-migrate` y `pg-boss` |
@@ -135,7 +135,7 @@ La persistencia incluye usuarios, sesiones, choferes, vehículos, cotizaciones, 
 
 ### Diferencias entre web y móvil
 
-El mapa tiene implementaciones separadas: `MapaSeguimiento.tsx` para móvil y `MapaSeguimiento.web.tsx` para web. La ruta por calles del móvil se solicita a `GET /api/recorridos`; la clave de Directions del servidor no se entrega a la aplicación.
+El mapa tiene implementaciones separadas: `MapaSeguimiento.tsx` para móvil y `MapaSeguimiento.web.tsx` para web. La ruta por calles, en las dos, se solicita a `GET /api/recorridos`; la clave de la Routes API del servidor no se entrega a la aplicación.
 
 Los módulos nativos de detección facial y prueba de vida requieren un build de desarrollo compatible. En la web la postulación se puede hacer, pero el escaneo del DNI con la cámara de la computadora es menos confiable (la propia pantalla lo advierte) y no hay prueba de vida, que tampoco funciona en Expo Go. Las notificaciones push nativas también necesitan dispositivo, permisos y credenciales de plataforma; el código omite su registro en web.
 

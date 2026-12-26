@@ -5,7 +5,7 @@ import { useTema } from "../hooks/useTema";
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { analizarDireccion } from '../services/botLogistica';
-import { calcularRumbo, type Coordenada, type PuntoRuta } from '../services/seguimientoService';
+import { calcularRumbo, obtenerRecorrido, type Coordenada, type PuntoRuta } from '../services/seguimientoService';
 import { ubicacionVieja, type UbicacionChofer } from '../helpers/ubicacion';
 
 
@@ -308,18 +308,13 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
             let ruta: Coordenada[] = [];
             let polilinea: any = null;
 
-            try {
-                const directions = new maps.DirectionsService();
-                const resultado = await directions.route({
-                    origin: { lat: puntoOrigen.lat, lng: puntoOrigen.lng },
-                    destination: { lat: puntoDestino.lat, lng: puntoDestino.lng },
-                    travelMode: maps.TravelMode.DRIVING,
-                });
-                const camino = resultado?.routes?.[0]?.overview_path ?? [];
-                ruta = camino.map((p: any) => ({ latitude: p.lat(), longitude: p.lng() }));
-            } catch {
-                ruta = [];
-            }
+            // La ruta por calles la calcula el backend (Routes API de Google), igual que
+            // en el teléfono: la clave del navegador solo necesita Maps JavaScript.
+            const recorrido = await obtenerRecorrido(
+                { latitude: puntoOrigen.lat, longitude: puntoOrigen.lng },
+                { latitude: puntoDestino.lat, longitude: puntoDestino.lng },
+            ).catch(() => null);
+            ruta = recorrido?.exito ? recorrido.recorrido.coordenadas : [];
             if (!activo) return;
 
             const esRutaReal = ruta.length > 1;
@@ -337,7 +332,7 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
                 emitir({
                     tipo: 'exito',
                     titulo: 'Ruta trazada',
-                    detalle: 'Recorrido calculado por calles con Google Directions.',
+                    detalle: 'Recorrido calculado por calles con Google Maps.',
                 });
             }
 

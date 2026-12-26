@@ -78,7 +78,7 @@ export default function MapaSeguimiento({ origen, destino, chofer, onEvento, com
             eventoRef.current?.({
                 tipo: 'exito',
                 titulo: 'Ruta trazada',
-                detalle: 'Recorrido calculado por calles con Google Directions.',
+                detalle: 'Recorrido calculado por calles con Google Maps.',
             });
         });
         return () => {
