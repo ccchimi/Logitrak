@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { agregarAlContexto } from '../observabilidad/logger.js';
 
-export function firmarToken(usuario, { expiresIn = process.env.JWT_EXPIRA || '8h' } = {}) {
+export function firmarToken(usuario, { expiresIn = process.env.ACCESS_TOKEN_EXPIRA || '15m' } = {}) {
     return jwt.sign(
         {
             id: usuario.id,

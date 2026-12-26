@@ -1,9 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { firmarToken } from '../middleware/auth.js';
 
-export const ENCABEZADO_CLIENTE = 'x-logitrak-sesion';
-const VALOR_CLIENTE = 'refresh';
-
 const GRACIA_ROTACION_SEG = 30;
 
 export const duracionAccess = (env = process.env) => env.ACCESS_TOKEN_EXPIRA || '15m';
@@ -12,14 +9,12 @@ export const diasRefresh = (env = process.env) => {
     return Number.isFinite(dias) && dias > 0 ? dias : 30;
 };
 
-export const clienteUsaRefresh = (req) => req.get(ENCABEZADO_CLIENTE) === VALOR_CLIENTE;
-
 export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
 export const generarRefreshToken = () => randomBytes(48).toString('base64url');
 
-export function emitirAccessToken(usuario, req) {
-    return clienteUsaRefresh(req) ? firmarToken(usuario, { expiresIn: duracionAccess() }) : firmarToken(usuario);
+export function emitirAccessToken(usuario) {
+    return firmarToken(usuario, { expiresIn: duracionAccess() });
 }
 
 async function insertarToken(db, { usuarioId, familia, req }) {

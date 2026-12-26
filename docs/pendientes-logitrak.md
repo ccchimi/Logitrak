@@ -3,10 +3,11 @@
 Lista de tareas pendientes y limitaciones conocidas. Lo que ya está implementado
 y verificado se saca de acá; el historial queda en los commits.
 
-**Alcance (21/12/2026).** La meta inmediata es la mesa de la tesis, el
-23/12/2026; no hay un lanzamiento al mercado previsto para esa fecha. Los
-puntos marcados como **plan a futuro** quedan para antes de un lanzamiento
-comercial: no hacen falta para mostrar el sistema funcionando.
+**Alcance (26/12/2026).** La tesis se aprobó el 23/12/2026. El objetivo ahora
+es preparar un lanzamiento comercial: el orden de trabajo está en la
+[hoja de ruta hacia el lanzamiento](lanzamiento.md). Los puntos marcados como
+**plan a futuro** necesitan antes una decisión del equipo (sociedad, dominio,
+proveedores).
 
 Otros documentos con pendientes de un tema puntual:
 
@@ -81,8 +82,7 @@ Otros documentos con pendientes de un tema puntual:
 10. Sesión en la web: el refresh token queda en localStorage, protegido por
     la rotación y la detección de reuso. Lo más seguro sería una cookie
     `HttpOnly`, que necesita servir la Web App y la API desde el mismo dominio.
-11. Quitar el token largo de compatibilidad (`JWT_EXPIRA`) cuando ya nadie use
-    versiones de la app anteriores al Hito 0.4.
+<!-- El 11 se resolvió el 26/12/2026: se quitó el token largo de compatibilidad (JWT_EXPIRA). -->
 
 <!-- Los números no se reutilizan porque otros documentos los citan: el 12 se resolvió el 28/11/2026. -->
 

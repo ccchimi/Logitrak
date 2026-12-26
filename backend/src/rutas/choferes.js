@@ -134,7 +134,7 @@ rutasChoferes.post('/postulacion', autenticar, exigirRol('cliente'), validarRequ
         return res.status(201).json({
             exito: true,
             mensaje: `¡Bienvenido al equipo! Tu ID de chofer es ${codigo}.`,
-            token: emitirAccessToken(fila, req),
+            token: emitirAccessToken(fila),
             usuario: {
                 id: fila.id,
                 usuario: fila.usuario,

@@ -23,11 +23,11 @@ describe('sesiones con refresh token (integración)', { skip: SALTEAR }, () => {
 
     after(() => entorno?.cerrar());
 
-    test('la app vieja sigue recibiendo el token de 8 horas y sin refresh token', async () => {
+    test('sin el encabezado de la app también recibe el token corto y un refresh token (ya no hay token largo)', async () => {
         const s = await cuenta('ses.vieja', { appNueva: false });
 
-        assert.equal(s.refreshToken, undefined);
-        assert.equal(vida(s.token), 8 * 3600);
+        assert.equal(vida(s.token), 15 * 60);
+        assert.ok(s.refreshToken.length >= 40);
     });
 
     test('la app nueva recibe un token de 15 minutos y un refresh token que no se guarda en claro', async () => {

@@ -1104,10 +1104,10 @@ comprueba firma y expiración, no consulta el estado de la sesión en la base, a
 que sigue valiendo hasta vencer (15 minutos como máximo). Un token de acceso vencido responde 401 con `codigo: 'token_vencido'`, y
 la app lo renueva sola y repite el pedido.
 
-Compatibilidad: la app nueva se identifica con el encabezado
-`X-Logitrak-Sesion: refresh`. Las versiones viejas no lo mandan y siguen
-recibiendo el token de `JWT_EXPIRA` (8 h) sin refresh token, como antes; ese
-camino se puede quitar cuando nadie las use.
+Todo inicio de sesión recibe el token de acceso corto y un refresh token. El
+camino de compatibilidad para versiones viejas de la app (un token de 8 h sin
+refresh, `JWT_EXPIRA`) se quitó el 26/12/2026: una de esas versiones queda con
+la sesión vencida a los 15 minutos y tiene que actualizarse.
 
 **Validación de entradas** (`src/middleware/validar.js` y `src/esquemas/`):
 auth, perfil, doble factor, cotizaciones, envíos, chat, asignaciones, pagos,
@@ -1239,13 +1239,12 @@ como rastro, de modo que el error de la app se puede cruzar con el del servidor.
 Si se corta una conexión inactiva con PostgreSQL (reinicio del pooler, corte de
 red), el pool lo registra y abre otra: antes ese evento tiraba abajo el proceso.
 
-**Dependencias**: la CI no corre `npm audit` como condición, así que la revisión
-de vulnerabilidades se hace a mano en cada actualización de dependencias (ver el
+**Dependencias**: la CI corre `npm audit --omit=dev --audit-level=critical` en
+el backend y en la app, y una vulnerabilidad crítica frena el cambio (ver el
 [plan de mantenimiento](../docs/qa/plan-de-mantenimiento.md)).
 
 Las contraseñas de usuarios se almacenan con bcrypt. Los tokens de acceso
-usan `ACCESS_TOKEN_EXPIRA` en el circuito con refresh y `JWT_EXPIRA` en el
-circuito de compatibilidad. El login y la recuperación de contraseña tienen rate limiting de
+duran `ACCESS_TOKEN_EXPIRA` (15 minutos por defecto) y se renuevan con el refresh token. El login y la recuperación de contraseña tienen rate limiting de
 diez intentos por IP cada quince minutos, y los intentos que llegan a la función de auditoría se registran en
 `auditoria_accesos` con IP, user-agent y resultado.
 

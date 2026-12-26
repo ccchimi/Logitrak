@@ -2,7 +2,7 @@ import bcrypt from '../servicios/contrasenas.js';
 import { Router } from 'express';
 import { consultar, pool } from '../db/pool.js';
 import { autenticar } from '../middleware/auth.js';
-import { clienteUsaRefresh, crearSesion, emitirAccessToken, revocarSesionesDeUsuario } from '../servicios/sesiones.js';
+import { crearSesion, emitirAccessToken, revocarSesionesDeUsuario } from '../servicios/sesiones.js';
 import { permisosDe } from '../middleware/permisos.js';
 import { limiteExportacion, limiteLogin } from '../middleware/limites.js';
 import { validarRequest } from '../middleware/validar.js';
@@ -126,7 +126,7 @@ rutasPerfil.put('/datos', limiteLogin, autenticar, validarRequest({ body: actual
         const codigoChofer = chofer ? (await consultar('SELECT codigo FROM choferes WHERE id = $1', [chofer.id])).rows[0]?.codigo : null;
         return res.json({
             exito: true,
-            token: emitirAccessToken(fila, req),
+            token: emitirAccessToken(fila),
             usuario: {
                 id: fila.id,
                 usuario: fila.usuario,
@@ -242,7 +242,7 @@ rutasPerfil.put('/', autenticar, async (req, res) => {
 
         const respuesta = {
             exito: true,
-            token: emitirAccessToken(fila, req),
+            token: emitirAccessToken(fila),
             // Igual que al iniciar sesión: la app reemplaza el usuario guardado
             // con esto, así que tiene que traer los permisos y el 2FA.
             usuario: {
@@ -255,7 +255,7 @@ rutasPerfil.put('/', autenticar, async (req, res) => {
                 dobleFactor: Boolean(fila.totp_activado_en),
             },
         };
-        if (nuevoHash && clienteUsaRefresh(req)) respuesta.refreshToken = await crearSesion(pool, id, req);
+        if (nuevoHash) respuesta.refreshToken = await crearSesion(pool, id, req);
         return res.json(respuesta);
     } catch (e) {
         await cliente.query('ROLLBACK');

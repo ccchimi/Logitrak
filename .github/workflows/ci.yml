@@ -58,11 +58,9 @@ jobs:
           path: frontend/coverage/
           retention-days: 30
 
-      # Vulnerabilidades conocidas en dependencias. Por ahora informa sin frenar:
-      # las críticas actuales (tar, shell-quote) vienen del CLI de Expo y se
-      # resuelven actualizando el SDK. Ver plan-de-mantenimiento.md, sección 2.2.
-      - name: Auditoría de dependencias (informativa)
-        continue-on-error: true
+      # Vulnerabilidades conocidas en dependencias: una crítica frena el cambio.
+      # Desde el 26/12/2026 la auditoría está limpia. Ver plan-de-mantenimiento.md, sección 2.2.
+      - name: Auditoría de dependencias (sin críticas)
         run: npm audit --omit=dev --audit-level=critical
 
   pruebas-backend:
@@ -97,6 +95,9 @@ jobs:
 
       - name: ESLint con tope
         run: npm run lint:tope
+
+      - name: Auditoría de dependencias (sin críticas)
+        run: npm audit --omit=dev --audit-level=critical
 
       # El backend usa una copia empaquetada del cotizador de la app (DEF-02).
       # Si alguien cambió el cotizador y no la regeneró, la CI falla acá.

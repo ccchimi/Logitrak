@@ -212,7 +212,7 @@ Los ejemplos completos están en [`backend/.env.example`](backend/.env.example) 
 | `ADMIN_INICIAL_USUARIO`, `ADMIN_INICIAL_CONTRASENA` | Crean el primer administrador si la base no tiene ninguno. La contraseña necesita al menos 12 caracteres y no puede contener el usuario. Una vez creado, conviene vaciarlas. |
 | `PORT`, `PUBLIC_API_URL` | Puerto local y URL pública usada para callbacks. Render asigna `PORT`. |
 | `ENTORNO` | `desarrollo`, `staging` o `produccion`. Por defecto se selecciona producción en Render o con `NODE_ENV=production`, y desarrollo en los demás casos. |
-| `ACCESS_TOKEN_EXPIRA`, `REFRESH_TOKEN_DIAS`, `JWT_EXPIRA` | Acceso corto (por defecto 15 min), refresh renovable (30 días por token) y token de compatibilidad (8 h). |
+| `ACCESS_TOKEN_EXPIRA`, `REFRESH_TOKEN_DIAS` | Acceso corto (por defecto 15 min) y refresh renovable (30 días por token). |
 | `PGSSL`, `PGSSL_STRICT` | Configuración SSL de la conexión a PostgreSQL. |
 | `DB_LIMITE_CONSULTA_MS`, `DB_LIMITE_TRANSACCION_INACTIVA_MS`, `DB_LIMITE_CONEXION_MS` | Límites de tiempo de la base: 15 s por consulta, 30 s para una transacción inactiva y 10 s para conectar, si no se configuran. Detalle en `backend/README.md`. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | Storage privado para documentos y comprobantes. |

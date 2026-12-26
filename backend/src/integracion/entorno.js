@@ -11,7 +11,6 @@ export async function levantarApi() {
     process.env.DATABASE_URL = URL_PRUEBA;
     process.env.PGSSL ??= 'false';
     process.env.JWT_SECRET ??= 'secreto-de-prueba-integracion';
-    process.env.JWT_EXPIRA = '8h';
 
     const { inicializarBaseDeDatos } = await import('../db/init.js');
     const { pool } = await import('../db/pool.js');

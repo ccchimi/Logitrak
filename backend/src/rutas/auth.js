@@ -5,7 +5,6 @@ import { autenticar, firmarToken } from '../middleware/auth.js';
 import { limiteLogin, limiteRegistro, limiteRenovacion } from '../middleware/limites.js';
 import {
     cerrarSesion,
-    clienteUsaRefresh,
     crearSesion,
     duracionAccess,
     emitirAccessToken,
@@ -49,8 +48,8 @@ async function choferDeFila(fila) {
 
 async function abrirSesion(req, res, fila) {
     const chofer = await choferDeFila(fila);
-    const respuesta = { exito: true, token: emitirAccessToken(fila, req), usuario: publicar(fila, chofer) };
-    if (clienteUsaRefresh(req)) respuesta.refreshToken = await crearSesion(pool, fila.id, req);
+    const respuesta = { exito: true, token: emitirAccessToken(fila), usuario: publicar(fila, chofer) };
+    respuesta.refreshToken = await crearSesion(pool, fila.id, req);
     return res.json(respuesta);
 }
 
