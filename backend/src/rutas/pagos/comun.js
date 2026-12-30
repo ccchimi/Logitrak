@@ -4,6 +4,7 @@ import { tienePermiso } from '../../middleware/permisos.js';
 import { aplicarDescuento, reservarCupon } from '../../servicios/pagos/cupones.js';
 import { pedidoVencido, RESPUESTA_VENCIDO } from '../../servicios/envios/impagos.js';
 import { mismaOperacion } from '../../servicios/pagos/intentos.js';
+import { disponibilidad } from '../../servicios/envios/disponibilidad.js';
 
 export const VIOLACION_UNICA = '23505';
 
@@ -100,6 +101,13 @@ export async function prepararCobro(cliente, { envioCodigo, usuario, clave, meto
 
     const motivo = motivoNoPagable(envio);
     if (motivo) return { respuesta: motivo };
+
+    if (await disponibilidad(cliente, envio.id) === false) {
+        return { respuesta: { status: 409, body: {
+            exito: false, codigo: 'sin_chofer_disponible',
+            error: 'Ya no hay choferes disponibles para esta carga. No iniciamos el cobro. Volvé a intentar más tarde.',
+        } } };
+    }
 
     const precio = await precioConCupon(cliente, { cuponCodigo, envio, usuario });
     if (precio.error) return { respuesta: precio.error };

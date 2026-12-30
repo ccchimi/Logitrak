@@ -51,6 +51,7 @@ export default function PagoScreen({ navigation, route }: any) {
     const envioCodigo: string = route?.params?.envioCodigo;
     const [envio, setEnvio] = useState<Envio | null>(null);
     const [bloqueo, setBloqueo] = useState('');
+    const [hayChofer, indicarDisponibilidad] = useState<boolean | null>(null);
     const [revision, revisar] = useState(0);
     const monto = envio?.precio ?? route?.params?.monto;
     const ocupado = useRef(false);
@@ -91,6 +92,7 @@ export default function PagoScreen({ navigation, route }: any) {
                 setBloqueo(e.archivadoEn ? 'Envío archivado' : estado);
                 return;
             }
+            indicarDisponibilidad(datos.hayChofer ?? null);
             const limite = Date.parse(e.pagoVenceEn ?? '');
             if (Number.isFinite(limite)) {
                 setVenceEn(limite);
@@ -240,6 +242,9 @@ export default function PagoScreen({ navigation, route }: any) {
                 <Text style={tema.estilo(styles.montoRef)}>No tenés cupones disponibles.</Text>}
             <SelectorCupon cupones={cupones} elegido={cupon} onElegir={setCupon} deshabilitado={procesando || buscando} />
             <Text style={tema.estilo(styles.seccionTitulo)}>Elegí cómo pagar</Text>
+            {hayChofer === true && <Text style={tema.estilo(styles.metodoDetalle)}>
+                Hay un vehículo compatible en línea. La asignación depende de que un chofer acepte el viaje.
+            </Text>}
 
             <TouchableOpacity accessibilityRole="button" disabled={sinValidar || procesando} style={tema.estilo([styles.metodoCard, sinValidar && styles.botonDeshabilitado])} onPress={() => void ejecutar(() => elegirQr('mercadopago'))} activeOpacity={0.85}>
                 <View style={tema.estilo([styles.metodoIcono, { backgroundColor: 'rgba(0, 177, 234, 0.16)' }])}>
@@ -380,6 +385,15 @@ export default function PagoScreen({ navigation, route }: any) {
         if (!envio) return <ActivityIndicator accessibilityLabel="Verificando cotización" color={tema.colores.acento} />;
         if (aprobado) return renderExito();
         if (vencido) return renderVencido();
+        if (hayChofer === false) return (
+            <View style={tema.estilo(styles.panel)}>
+                <Text accessibilityRole="alert" style={tema.estilo(styles.exitoSub)}>
+                    No hay choferes disponibles para esta carga. Podés actualizar o volver desde el detalle antes de que venza el pedido.
+                </Text>
+                <Boton texto="Actualizar estado" onPress={() => { setEnvio(null); revisar(n => n + 1); }} />
+                <Boton secundario texto="Ver detalle del envío" onPress={() => navigation.replace('DetalleEnvio', { codigo: envioCodigo })} />
+            </View>
+        );
         if (pago && pago.estado !== 'pendiente') return (
             <View style={tema.estilo(styles.panel)}>
                 <Text accessibilityRole="alert" style={tema.estilo(styles.exitoSub)}>Pago · {NOMBRE_ESTADO_PAGO_DETALLE[pago.estado]}</Text>

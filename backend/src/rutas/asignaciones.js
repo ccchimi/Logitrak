@@ -18,6 +18,19 @@ export const rutasAsignaciones = Router();
 
 const UMBRAL_INTERURBANO_KM = 50;
 
+rutasAsignaciones.post('/disponibilidad', autenticar, exigirRol('chofer'), async (req, res) => {
+    const disponible = req.body?.disponible;
+    if (typeof disponible !== 'boolean') {
+        return res.status(400).json({ exito: false, error: 'Indicá tu disponibilidad.' });
+    }
+    const resultado = await consultar(
+        `UPDATE choferes SET disponible_hasta = CASE WHEN $2 THEN now() + interval '45 seconds' ELSE NULL END
+         WHERE usuario_id = $1`, [req.usuario.id, disponible]
+    );
+    if (!resultado.rowCount) return res.status(403).json({ exito: false, error: 'No hay ficha de chofer.' });
+    return res.json({ exito: true });
+});
+
 function num(v) {
     const n = Number(v);
     return Number.isFinite(n) ? n : null;

@@ -15,6 +15,8 @@ Los tiempos estiman esfuerzo por tarea para una persona, sin esperas de proveedo
 - [ ] QA. Revisar visualmente recortes, contraste y legibilidad en web y teléfono antes de difundir.
 - [x] Desarrollo. Implementar mínimos por vehículo, comparar importes finales y mostrar el ajuste en el desglose. Mantener los mínimos en cero hasta validar precios.
 - [ ] Operaciones. Validar los cuatro vehículos, cupones y liquidaciones antes de activar mínimos. Verificar el despliegue de la API y la migración de tarifarios.
+- [x] Desarrollo. Consultar actividad y compatibilidad de la flota antes del pago. Revalidar en tarjeta y checkout.
+- [ ] Operaciones. [Probar la disponibilidad en teléfonos y activar el control](disponibilidad-prepago.md) después de actualizar la aplicación de choferes.
 - [x] Finanzas. Preparar [escenarios de tarifas y gastos](tarifas-piloto.md) para validar con choferes y comercios.
 - [ ] Comercial. Elegir una zona, franjas, vehículos y cargas admitidas. Entrevistar a cinco comercios sobre sus últimos diez envíos, costo, demoras, reclamos y disposición a repetir. Consultar a diez choferes por horarios y costo mínimo con regreso vacío. Registrar compromisos por franja.
 - [ ] Operaciones. Designar responsable y suplente para soporte, transferencias y devoluciones. Ensayar un pedido sin chofer y uno con destinatario ausente sin mover fondos.

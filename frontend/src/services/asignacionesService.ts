@@ -1,5 +1,11 @@
 import { llamarApi } from './api';
 
+export function indicarDisponibilidad(disponible: boolean) {
+    return llamarApi<{ exito: true }>('/api/asignaciones/disponibilidad', {
+        metodo: 'POST', conAuth: true, cuerpo: { disponible },
+    });
+}
+
 export type EstadoAsignacion = 'ofrecida' | 'aceptada' | 'rechazada' | 'expirada' | 'completada';
 export type PrioridadOferta = 'alta' | 'media' | 'baja';
 

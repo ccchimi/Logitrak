@@ -14,6 +14,7 @@ import { condicionesDePedidos, consultaPanel, consultaPedidos, resumenDelPanel }
 import { resumenDelChat, rolEnElChat } from '../../servicios/envios/chat.js';
 import { datosDelComprobante, generarComprobantePdf, nombreDelComprobante } from '../../servicios/envios/comprobante.js';
 import { SELECT_ENVIO, publicar, publicarPago, publicarEvento, choferIdDe, quienConsulta } from './comun.js';
+import { disponibilidad } from '../../servicios/envios/disponibilidad.js';
 
 export const rutasConsultas = Router();
 
@@ -172,16 +173,19 @@ rutasConsultas.get('/:codigo', autenticar, async (req, res) => {
         conFoto: Boolean(envio.foto_entrega_path),
     };
 
-    const [valoracion, reputacionChofer, ubicacionChofer, chat] = await Promise.all([
+    const [valoracion, reputacionChofer, ubicacionChofer, chat, hayChofer] = await Promise.all([
         valoracionDelEnvio(pool, envio.id),
         envio.chofer_id ? reputacionDelChofer(pool, envio.chofer_id) : null,
         ubicacionDelEnvio(pool, envio),
         resumenDelChat(pool, envio, rolEnElChat(envio, req.usuario, choferId)),
+        envio.cliente_id === req.usuario.id && envio.estado === 'pendiente' && envio.estado_pago !== 'pagado'
+            ? disponibilidad(pool, envio.id) : null,
     ]);
 
     return res.json({
         exito: true,
         envio: publicar(envio),
+        hayChofer,
         entrega,
         eventos: ev.rows.map(publicarEvento),
         pagos: pg.rows.map(publicarPago),

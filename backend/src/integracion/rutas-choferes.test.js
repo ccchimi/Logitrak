@@ -126,6 +126,39 @@ describe('/api/choferes y /api/asignaciones (integración)', { skip: SALTEAR }, 
     });
 
     describe('ofertas y tomar un envío', () => {
+        test('control previo al pago con presencia, capacidad, pausa y vencimiento', async t => {
+            const cli = await e.cuenta('cli.pres');
+            const moto = await chofer('moto.pres', 'moto');
+            const liviano = await e.crearEnvio(cli, { pagar: false });
+            const pesado = await e.crearEnvio(cli, { pagar: false, pesoKg: 20 });
+            const anterior = process.env.DISPONIBILIDAD_PREPAGO;
+            const presencia = (usuario, disponible) => e.http('post', '/api/asignaciones/disponibilidad', usuario).send({ disponible });
+            const consultar = async envio => (await e.http('get', '/api/envios/' + envio.codigo, cli)).body.hayChofer;
+            t.after(async () => {
+                if (anterior === undefined) delete process.env.DISPONIBILIDAD_PREPAGO;
+                else process.env.DISPONIBILIDAD_PREPAGO = anterior;
+                await presencia(moto, false);
+            });
+            process.env.DISPONIBILIDAD_PREPAGO = 'true';
+            assert.equal((await presencia(cli, true)).status, 403);
+            assert.equal((await presencia(moto, 'true')).status, 400);
+            assert.equal((await presencia(moto, true)).status, 200);
+            assert.equal(await consultar(liviano), true);
+            assert.equal(await consultar(pesado), false);
+            await presencia(moto, false);
+            assert.equal(await consultar(liviano), false);
+            for (const [ruta, datos] of [
+                ['checkout', { metodo: 'mercadopago' }],
+                ['tarjeta', { numero: '4509953566233704', titular: 'APRO', vencimiento: '11/30', cvv: '123', cuotas: 1 }],
+            ]) {
+                const r = await e.http('post', '/api/pagos/' + ruta, cli).send({ envioCodigo: liviano.codigo, ...datos });
+                assert.equal(r.status, 409);
+                assert.equal(r.body.codigo, 'sin_chofer_disponible');
+            }
+            await presencia(moto, true);
+            await e.pool.query("UPDATE choferes SET disponible_hasta = now() - interval '1 minute' WHERE codigo = $1", [moto.codigo]);
+            assert.equal(await consultar(liviano), false);
+        });
         test('el chofer ve los envíos pagos que entran en su vehículo, no los impagos ni los que no le caben', async () => {
             const cli = await e.cuenta('cho.of.cli');
             const moto = await chofer('cho.of.moto', 'moto');

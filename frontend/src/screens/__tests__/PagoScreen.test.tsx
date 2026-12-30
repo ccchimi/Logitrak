@@ -78,6 +78,18 @@ describe('Estado del envío antes de pagar', () => {
         expect(screen.queryByText('Mercado Pago')).toBeNull();
     });
 
+    test('sin chofer permite actualizar y muestra los métodos al recuperar disponibilidad', async () => {
+        (obtenerEnvio as jest.Mock)
+            .mockResolvedValueOnce({ envio, pagos: [], hayChofer: false })
+            .mockResolvedValueOnce({ envio, pagos: [], hayChofer: true });
+        await render(<PagoScreen navigation={{}} route={ruta} />);
+        expect(await screen.findByText(/No hay choferes disponibles/)).toBeOnTheScreen();
+        expect(screen.queryByText('Mercado Pago')).toBeNull();
+        await fireEvent.press(screen.getByText('Actualizar estado'));
+        expect(await screen.findByText(/Hay un vehículo compatible/)).toBeOnTheScreen();
+        expect(screen.getByText('Mercado Pago')).toBeOnTheScreen();
+    });
+
     test('un cobro real en procesamiento impide iniciar otro', async () => {
         (obtenerEnvio as jest.Mock).mockResolvedValueOnce({
             envio, pagos: [{ estado: 'pendiente', modoProc: 'real', pagoExtId: 'prueba' }],
