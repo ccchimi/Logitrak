@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { levantarApi, SALTEAR } from './entorno.js';
+
+test('el enlace de recuperación exige verificación, vence y solo se puede usar una vez', { skip: SALTEAR }, async t => {
+    const e = await levantarApi();
+    t.after(() => e.cerrar());
+    const { usuario, perfil, token } = await e.cuenta('email');
+    const email = usuario + '@example.org';
+    const api = (ruta, datos) => e.http('post', '/api/correo/' + ruta, { token }).send(datos);
+    const sql = texto => e.pool.query(texto, [perfil.id]);
+    await e.pool.query('UPDATE usuarios SET email = $2 WHERE id = $1', [perfil.id, email]);
+    const recibidos = [];
+    const entrega = Promise.withResolvers();
+    t.mock.method(globalThis, 'fetch', async (url, opciones) => {
+        assert.equal(url, 'https://api.resend.com/emails');
+        const mensaje = JSON.parse(opciones.body);
+        assert.deepEqual(mensaje.to, [email]);
+        recibidos.push(mensaje.text);
+        if (mensaje.text.includes('#recuperar=')) entrega.resolve(mensaje.text);
+        return { ok: true };
+    });
+    process.env.RESEND_API_KEY = 'prueba';
+    process.env.CORREO_REMITENTE = 'soporte@example.org';
+    process.env.URL_WEB_ACCESO = 'https://example.org/app/';
+    const verificar = () => api('verificar', {});
+    const confirmar = datos => api('confirmar', datos);
+    const pedir = nombre => api('recuperar', { usuario: nombre });
+    assert.equal((await verificar()).status, 200);
+    const ver = { tipo: 'verificar', token: recibidos[0].match(/#verificar=([a-f0-9]+)/)[1], contrasenaActual: e.clave };
+    assert.equal((await confirmar({ ...ver, contrasenaActual: 'incorrecta' })).status, 400);
+    assert.equal((await confirmar(ver)).status, 200);
+    assert.equal((await confirmar(ver)).status, 400);
+    const desconocido = await pedir('no.existe.' + perfil.id);
+    const pedido = await pedir(usuario);
+    assert.equal(pedido.status, 202);
+    assert.deepEqual(pedido.body, desconocido.body);
+    const texto = await Promise.race([entrega.promise, new Promise((_, rechazar) => {
+        setTimeout(() => rechazar(new Error('El proveedor simulado no recibió el correo')), 5000).unref();
+    })]);
+    const nueva = 'Clave-nueva-456';
+    const datos = { tipo: 'recuperar', token: texto.match(/#recuperar=([a-f0-9]+)/)[1], nueva, confirmacion: nueva };
+    await sql("UPDATE usuarios SET enlace_vence_en = now() - interval '1 minute' WHERE id = $1");
+    assert.equal((await confirmar(datos)).status, 400);
+    await sql("UPDATE usuarios SET enlace_vence_en = now() + interval '1 minute' WHERE id = $1");
+    const intentos = await Promise.all([confirmar(datos), confirmar(datos)]);
+    assert.deepEqual(intentos.map(r => r.status).sort(), [200, 400]);
+    assert.equal((await sql('SELECT 1 FROM sesiones WHERE usuario_id = $1 AND revocado_en IS NULL')).rowCount, 0);
+    assert.equal((await e.http('post', '/api/auth/login').send({ usuario, contrasena: nueva })).status, 200);
+    await sql("UPDATE usuarios SET email = 'otro' || id || '@example.org' WHERE id = $1");
+    assert.equal((await sql('SELECT correo_verificado_en FROM usuarios WHERE id = $1')).rows[0].correo_verificado_en, null);
+});

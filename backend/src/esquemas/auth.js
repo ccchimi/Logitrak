@@ -7,7 +7,7 @@ const CONTRASENA_CORTA = 'La contraseña debe tener al menos 8 caracteres.';
 const CONTRASENA_LARGA = 'La contraseña no puede superar los 128 caracteres.';
 const NO_COINCIDEN = 'Las contraseñas no coinciden.';
 
-const contrasenaNueva = z.string({ error: CONTRASENA_CORTA }).min(8, CONTRASENA_CORTA).max(128, CONTRASENA_LARGA);
+export const contrasenaNueva = z.string({ error: CONTRASENA_CORTA }).min(8, CONTRASENA_CORTA).max(128, CONTRASENA_LARGA);
 
 const coincidir = (campo) => (d) => d[campo] === d.confirmacion;
 
