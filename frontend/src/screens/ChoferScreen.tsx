@@ -2,13 +2,14 @@ import { useIsFocused } from "@react-navigation/native";
 import AvisoDocumentacion from "../components/chofer/AvisoDocumentacion";
 import { useTema } from "../hooks/useTema";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, useWindowDimensions, View, Switch, StyleSheet } from "react-native";
+import { AppState, ScrollView, Text, useWindowDimensions, View, Switch, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "../styles/ChoferStyles";
 import { formatearARS } from "../helpers/formato";
 import { obtenerUsuarioSesion } from "../services/authService";
 import {
   listarOfertas,
+  indicarDisponibilidad,
   tomarEnvio,
   obtenerAsignacionActiva,
   listarAsignaciones,
@@ -62,6 +63,31 @@ export default function ChoferScreen({ navigation, route }: any) {
   }, []);
 
   const visible = useIsFocused();
+  const [enPrimerPlano, actualizarFoco] = useState(AppState.currentState === "active");
+  useEffect(() => {
+    const cambio = AppState.addEventListener("change", estado => actualizarFoco(estado === "active"));
+    return () => cambio.remove();
+  }, []);
+  const disponible = visible && enPrimerPlano && online && !viajeActivo;
+  const envioPresencia = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!disponible) return;
+    let vigente = true;
+    // Serializar el encendido y apagado para que una respuesta lenta no revierta una pausa.
+    const informar = (valor: boolean) => {
+      envioPresencia.current = envioPresencia.current.then(async () => {
+        if (valor && !vigente) return;
+        await indicarDisponibilidad(valor);
+      }).catch(() => undefined);
+    };
+    informar(true);
+    const pulso = setInterval(() => informar(true), 15000);
+    return () => {
+      vigente = false;
+      clearInterval(pulso);
+      informar(false);
+    };
+  }, [disponible]);
   const consultando = useRef(false);
   const aceptando = useRef(false);
   const cargarOfertas = useCallback(async (silencioso = false) => {
@@ -94,10 +120,10 @@ export default function ChoferScreen({ navigation, route }: any) {
   const actividad = useMemo(() => actividadReciente(historial, busqueda, reciente), [historial, busqueda, reciente]);
 
   useEffect(() => {
-    if (!visible || !online || viajeActivo || tomando) return;
+    if (!disponible || tomando) return;
     const id = setInterval(() => void cargarOfertas(true), 15000);
     return () => clearInterval(id);
-  }, [visible, online, viajeActivo, tomando, cargarOfertas]);
+  }, [disponible, tomando, cargarOfertas]);
 
   const verDetalle = (codigo: string) => navigation.navigate("DetalleEnvio", { codigo });
 

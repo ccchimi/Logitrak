@@ -176,6 +176,7 @@ export interface ReputacionChofer {
 }
 
 export interface DetalleEnvio {
+    hayChofer?: boolean | null;
     envio: Envio;
     eventos: EventoEnvio[];
     pagos: PagoDeEnvio[];
@@ -194,6 +195,7 @@ export async function obtenerEnvio(codigo: string): Promise<DetalleEnvio | null>
     return r.exito
         ? {
               envio: r.envio,
+              hayChofer: r.hayChofer,
               eventos: r.eventos,
               pagos: r.pagos ?? [],
               entrega: r.entrega ?? null,
