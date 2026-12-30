@@ -229,10 +229,10 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
             ])}
           >
             <View style={tema.estilo(styles.inner)}>
-              <Text style={styles.heroKicker}>Logística inteligente</Text>
+              <Text style={styles.heroKicker}>Versión de demostración</Text>
 
               <Text style={[styles.heroTitle, isMobile && styles.heroTitleM]}>
-                Envíos{"\n"}sin <Text style={styles.accentText}>demoras.</Text>
+                Cotizá{"\n"}tu <Text style={styles.accentText}>envío.</Text>
               </Text>
 
               <Text
@@ -241,8 +241,8 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
                   isMobile && styles.heroParagraphM,
                 ]}
               >
-                Recogemos en tu puerta y entregamos en tiempo récord. Simple,
-                confiable, rápido.
+                Probá el cotizador de Boxy. Las cifras, empresas, opiniones,
+                coberturas, servicios y planes de esta página son ejemplos.
               </Text>
 
               <TouchableOpacity accessibilityRole="button"

@@ -1,5 +1,7 @@
 # Hoja de ruta hacia el lanzamiento
 
+Ver el [plan de acción por entregas](plan-de-accion.md) para el orden de ejecución, responsables y criterios de avance. Esta lista conserva el detalle de configuración.
+
 La tesis se aprobó el 23/12/2026. Este documento ordena lo que falta para
 operar Logitrak comercialmente. El detalle de cada punto está en
 [pendientes-logitrak.md](pendientes-logitrak.md) (los números entre paréntesis
