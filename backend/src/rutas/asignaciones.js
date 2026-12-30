@@ -12,20 +12,15 @@ import { guardarFotoEntrega, leerFoto, MAX_INTENTOS_PIN, pinCorrecto } from '../
 import { ERROR_VIAJE_EN_CURSO, puedeLlevar, tieneViajeEnCurso } from '../servicios/envios/compatibilidad.js';
 import { estadoDocumentacion } from '../servicios/documentacionChofer.js';
 import { generarLiquidaciones } from '../servicios/pagos/liquidaciones.js';
+import { pagoChoferDe } from '../servicios/pagos/tarifa.js';
 
 export const rutasAsignaciones = Router();
 
-const COMISION_CHOFER = 0.78;
 const UMBRAL_INTERURBANO_KM = 50;
 
 function num(v) {
     const n = Number(v);
     return Number.isFinite(n) ? n : null;
-}
-
-function pagoChoferDe(tarifa) {
-    const base = num(tarifa) ?? 0;
-    return Math.round((base * COMISION_CHOFER) / 50) * 50;
 }
 
 function prioridadDe(categoria, distanciaKm) {

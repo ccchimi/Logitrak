@@ -14,27 +14,19 @@ import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS, styles } from "../styles/InicioStyles";
 import {
-  coverageCities,
-  coverageStats,
   features,
   solutions,
-  stats,
   steps,
-  trustedBy,
 } from "../constants/contenidoInicio";
 import Desplegable from "../components/Desplegable";
 import { useMovimientoReducido } from "../hooks/useMovimientoReducido";
 import PieInicio from "../components/inicio/PieInicio";
-import SeccionApp from "../components/inicio/SeccionApp";
 import SeccionFaq from "../components/inicio/SeccionFaq";
-import SeccionPlanes from "../components/inicio/SeccionPlanes";
-import SeccionTestimonios from "../components/inicio/SeccionTestimonios";
-import SeccionTracking from "../components/inicio/SeccionTracking";
 import type { RefScrollView, RefView } from "../types/refs";
 import { avisarPortadaLista } from "../hooks/useFuentesApp";
 import type { PaginaPublica } from "../helpers/paginasPublicas";
 
-type SectionKey = "services" | "solutions" | "how" | "coverage" | "plans";
+type SectionKey = "services" | "solutions" | "how" | "coverage";
 
 type InicioProps = {
   onGoLogin: () => void;
@@ -49,7 +41,9 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
   const insets = useSafeAreaInsets();
 
   const isMobile = width < 900 * Math.max(1, fontScale);
-  const cardColumns = isMobile ? 1 : width < 1100 ? 2 : 3;
+  const enMovil = <T,>(estilo: T) => isMobile ? estilo : undefined;
+  const columnasEscritorio = width < 1100 ? 2 : 3;
+  const cardColumns = isMobile ? 1 : columnasEscritorio;
   const contentWidth = Math.min(width - (isMobile ? 40 : 96), 1180);
   const solWidth: DimensionValue =
     (contentWidth - 20 * (cardColumns - 1)) / cardColumns;
@@ -82,10 +76,6 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
     onGoLogin();
   };
 
-  const guardarSeccion = (section: SectionKey) => (node: RefView | null) => {
-    sectionRefs.current[section] = node;
-  };
-
   return (
     <View style={tema.estilo(styles.root)}>
       <StatusBar style={tema.claro ? "dark" : "light"} />
@@ -94,7 +84,7 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
         style={tema.estilo([
           styles.nav,
           { minHeight: navH, paddingTop: insets.top },
-          isMobile && styles.navM,
+          enMovil(styles.navM),
         ])}
       >
         <TouchableOpacity accessibilityRole="button" onPress={irArriba}>
@@ -115,10 +105,6 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
 
             <TouchableOpacity accessibilityRole="button" onPress={() => irASeccion("coverage")}>
               <Text style={tema.estilo(styles.navLink)}>Cobertura</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity accessibilityRole="button" onPress={() => irASeccion("plans")}>
-              <Text style={tema.estilo(styles.navLink)}>Planes</Text>
             </TouchableOpacity>
 
             <Pressable accessibilityRole="button"
@@ -188,13 +174,6 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
             <Text style={tema.estilo(styles.menuLinkText)}>Cobertura</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity accessibilityRole="button"
-            style={tema.estilo(styles.menuLink)}
-            onPress={() => irASeccion("plans")}
-          >
-            <Text style={tema.estilo(styles.menuLinkText)}>Planes</Text>
-          </TouchableOpacity>
-
           <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.menuCta)} onPress={irAlLogin}>
             <Text style={tema.estilo(styles.menuCtaText)}>Login | Registro</Text>
           </TouchableOpacity>
@@ -225,28 +204,28 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
           <View
             style={tema.estilo([
               styles.heroContent,
-              isMobile && styles.heroContentM,
+              enMovil(styles.heroContentM),
             ])}
           >
             <View style={tema.estilo(styles.inner)}>
-              <Text style={styles.heroKicker}>Logística inteligente</Text>
+              <Text style={styles.heroKicker}>Versión de demostración</Text>
 
-              <Text style={[styles.heroTitle, isMobile && styles.heroTitleM]}>
-                Envíos{"\n"}sin <Text style={styles.accentText}>demoras.</Text>
+              <Text style={[styles.heroTitle, enMovil(styles.heroTitleM)]}>
+                Cotizá{"\n"}tu <Text style={styles.accentText}>envío.</Text>
               </Text>
 
               <Text
                 style={[
                   styles.heroParagraph,
-                  isMobile && styles.heroParagraphM,
+                  enMovil(styles.heroParagraphM),
                 ]}
               >
-                Recogemos en tu puerta y entregamos en tiempo récord. Simple,
-                confiable, rápido.
+                Contale a Boxy qué necesitás enviar y adónde. Revisá el precio
+                estimado antes de confirmar.
               </Text>
 
               <TouchableOpacity accessibilityRole="button"
-                style={tema.estilo([styles.heroButton, isMobile && styles.heroButtonM])}
+                style={tema.estilo([styles.heroButton, enMovil(styles.heroButtonM)])}
                 onPress={irAlLogin}
               >
                 <Text style={tema.estilo(styles.heroButtonText)}>Empezar ahora</Text>
@@ -255,49 +234,9 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
           </View>
         </View>
 
-        <View style={tema.estilo(styles.statsBand)}>
-          <View style={tema.estilo([styles.statsBar, isMobile && styles.column])}>
-            {stats.map((item, index) => (
-              <View
-                key={item.label}
-                style={tema.estilo([
-                  styles.statItem,
-                  isMobile && styles.statItemM,
-                  !isMobile && index !== stats.length - 1 && styles.borderRight,
-                  isMobile && index !== stats.length - 1 && styles.statDividerM,
-                ])}
-              >
-                <Text style={tema.estilo([styles.statNum, isMobile && styles.statNumM])}>
-                  {item.num}
-                </Text>
-                <Text style={tema.estilo(styles.statLabel)}>{item.label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <View style={tema.estilo(styles.trustedStrip)}>
-          <View style={tema.estilo(styles.inner)}>
-            <Text style={tema.estilo(styles.trustedLabel)}>
-              Empresas que confían en logitrak.
-            </Text>
-
-            <View style={tema.estilo(styles.trustedRow)}>
-              {trustedBy.map((nombre) => (
-                <Text
-                  key={nombre}
-                  style={tema.estilo([styles.trustedItem, isMobile && styles.trustedItemM])}
-                >
-                  {nombre}
-                </Text>
-              ))}
-            </View>
-          </View>
-        </View>
-
         <View
-          style={tema.estilo([styles.features, isMobile && styles.sectionM])}
-          ref={guardarSeccion("services")}
+          style={tema.estilo([styles.features, enMovil(styles.sectionM)])}
+          ref={node => { sectionRefs.current.services = node; }}
         >
           <View style={tema.estilo(styles.inner)}>
             <View style={tema.estilo(styles.sectionHead)}>
@@ -305,24 +244,24 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
               <Text
                 style={tema.estilo([
                   styles.sectionTitleDark,
-                  isMobile && styles.sectionTitleM,
+                  enMovil(styles.sectionTitleM),
                 ])}
               >
                 Logística diseñada para moverse
               </Text>
             </View>
 
-            <View style={tema.estilo([styles.featuresGrid, isMobile && styles.column])}>
+            <View style={tema.estilo([styles.featuresGrid, enMovil(styles.column)])}>
               {features.map((item, index) => (
                 <View
                   key={item.title}
                   style={tema.estilo([
                     styles.featCard,
-                    isMobile && styles.fullWidthM,
+                    enMovil(styles.fullWidthM),
                     !isMobile &&
                       index !== features.length - 1 &&
                       styles.cardDivider,
-                    isMobile && styles.cardMobileMargin,
+                    enMovil(styles.cardMobileMargin),
                   ])}
                 >
                   <View style={tema.estilo(styles.featIcon)}>
@@ -337,8 +276,8 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
         </View>
 
         <View
-          style={tema.estilo([styles.solutions, isMobile && styles.sectionM])}
-          ref={guardarSeccion("solutions")}
+          style={tema.estilo([styles.solutions, enMovil(styles.sectionM)])}
+          ref={node => { sectionRefs.current.solutions = node; }}
         >
           <View style={tema.estilo(styles.inner)}>
             <View style={tema.estilo(styles.sectionHead)}>
@@ -346,14 +285,13 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
               <Text
                 style={tema.estilo([
                   styles.sectionTitleDark,
-                  isMobile && styles.sectionTitleM,
+                  enMovil(styles.sectionTitleM),
                 ])}
               >
-                Una operación para cada necesidad
+                Qué datos necesita Boxy
               </Text>
               <Text style={tema.estilo(styles.sectionIntro)}>
-                Desde la última milla hasta el comercio exterior, cubrimos toda
-                la cadena con la misma trazabilidad.
+                Tené estos datos a mano para calcular el envío.
               </Text>
             </View>
 
@@ -368,7 +306,6 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
                   </View>
                   <Text style={tema.estilo(styles.solTitle)}>{item.title}</Text>
                   <Text style={tema.estilo(styles.solText)}>{item.text}</Text>
-                  <Text style={tema.estilo(styles.solLink)}>Conocer más →</Text>
                 </View>
               ))}
             </View>
@@ -376,27 +313,27 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
         </View>
 
         <View
-          style={tema.estilo([styles.how, isMobile && styles.sectionM])}
-          ref={guardarSeccion("how")}
+          style={tema.estilo([styles.how, enMovil(styles.sectionM)])}
+          ref={node => { sectionRefs.current.how = node; }}
         >
           <View style={tema.estilo(styles.inner)}>
             <Text style={tema.estilo(styles.sectionKickerLight)}>El Proceso</Text>
             <Text
               style={tema.estilo([
                 styles.sectionTitleLight,
-                isMobile && styles.sectionTitleM,
+                enMovil(styles.sectionTitleM),
               ])}
             >
-              Cuatro pasos, un solo día
+              Del pedido a la entrega
             </Text>
 
-            <View style={tema.estilo([styles.steps, isMobile && styles.column])}>
+            <View style={tema.estilo([styles.steps, enMovil(styles.column)])}>
               {steps.map((item) => (
                 <View
                   key={item.num}
-                  style={tema.estilo([styles.step, isMobile && styles.stepM])}
+                  style={tema.estilo([styles.step, enMovil(styles.stepM)])}
                 >
-                  <Text style={tema.estilo([styles.stepNum, isMobile && styles.stepNumM])}>
+                  <Text style={tema.estilo([styles.stepNum, enMovil(styles.stepNumM)])}>
                     {item.num}
                   </Text>
                   <Text style={tema.estilo(styles.stepTitle)}>{item.title}</Text>
@@ -408,82 +345,46 @@ export default function Inicio({ onGoLogin, onGoRegistro, onAbrirPagina }: Inici
         </View>
 
         <View
-          style={tema.estilo([styles.coverage, isMobile && styles.sectionM])}
-          ref={guardarSeccion("coverage")}
+          style={tema.estilo([styles.coverage, enMovil(styles.sectionM)])}
+          ref={node => { sectionRefs.current.coverage = node; }}
         >
           <View
             style={tema.estilo([
               styles.inner,
               styles.coverageInner,
-              isMobile && styles.column,
-              isMobile && styles.stackGapM,
+              enMovil(styles.column),
+              enMovil(styles.stackGapM),
             ])}
           >
-            <View style={tema.estilo([styles.coverageLeft, isMobile && styles.fullWidthM])}>
+            <View style={tema.estilo([styles.coverageLeft, enMovil(styles.fullWidthM)])}>
               <Text style={tema.estilo(styles.sectionKickerLight)}>Cobertura</Text>
               <Text
                 style={tema.estilo([
                   styles.sectionTitleLight,
-                  isMobile && styles.sectionTitleM,
+                  enMovil(styles.sectionTitleM),
                 ])}
               >
-                Llegamos donde tu negocio crece
+                Estamos preparando el piloto
               </Text>
               <Text style={tema.estilo(styles.coverageParagraph)}>
-                Cubrimos el país conectando grandes ciudades y localidades del
-                interior con el mismo estándar.
+                La zona y los horarios todavía están por confirmar.
+                Una cotización de prueba no reserva un vehículo.
               </Text>
-
-              <View
-                style={tema.estilo([
-                  styles.coverageStatsRow,
-                  isMobile && styles.coverageStatsRowM,
-                ])}
-              >
-                {coverageStats.map((item) => (
-                  <View key={item.label}>
-                    <Text style={tema.estilo(styles.coverageStatNum)}>{item.num}</Text>
-                    <Text style={tema.estilo(styles.coverageStatLabel)}>{item.label}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            <View style={tema.estilo([styles.coverageRight, isMobile && styles.fullWidthM])}>
-              {coverageCities.map((ciudad) => (
-                <View key={ciudad} style={tema.estilo(styles.cityChip)}>
-                  <Text style={tema.estilo(styles.cityChipText)}>{ciudad}</Text>
-                </View>
-              ))}
             </View>
           </View>
         </View>
 
-        <SeccionTracking isMobile={isMobile} />
-
-        <SeccionTestimonios isMobile={isMobile} solWidth={solWidth} />
-
-        <SeccionPlanes
-          isMobile={isMobile}
-          sectionRef={guardarSeccion("plans")}
-          ancho={contentWidth}
-          escala={fontScale}
-          onRegistro={onGoRegistro}
-        />
-
-        <SeccionApp isMobile={isMobile} />
-
         <SeccionFaq isMobile={isMobile} />
 
-        <View style={tema.estilo([styles.ctaBand, isMobile && styles.ctaBandM])}>
-          <Text style={tema.estilo([styles.ctaTitle, isMobile && styles.ctaTitleM])}>
+        <View style={tema.estilo([styles.ctaBand, enMovil(styles.ctaBandM)])}>
+          <Text style={tema.estilo([styles.ctaTitle, enMovil(styles.ctaTitleM)])}>
             ¿Listo para mover tu logística?
           </Text>
           <Text style={tema.estilo(styles.ctaText)}>
-            Creá tu cuenta en minutos y despachá tu primer envío hoy mismo.
+            Creá una cuenta para probar el cotizador.
           </Text>
-          <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.ctaButton)} onPress={irAlLogin}>
-            <Text style={tema.estilo(styles.ctaButtonText)}>Empezar ahora</Text>
+          <TouchableOpacity accessibilityRole="button" style={tema.estilo(styles.ctaButton)} onPress={onGoRegistro}>
+            <Text style={tema.estilo(styles.ctaButtonText)}>Crear cuenta</Text>
           </TouchableOpacity>
         </View>
 

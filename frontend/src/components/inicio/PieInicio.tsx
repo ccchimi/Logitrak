@@ -39,22 +39,6 @@ export default function PieInicio({
           </View>
 
           <View style={tema.estilo(styles.footerCol)}>
-            <Text style={tema.estilo(styles.footerColTitle)}>Producto</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Soluciones</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Cobertura</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Planes</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>App móvil</Text>
-          </View>
-
-          <View style={tema.estilo(styles.footerCol)}>
-            <Text style={tema.estilo(styles.footerColTitle)}>Empresa</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Nosotros</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Trabajá con nosotros</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Prensa</Text>
-            <Text style={tema.estilo(styles.footerColLink)}>Contacto</Text>
-          </View>
-
-          <View style={tema.estilo(styles.footerCol)}>
             <Text style={tema.estilo(styles.footerColTitle)}>Legal</Text>
             {enlace('Términos y condiciones', 'terminos')}
             {enlace('Política de privacidad', 'privacidad')}

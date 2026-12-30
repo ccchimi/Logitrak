@@ -1,5 +1,5 @@
 import { validarCarga } from './coherencia';
-import { CONFIG_OPERATIVA, FLOTA } from './conocimiento';
+import { CONFIG_OPERATIVA, FLOTA, MINIMOS_ARS } from './conocimiento';
 import { analizarDireccion, esMismaDireccion, estimarDistancia, type EstimacionDistancia } from './direcciones';
 import {
     AnalisisDireccion,
@@ -72,7 +72,8 @@ export function seleccionarVehiculo(
     bultos: number,
     volumenDm3: number,
     carga: PerfilCarga,
-    distanciaKm: number
+    distanciaKm: number,
+    precioFinal?: (vehiculo: VehiculoFlota) => number
 ): SeleccionVehiculo | null {
     const candidatos = FLOTA.filter((v) => {
         if (pesoFacturableKg > v.maxKg || bultos > v.maxBultos || volumenDm3 > v.maxVolumenDm3) {
@@ -88,7 +89,7 @@ export function seleccionarVehiculo(
 
     let mejor: SeleccionVehiculo | null = null;
     for (const vehiculo of candidatos) {
-        const costo =
+        const costo = precioFinal?.(vehiculo) ??
             vehiculo.tarifaBase +
             Math.ceil(pesoFacturableKg) * vehiculo.porKg +
             bultos * vehiculo.porBulto +
@@ -175,6 +176,81 @@ export function distanciaPorCallePlausible(estimadaKm: number, calleKm: number):
 function redondear(monto: number): number {
     const { redondeoARS } = CONFIG_OPERATIVA;
     return Math.round(monto / redondeoARS) * redondeoARS;
+}
+
+function precioDeViaje(
+    vehiculo: VehiculoFlota, pesoFacturableKg: number, bultos: number,
+    distancia: EstimacionDistancia, carga: PerfilCarga,
+    valorDeclarado: SolicitudCotizacion['valorDeclarado'], factores: FactoresContexto
+) {
+    const desglose: LineaDesglose[] = [];
+
+    desglose.push({ concepto: `Cargo base — ${vehiculo.nombre}`, monto: vehiculo.tarifaBase, tipo: 'base' });
+    desglose.push({
+        concepto: `Flete por peso facturable (${Math.ceil(pesoFacturableKg)} kg)`,
+        monto: Math.ceil(pesoFacturableKg) * vehiculo.porKg,
+        tipo: 'variable',
+    });
+    desglose.push({
+        concepto: `Manipuleo de ${bultos} bulto(s)`,
+        monto: bultos * vehiculo.porBulto,
+        tipo: 'variable',
+    });
+    desglose.push({
+        concepto: `Recorrido ${distancia.km} km${distancia.estimada ? ' (estimado)' : ''}`,
+        monto: Math.round(distancia.km * vehiculo.porKm),
+        tipo: 'variable',
+    });
+
+    if (distancia.km > CONFIG_OPERATIVA.umbralInterurbanoKm) {
+        desglose.push({
+            concepto: 'Peajes y gastos de ruta estimados',
+            monto: Math.ceil(distancia.km / 50) * CONFIG_OPERATIVA.peajeCada50KmARS,
+            tipo: 'recargo',
+        });
+    }
+
+    const subtotal = desglose.reduce((acc, l) => acc + l.monto, 0);
+
+    if (carga.recargoPct > 0) {
+        desglose.push({
+            concepto: `Manejo especial — ${carga.etiqueta} (+${carga.recargoPct}%)`,
+            monto: Math.round((subtotal * carga.recargoPct) / 100),
+            tipo: 'recargo',
+        });
+    }
+
+    if (valorDeclarado && valorDeclarado > 0) {
+        desglose.push({
+            concepto: 'Seguro de mercadería (valor declarado)',
+            monto: Math.round(valorDeclarado * CONFIG_OPERATIVA.seguroPctValorDeclarado),
+            tipo: 'recargo',
+        });
+    }
+
+    const subtotalConRecargos = desglose.reduce((acc, l) => acc + l.monto, 0);
+    const multiplicadorTotal =
+        factores.multiplicadorHorario * factores.multiplicadorDia * factores.multiplicadorDemanda;
+    const ajusteDinamico = Math.round(subtotalConRecargos * (multiplicadorTotal - 1));
+
+    if (ajusteDinamico !== 0) {
+        desglose.push({
+            concepto: `Ajuste dinámico (${factores.descripcionFranja})`,
+            monto: ajusteDinamico,
+            tipo: ajusteDinamico > 0 ? 'recargo' : 'descuento',
+        });
+    }
+
+    const total = subtotalConRecargos + ajusteDinamico;
+    const minimo = MINIMOS_ARS[vehiculo.id];
+    if (!Number.isSafeInteger(minimo) || minimo < 0 || minimo % CONFIG_OPERATIVA.redondeoARS !== 0) {
+        throw new Error('Mínimo inválido para ' + vehiculo.id);
+    }
+    if (redondear(total) < minimo) {
+        desglose.push({ concepto: 'Ajuste por tarifa mínima', monto: minimo - total, tipo: 'recargo' });
+        return { precio: minimo, desglose };
+    }
+    return { precio: redondear(total), desglose };
 }
 
 export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion {
@@ -297,7 +373,12 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
     const distancia = distanciaPorCalle(solicitud.distanciaPorCalleKm) ?? estimarDistancia(origen, destino);
     const factores = calcularFactoresContexto(fecha, origen, destino);
 
-    const seleccion = seleccionarVehiculo(pesoFacturableKg, bultos, volumenTotalDm3, carga, distancia.km);
+    const calcularPrecio = (vehiculo: VehiculoFlota) => precioDeViaje(
+        vehiculo, pesoFacturableKg, bultos, distancia, carga, solicitud.valorDeclarado, factores
+    );
+    const seleccion = seleccionarVehiculo(
+        pesoFacturableKg, bultos, volumenTotalDm3, carga, distancia.km, v => calcularPrecio(v).precio
+    );
     if (!seleccion) {
         return {
             exito: false,
@@ -314,65 +395,7 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
     }
 
     const { vehiculo } = seleccion;
-    const desglose: LineaDesglose[] = [];
-
-    desglose.push({ concepto: `Cargo base — ${vehiculo.nombre}`, monto: vehiculo.tarifaBase, tipo: 'base' });
-    desglose.push({
-        concepto: `Flete por peso facturable (${Math.ceil(pesoFacturableKg)} kg)`,
-        monto: Math.ceil(pesoFacturableKg) * vehiculo.porKg,
-        tipo: 'variable',
-    });
-    desglose.push({
-        concepto: `Manipuleo de ${bultos} bulto(s)`,
-        monto: bultos * vehiculo.porBulto,
-        tipo: 'variable',
-    });
-    desglose.push({
-        concepto: `Recorrido ${distancia.km} km${distancia.estimada ? ' (estimado)' : ''}`,
-        monto: Math.round(distancia.km * vehiculo.porKm),
-        tipo: 'variable',
-    });
-
-    if (distancia.km > CONFIG_OPERATIVA.umbralInterurbanoKm) {
-        desglose.push({
-            concepto: 'Peajes y gastos de ruta estimados',
-            monto: Math.ceil(distancia.km / 50) * CONFIG_OPERATIVA.peajeCada50KmARS,
-            tipo: 'recargo',
-        });
-    }
-
-    const subtotal = desglose.reduce((acc, l) => acc + l.monto, 0);
-
-    if (carga.recargoPct > 0) {
-        desglose.push({
-            concepto: `Manejo especial — ${carga.etiqueta} (+${carga.recargoPct}%)`,
-            monto: Math.round((subtotal * carga.recargoPct) / 100),
-            tipo: 'recargo',
-        });
-    }
-
-    if (solicitud.valorDeclarado && solicitud.valorDeclarado > 0) {
-        desglose.push({
-            concepto: 'Seguro de mercadería (valor declarado)',
-            monto: Math.round(solicitud.valorDeclarado * CONFIG_OPERATIVA.seguroPctValorDeclarado),
-            tipo: 'recargo',
-        });
-    }
-
-    const subtotalConRecargos = desglose.reduce((acc, l) => acc + l.monto, 0);
-    const multiplicadorTotal =
-        factores.multiplicadorHorario * factores.multiplicadorDia * factores.multiplicadorDemanda;
-    const ajusteDinamico = Math.round(subtotalConRecargos * (multiplicadorTotal - 1));
-
-    if (ajusteDinamico !== 0) {
-        desglose.push({
-            concepto: `Ajuste dinámico (${factores.descripcionFranja})`,
-            monto: ajusteDinamico,
-            tipo: ajusteDinamico > 0 ? 'recargo' : 'descuento',
-        });
-    }
-
-    const precio = redondear(desglose.reduce((acc, l) => acc + l.monto, 0));
+    const { precio, desglose } = calcularPrecio(vehiculo);
     const tiempos = estimarTiempos(fecha, distancia.km, vehiculo, factores);
 
     const estimacion = Math.round(

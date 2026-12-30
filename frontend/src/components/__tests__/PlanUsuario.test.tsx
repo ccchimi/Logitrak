@@ -19,20 +19,12 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 afterEach(() => jest.restoreAllMocks());
 
-test.each([360, 390, 768, 932, 1024, 1440, 1920])("accesos al comparador con ancho %i", async width => {
+test.each([360, 390, 768, 932, 1024, 1440, 1920])("sin suscripción no se anuncian planes con ancho %i", async width => {
   const height = width === 932 ? 430 : 800;
   jest.spyOn(Dimensions, "get").mockReturnValue({ width, height, fontScale: 1, scale: 1 });
   const navigation = { navigate: jest.fn(), goBack: jest.fn(), canGoBack: () => false };
   const panel = await render(<AppShell route={{ name: "Home" }} navigation={navigation}><Text>Panel</Text></AppShell>);
-  if (width >= 1024) {
-    await fireEvent.press(screen.getByText("FREE"));
-    expect(screen.getByText("TU PLAN ACTUAL")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByLabelText("Cerrar comparador de planes"));
-    expect(screen.queryByText("TU PLAN ACTUAL")).toBeNull();
-    expect(navigation.navigate).not.toHaveBeenCalled();
-  } else {
-    expect(screen.queryByText("FREE")).toBeNull();
-  }
+  expect(screen.queryByText("FREE")).toBeNull();
   await panel.unmount();
   const props = { nombre: mockCliente.nombreCompleto, usuario: mockCliente.usuario, rolVisible: "Cliente",
     miembroDesde: null, onEditar: jest.fn(), onSoporte: jest.fn() };
@@ -41,6 +33,10 @@ test.each([360, 390, 768, 932, 1024, 1440, 1920])("accesos al comparador con anc
   await perfil.rerender(<TarjetaInformacion {...props} perfil={null} cargando={false} />);
   expect(screen.queryByText("Ver planes")).toBeNull();
   await perfil.rerender(<TarjetaInformacion {...props} perfil={mockCliente} cargando={false} />);
+  expect(screen.queryByText("PLAN FREE")).toBeNull();
+  expect(screen.queryByText("Ver planes")).toBeNull();
+  await perfil.unmount();
+  await render(<PlanUsuario plan="Free" perfil />);
   expect(screen.getByText("PLAN FREE")).toBeOnTheScreen();
   await fireEvent.press(screen.getByText("Ver planes"));
   expect(screen.getByRole("button", { name: "Plan actual" })).toBeDisabled();
@@ -57,7 +53,7 @@ test("solo clientes con información disponible ven un plan", () => {
   for (const rol of ["admin", "chofer", "soporte", undefined] as const) expect(planActual(rol)).toBeNull();
   expect(planActual("cliente", "error")).toBeNull();
   expect(planActual("cliente", "cargando")).toBeNull();
-  expect(planActual("cliente")).toBe("Free");
+  expect(planActual("cliente")).toBeNull();
   expect(planActual("cliente", "Pyme")).toBe("Pyme");
 });
 
