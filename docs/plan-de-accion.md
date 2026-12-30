@@ -9,7 +9,10 @@ Los tiempos estiman esfuerzo por tarea para una persona, sin esperas de proveedo
 - [x] Producto. Identificar la demo al entrar y retirar la promesa de entrega sin demoras del encabezado.
 - [x] Desarrollo. Simular margen por viaje y punto de equilibrio con el mismo redondeo que las ofertas.
 - [x] Producto. Retirar de la portada cifras, logos, testimonios, cobertura, precios, seguros y servicios ficticios. Revisar FAQ y pie. Ocultar planes en cuentas sin suscripción.
-- [ ] QA. Verificar enlaces y legibilidad en web y móvil con texto ampliado antes de difundir.
+- [x] QA. Probar acceso, registro y privacidad en la portada simulando 360 px con texto al doble y 1440 px con texto normal.
+- [ ] QA. Revisar visualmente recortes, contraste y legibilidad en web y teléfono antes de difundir.
+- [x] Desarrollo. Implementar mínimos por vehículo, comparar importes finales y mostrar el ajuste en el desglose. Mantener los mínimos en cero hasta validar precios.
+- [ ] Operaciones. Validar los cuatro vehículos, cupones y liquidaciones antes de activar mínimos. La configuración actual requiere regenerar el cotizador y desplegar.
 - [x] Finanzas. Preparar [escenarios de tarifas y gastos](tarifas-piloto.md) para validar con choferes y comercios.
 - [ ] Comercial. Elegir una zona, franjas, vehículos y cargas admitidas. Entrevistar a cinco comercios sobre sus últimos diez envíos, costo, demoras, reclamos y disposición a repetir. Consultar a diez choferes por horarios y costo mínimo con regreso vacío. Registrar compromisos por franja.
 - [ ] Operaciones. Designar responsable y suplente para soporte, transferencias y devoluciones. Ensayar un pedido sin chofer y uno con destinatario ausente sin mover fondos.

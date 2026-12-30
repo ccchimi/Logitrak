@@ -209,6 +209,14 @@ export const CATEGORIAS_CARGA: readonly CategoriaCarga[] = [
     },
 ];
 
+// Mínimos finales en pesos antes de cupones. Cero desactiva el piso.
+export const MINIMOS_ARS: Record<VehiculoFlota['id'], number> = {
+    moto: 0,
+    utilitario: 0,
+    furgon: 0,
+    camion: 0,
+};
+
 export const FLOTA: readonly VehiculoFlota[] = [
     {
         id: 'moto',

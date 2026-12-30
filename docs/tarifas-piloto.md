@@ -4,6 +4,8 @@ Revisión del 30/12/2026. Las referencias públicas pueden cambiar. Confirmar co
 
 ## Decisión propuesta
 
+La configuración compartida se llama `MINIMOS_ARS` en `frontend/src/services/botLogistica/conocimiento.ts`. Los cuatro valores iniciales son cero. Solo admite enteros no negativos en múltiplos de $50. La comparación considera los ajustes dinámicos antes del mínimo y los cupones se gestionan después. Un vehículo sin mínimo puede resultar más barato que otro menor. Revisar todos juntos, incluido el camión, antes de activar. Para sincronizar el servidor ejecutar `node backend/scripts/generar-cotizador.js` desde la raíz y probar ambas versiones antes de desplegar.
+
 Mantener provisionalmente el 78 % al chofer, redondeado a $50. Ensayar los siguientes mínimos por viaje exclusivo sin espera, ayudante, peajes ni retorno. El ejemplo actual usa un bulto de 1 kg facturable a 5 km, sin recargos ni ajuste dinámico, forzando cada vehículo para comparar. Boxy normalmente elige el más económico compatible.
 
 | Vehículo | Ejemplo actual ARS | Mínimo a probar ARS | Chofer ARS | Margen a ese mínimo ARS |
