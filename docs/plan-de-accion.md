@@ -8,6 +8,8 @@ Los tiempos estiman esfuerzo por tarea para una persona, sin esperas de proveedo
 
 - [x] Producto. Identificar la demo al entrar y retirar la promesa de entrega sin demoras del encabezado.
 - [x] Desarrollo. Simular margen por viaje y punto de equilibrio con el mismo redondeo que las ofertas.
+- [x] Finanzas. Simular en el panel el margen, la proyección mensual y los viajes necesarios para cubrir costos. Solo para usuarios con permiso de gestionar pagos. Los valores son ejemplos locales.
+- [ ] Administración. Persistir tarifas y comisiones con validación en el servidor, historial y vigencia sin modificar viajes ya confirmados.
 - [x] Producto. Retirar de la portada cifras, logos, testimonios, cobertura, precios, seguros y servicios ficticios. Revisar FAQ y pie. Ocultar planes en cuentas sin suscripción.
 - [x] QA. Probar acceso, registro y privacidad en la portada simulando 360 px con texto al doble y 1440 px con texto normal.
 - [ ] QA. Revisar visualmente recortes, contraste y legibilidad en web y teléfono antes de difundir.
