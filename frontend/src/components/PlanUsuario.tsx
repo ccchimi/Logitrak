@@ -15,7 +15,7 @@ type Estado = "sinSuscripciones" | "cargando" | "error" | Nombre;
 
 export function planActual(rol: RolUsuario | undefined, estado: Estado = "sinSuscripciones"): Nombre | null {
   if (rol !== "cliente" || estado === "cargando" || estado === "error") return null;
-  return estado === "sinSuscripciones" ? "Free" : estado;
+  return estado === "sinSuscripciones" ? null : estado;
 }
 
 export function espacioParaPlan(ancho: number, alto: number, escala: number) {

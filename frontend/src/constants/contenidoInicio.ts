@@ -3,57 +3,26 @@ import type { NombreIcono } from "../components/Icono";
 export const HERO_IMAGE =
   'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&q=80&w=2000';
 
-export const stats = [
-  { num: '98%', label: 'Entregas a tiempo' },
-  { num: '2.4h', label: 'Tiempo promedio' },
-  { num: '50k+', label: 'Paquetes al mes' },
-];
-
-export const trustedBy = ['Mercanorte', 'AndesCargo', 'PymeExpress', 'NovaRetail', 'GrupoSur'];
-
 export const features = [
-  {
-    indice: '01',
-    title: 'Entrega express',
-    text: 'Disponemos de rutas optimizadas para garantizar la entrega más rápida en cada zona.',
-  },
-  {
-    indice: '02',
-    title: 'Rastreo en vivo',
-    text: 'Seguí tu paquete en tiempo real desde el celular con actualizaciones al instante.',
-  },
-  {
-    indice: '03',
-    title: 'Envíos seguros',
-    text: 'Cada paquete está asegurado y manejado con protocolos de seguridad estrictos.',
-  },
+  { indice: '01', title: 'Precio desglosado', text: 'Consultá cómo influyen la distancia, el peso y los bultos en tu cotización.' },
+  { indice: '02', title: 'Seguimiento', text: 'Revisá el estado del pedido y el recorrido durante el viaje.' },
+  { indice: '03', title: 'Entrega con PIN', text: 'El chofer valida el código del receptor y registra una foto de la entrega.' },
 ];
 
 export const solutions = [
-  { indice: '01', title: 'Última milla', text: 'Entregas urbanas en el día con flota propia y ruteo dinámico por zona.' },
-  { indice: '02', title: 'Cargas FTL / LTL', text: 'Cargas completas o consolidadas a todo el país, con seguimiento en cada tramo.' },
-  { indice: '03', title: 'Cadena de frío', text: 'Transporte refrigerado con control y registro de temperatura en tiempo real.' },
-  { indice: '04', title: 'Logística inversa', text: 'Gestionamos devoluciones y cambios para tu cliente final.' },
-  { indice: '05', title: 'Cross-docking', text: 'Consolidamos y redistribuimos sin almacenamiento intermedio para ganar tiempo.' },
-  { indice: '06', title: 'Comercio exterior', text: 'Importación y exportación con gestión aduanera integrada al envío.' },
-];
-
-export const coverageStats = [
-  { num: '23', label: 'Provincias' },
-  { num: '+850', label: 'Localidades' },
-  { num: '40', label: 'Centros de distribución' },
-];
-
-export const coverageCities = [
-  'CABA', 'Rosario', 'Córdoba', 'Mendoza', 'La Plata',
-  'Mar del Plata', 'Tucumán', 'Salta', 'Neuquén', 'Bahía Blanca',
+  { indice: '01', title: 'Origen', text: 'Indicá la calle, la altura y la localidad de retiro.' },
+  { indice: '02', title: 'Destino', text: 'Ingresá la dirección de entrega para calcular la distancia.' },
+  { indice: '03', title: 'Contenido', text: 'Describí qué vas a enviar y si necesita cuidados especiales.' },
+  { indice: '04', title: 'Cantidad', text: 'Contá los paquetes que viajan juntos.' },
+  { indice: '05', title: 'Peso', text: 'Estimá el peso total de la carga en kilos.' },
+  { indice: '06', title: 'Dimensiones', text: 'Medí largo, ancho y alto para estimar el espacio necesario.' },
 ];
 
 export const steps = [
-  { num: '01', title: 'Creá tu envío', text: 'Ingresa los datos en nuestra plataforma en 2 minutos.' },
-  { num: '02', title: 'Recolección', text: 'Un mensajero retira el paquete por tu domicilio.' },
-  { num: '03', title: 'En tránsito', text: 'Monitorea el recorrido en tiempo real mediante GPS.' },
-  { num: '04', title: 'Entregado', text: 'Confirmación de recepción inmediata para tu tranquilidad.' },
+  { num: '01', title: 'Cotización', text: 'Revisá los datos con Boxy y confirmá el pedido.' },
+  { num: '02', title: 'Asignación', text: 'Una vez aprobado el pago, se ofrece el viaje a los choferes.' },
+  { num: '03', title: 'Retiro', text: 'Cuando un chofer acepta, podés seguir el avance del envío.' },
+  { num: '04', title: 'Entrega', text: 'Compartí el PIN con el chofer solo al recibir el pedido.' },
 ];
 
 export const trackingSteps = [
@@ -156,20 +125,8 @@ export const plans: Plan[] = [
 ];
 
 export const faqs = [
-  {
-    q: '¿Cómo rastreo mi envío?',
-    a: 'Cada envío genera un código TRK único. Lo seguís en vivo desde el panel o la app, con actualizaciones automáticas en cada etapa del recorrido.',
-  },
-  {
-    q: '¿Llegan a todo el país?',
-    a: 'Sí. Operamos en 23 provincias y más de 850 localidades, con centros de distribución en los principales nodos logísticos del país.',
-  },
-  {
-    q: '¿Puedo integrar logitrak con mi tienda?',
-    a: 'La integración con tiendas online está prevista para el plan A medida. Todavía no está disponible.',
-  },
-  {
-    q: '¿Qué pasa si necesito cancelar un envío?',
-    a: 'Podés cancelar sin costo mientras el paquete no haya sido retirado. Después, aplica nuestra política de logística inversa.',
-  },
+  { q: '¿Dónde funciona Logitrak?', a: 'Estamos preparando el piloto. Todavía no hay zonas de operación comercial confirmadas.' },
+  { q: '¿Puedo corregir la cotización?', a: 'Tocá la respuesta que querés modificar en el chat de Boxy y enviá el dato corregido.' },
+  { q: '¿Cómo sigo mi envío?', a: 'Ingresá a tu cuenta y abrí el pedido para consultar su estado.' },
+  { q: '¿Qué pasa si nadie acepta el viaje?', a: 'Al vencer la oferta, el sistema cancela el pedido e intenta devolver el pago. Si la devolución sigue pendiente, contactá a soporte con el código del envío.' },
 ];
