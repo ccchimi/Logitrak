@@ -8,12 +8,16 @@ import { obtenerPanel, consultarPedidos } from "../../services/panelAdminService
 import { anularLiquidacion, liquidacionesPorPagar, marcarLiquidacionPagada } from "../../services/cobrosService";
 import { listarDevolucionesPendientes } from "../../services/pagosService";
 import { periodoArgentina } from "../../helpers/panelAdmin";
+import { obtenerTarifas, publicarTarifas } from "../../services/tarifasService";
 import AdminDashboardScreen from "../AdminDashboardScreen";
 import UsuariosAdminScreen from "../UsuariosAdminScreen";
 import { obtenerUsuariosAdmin, generarContrasenaTemporal } from "../../services/usuariosAdminService";
 import TodosPedidosScreen from "../TodosPedidosScreen";
 
 let mockTema = "oscuro";
+jest.mock("../../services/tarifasService", () => ({
+  ...jest.requireActual("../../services/tarifasService"), obtenerTarifas: jest.fn(), publicarTarifas: jest.fn(),
+}));
 let mockFinanzas = false;
 jest.mock("../../hooks/usePreferencias", () => ({ usePreferencias: () => ({ tema: mockTema }) }));
 jest.mock("../../hooks/useMovimientoReducido", () => ({ useMovimientoReducido: () => true }));
@@ -65,6 +69,7 @@ test("soporte ve la actividad aun cuando falla la consulta de recientes", async 
   await screen.findByText(/Reintentar carga de pedidos recientes/);
   expect(screen.queryByText("Gestión financiera")).toBeNull();
   expect(screen.queryByText("Simular rentabilidad")).toBeNull();
+  expect(screen.queryByText("Tarifas y comisiones")).toBeNull();
   expect(screen.getByText("Todos los usuarios")).toBeOnTheScreen();
   expect(pagos).not.toHaveBeenCalled();
   expect(listarDevolucionesPendientes).not.toHaveBeenCalled();
@@ -76,6 +81,26 @@ test("soporte ve la actividad aun cuando falla la consulta de recientes", async 
   });
   await fireEvent.press(screen.getByText("30 días"));
   await screen.findByText("Entregados · 30 días");
+});
+
+test("las tarifas se revisan antes de publicar y se registra la versión", async () => {
+  mockFinanzas = true;
+  const minimos = { moto: 0, utilitario: 0, furgon: 0, camion: 0 };
+  const actual = { version: 0, porcentajeChofer: 78, minimos };
+  const cambio = { ...actual, porcentajeChofer: 79.5, motivo: "Ajuste del piloto" };
+  (obtenerTarifas as jest.Mock).mockResolvedValue({ exito: true, actual, historial: [] });
+  (publicarTarifas as jest.Mock).mockResolvedValue({ exito: true,
+    actual: { ...cambio, version: 1, autor: 3, creadoEn: "2026-12-30T12:00:00Z" } });
+  await render(<AdminDashboardScreen navigation={navigation} />);
+  await fireEvent.press(await screen.findByText("Tarifas y comisiones"));
+  await fireEvent.changeText(await screen.findByLabelText("Pago al chofer (%)"), "79,5");
+  await fireEvent.changeText(screen.getByLabelText("Motivo del cambio"), cambio.motivo);
+  await fireEvent.press(screen.getByText("Revisar cambios"));
+  expect(publicarTarifas).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText("Publicar tarifas"));
+  expect(publicarTarifas).toHaveBeenCalledWith(cambio);
+  expect(await screen.findByText(/Versión vigente 1/)).toBeOnTheScreen();
+  expect(screen.getByText(/Admin 3/)).toBeOnTheScreen();
 });
 
 test("finanzas prueba un escenario y restaura el ejemplo sin transferir", async () => {

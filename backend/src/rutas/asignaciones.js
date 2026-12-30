@@ -70,7 +70,7 @@ function publicarOferta(fila) {
         bultos: fila.bultos,
         vehiculoRequerido: fila.vehiculo_nombre,
         tarifa,
-        pagoChofer: pagoChoferDe(tarifa),
+        pagoChofer: pagoChoferDe(tarifa, fila.porcentaje_chofer),
         prioridad: prioridadDe(fila.categoria_carga, fila.distancia_km),
         slaMin: fila.sla_min,
         slaVenceEn: fila.sla_vence_en,
@@ -140,8 +140,10 @@ rutasAsignaciones.get('/disponibles', autenticar, exigirRol('chofer'), async (re
     const { rows } = await consultar(
         `SELECT e.codigo, e.origen, e.destino, e.distancia_km, e.descripcion_carga,
                 e.categoria_carga, e.peso_kg, e.bultos, e.vehiculo_nombre, e.precio,
-                e.sla_min, e.sla_vence_en, e.oferta_vence_en, e.creado_en
+                e.sla_min, e.sla_vence_en, e.oferta_vence_en, e.creado_en,
+                c.tarifario->>'porcentajeChofer' AS porcentaje_chofer
          FROM envios e
+         LEFT JOIN cotizaciones c ON c.id = e.cotizacion_id
          JOIN vehiculos v ON v.id = $1
          WHERE e.chofer_id IS NULL
            AND e.archivado_en IS NULL
@@ -217,7 +219,8 @@ rutasAsignaciones.post('/:codigoEnvio/tomar', autenticar, exigirRol('chofer'), a
                AND e.estado_pago = 'pagado'
                AND (e.oferta_vence_en IS NULL OR e.oferta_vence_en > now())
                AND ${puedeLlevar('e', 'v')}
-             RETURNING e.*`,
+             RETURNING e.*, (SELECT c.tarifario->>'porcentajeChofer' FROM cotizaciones c
+                              WHERE c.id = e.cotizacion_id) AS porcentaje_chofer`,
             [chofer.id, chofer.nombre_completo, codigoEnvio, chofer.vehiculo_id]
         );
 
@@ -229,7 +232,7 @@ rutasAsignaciones.post('/:codigoEnvio/tomar', autenticar, exigirRol('chofer'), a
 
         const envio = tomado.rows[0];
         const tarifa = num(envio.precio);
-        const pagoChofer = pagoChoferDe(tarifa);
+        const pagoChofer = pagoChoferDe(tarifa, envio.porcentaje_chofer);
 
         const asignacion = await cliente.query(
             `INSERT INTO asignaciones

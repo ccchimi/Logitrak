@@ -181,7 +181,8 @@ function redondear(monto: number): number {
 function precioDeViaje(
     vehiculo: VehiculoFlota, pesoFacturableKg: number, bultos: number,
     distancia: EstimacionDistancia, carga: PerfilCarga,
-    valorDeclarado: SolicitudCotizacion['valorDeclarado'], factores: FactoresContexto
+    valorDeclarado: SolicitudCotizacion['valorDeclarado'], factores: FactoresContexto,
+    minimos: typeof MINIMOS_ARS
 ) {
     const desglose: LineaDesglose[] = [];
 
@@ -242,7 +243,7 @@ function precioDeViaje(
     }
 
     const total = subtotalConRecargos + ajusteDinamico;
-    const minimo = MINIMOS_ARS[vehiculo.id];
+    const minimo = minimos[vehiculo.id];
     if (!Number.isSafeInteger(minimo) || minimo < 0 || minimo % CONFIG_OPERATIVA.redondeoARS !== 0) {
         throw new Error('Mínimo inválido para ' + vehiculo.id);
     }
@@ -253,7 +254,7 @@ function precioDeViaje(
     return { precio: redondear(total), desglose };
 }
 
-export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion {
+export function cotizarSync(solicitud: SolicitudCotizacion, minimos = MINIMOS_ARS): RespuestaCotizacion {
     const fecha = solicitud.fecha ?? new Date();
     const { limites } = CONFIG_OPERATIVA;
     const problemas: ProblemaDeteccion[] = [];
@@ -374,7 +375,7 @@ export function cotizarSync(solicitud: SolicitudCotizacion): RespuestaCotizacion
     const factores = calcularFactoresContexto(fecha, origen, destino);
 
     const calcularPrecio = (vehiculo: VehiculoFlota) => precioDeViaje(
-        vehiculo, pesoFacturableKg, bultos, distancia, carga, solicitud.valorDeclarado, factores
+        vehiculo, pesoFacturableKg, bultos, distancia, carga, solicitud.valorDeclarado, factores, minimos
     );
     const seleccion = seleccionarVehiculo(
         pesoFacturableKg, bultos, volumenTotalDm3, carga, distancia.km, v => calcularPrecio(v).precio

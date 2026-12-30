@@ -1332,7 +1332,7 @@ function redondear(monto) {
   const { redondeoARS } = CONFIG_OPERATIVA;
   return Math.round(monto / redondeoARS) * redondeoARS;
 }
-function precioDeViaje(vehiculo, pesoFacturableKg, bultos, distancia, carga, valorDeclarado, factores) {
+function precioDeViaje(vehiculo, pesoFacturableKg, bultos, distancia, carga, valorDeclarado, factores, minimos) {
   const desglose = [];
   desglose.push({ concepto: `Cargo base \u2014 ${vehiculo.nombre}`, monto: vehiculo.tarifaBase, tipo: "base" });
   desglose.push({
@@ -1383,7 +1383,7 @@ function precioDeViaje(vehiculo, pesoFacturableKg, bultos, distancia, carga, val
     });
   }
   const total = subtotalConRecargos + ajusteDinamico;
-  const minimo = MINIMOS_ARS[vehiculo.id];
+  const minimo = minimos[vehiculo.id];
   if (!Number.isSafeInteger(minimo) || minimo < 0 || minimo % CONFIG_OPERATIVA.redondeoARS !== 0) {
     throw new Error("M\xEDnimo inv\xE1lido para " + vehiculo.id);
   }
@@ -1393,7 +1393,7 @@ function precioDeViaje(vehiculo, pesoFacturableKg, bultos, distancia, carga, val
   }
   return { precio: redondear(total), desglose };
 }
-function cotizarSync(solicitud) {
+function cotizarSync(solicitud, minimos = MINIMOS_ARS) {
   const fecha = solicitud.fecha ?? /* @__PURE__ */ new Date();
   const { limites } = CONFIG_OPERATIVA;
   const problemas = [];
@@ -1507,7 +1507,8 @@ function cotizarSync(solicitud) {
     distancia,
     carga,
     solicitud.valorDeclarado,
-    factores
+    factores,
+    minimos
   );
   const seleccion = seleccionarVehiculo(
     pesoFacturableKg,

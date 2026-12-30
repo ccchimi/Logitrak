@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { consultar } from '../db/pool.js';
 import { autenticar, exigirRol } from '../middleware/auth.js';
-import { cotizarConDistanciaPorCalle, revalidarCargaGuardada } from '../servicios/cotizador/index.js';
+import { cotizarConDistanciaPorCalle, cotizarEnServidor, revalidarCargaGuardada } from '../servicios/cotizador/index.js';
+import { tarifarioActual } from './tarifas.js';
 import { verificarUnidad } from '../servicios/envios/compatibilidad.js';
 import { limiteCotizaciones } from '../middleware/limites.js';
 import { validarRequest } from '../middleware/validar.js';
@@ -53,7 +54,11 @@ rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente',
     const b = req.body;
     const { codigo } = b;
 
-    const calculo = await cotizarConDistanciaPorCalle(b);
+    const instante = new Date();
+    const previa = cotizarEnServidor(b, instante);
+    if (!previa.exito) return res.status(422).json({ exito: false, error: previa.motivo, problemas: previa.problemas });
+    const tarifario = await tarifarioActual();
+    const calculo = await cotizarConDistanciaPorCalle(b, instante, tarifario);
     if (!calculo.exito) {
         return res.status(422).json({ exito: false, error: calculo.motivo, problemas: calculo.problemas });
     }
@@ -69,9 +74,9 @@ rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente',
                   peso_kg, peso_facturable_kg, bultos, largo_cm, ancho_cm, alto_cm,
                   valor_declarado, vehiculo_id, vehiculo_nombre, distancia_km,
                   distancia_estimada, precio, moneda, confianza, puntaje_confianza,
-                  validez_min, detalle)
+                  validez_min, detalle, tarifario)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-                     $19,$20,$21,$22,$23)
+                     $19,$20,$21,$22,$23,$24)
              ON CONFLICT (codigo) DO NOTHING
              RETURNING *`,
             [
@@ -84,7 +89,7 @@ rutasCotizaciones.post('/', limiteCotizaciones, autenticar, exigirRol('cliente',
                 c.vehiculo.id, c.vehiculo.nombre,
                 c.distanciaKm, c.distanciaEstimada,
                 c.precio, c.moneda, c.confianza, c.puntajeConfianza,
-                c.validezMin, JSON.stringify(c),
+                c.validezMin, JSON.stringify(c), JSON.stringify(tarifario),
             ]
         );
 
