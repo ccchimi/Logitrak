@@ -42,7 +42,7 @@ function texto(v, max) {
 
 // `distanciaPorCalleKm` no sale de `datos` (lo que mandó el cliente): solo la
 // pasa cotizarConDistanciaPorCalle después de consultarla a Google.
-export function cotizarEnServidor(datos, instante = new Date(), { distanciaPorCalleKm } = {}) {
+export function cotizarEnServidor(datos, instante = new Date(), { distanciaPorCalleKm, minimos } = {}) {
     if ([datos.origen, datos.destino].some(v => typeof v === 'string' && v.trim().length > 200)) {
         const mensaje = 'Usá hasta 200 caracteres por dirección.';
         return { exito: false, motivo: mensaje, problemas: [{ codigo: 'direccion_invalida', severidad: 'critica', mensaje }] };
@@ -66,7 +66,7 @@ export function cotizarEnServidor(datos, instante = new Date(), { distanciaPorCa
         valorDeclarado: valorDeclarado > 0 ? valorDeclarado : undefined,
         fecha: horaOperativa(instante),
         distanciaPorCalleKm,
-    });
+    }, minimos);
 
     if (respuesta.exito) respuesta.cotizacion.emitidaEn = instante.toISOString();
     return respuesta;
@@ -80,8 +80,8 @@ export function cotizarEnServidor(datos, instante = new Date(), { distanciaPorCa
  * 3. Si es coherente con la estimación (`distanciaPorCallePlausible`), vuelve a
  *    cotizar con esos km; si no, o si Google no respondió, queda la estimada.
  */
-export async function cotizarConDistanciaPorCalle(datos, instante = new Date(), { consultarDistancia = obtenerDistanciaPorCalle } = {}) {
-    const estimada = cotizarEnServidor(datos, instante);
+export async function cotizarConDistanciaPorCalle(datos, instante = new Date(), { consultarDistancia = obtenerDistanciaPorCalle, minimos } = {}) {
+    const estimada = cotizarEnServidor(datos, instante, { minimos });
     if (!estimada.exito) return estimada;
 
     const c = estimada.cotizacion;
@@ -103,7 +103,7 @@ export async function cotizarConDistanciaPorCalle(datos, instante = new Date(), 
         return estimada;
     }
 
-    const conCalle = cotizarEnServidor(datos, instante, { distanciaPorCalleKm: porCalle.km });
+    const conCalle = cotizarEnServidor(datos, instante, { distanciaPorCalleKm: porCalle.km, minimos });
     // Con la distancia real puede no haber vehículo para la carga (por ejemplo,
     // una moto que no hace tramos interurbanos): en ese caso vale la estimada.
     return conCalle.exito ? conCalle : estimada;
@@ -128,7 +128,7 @@ export function revalidarCargaGuardada(fila) {
         origen: fila.origen, destino: fila.destino, descripcionCarga: fila.descripcion_carga,
         pesoKg: fila.peso_kg, bultos: fila.bultos, largoCm: fila.largo_cm,
         anchoCm: fila.ancho_cm, altoCm: fila.alto_cm, valorDeclarado: fila.valor_declarado,
-    }, new Date(fila.emitida_en), { distanciaPorCalleKm: numero(fila.distancia_km) });
+    }, new Date(fila.emitida_en), { distanciaPorCalleKm: numero(fila.distancia_km), minimos: fila.tarifario?.minimos });
     if (!control.exito) return control;
     const c = control.cotizacion;
     const anterior = fila.detalle?.carga;

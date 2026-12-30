@@ -86,6 +86,7 @@ test('una carga refrigerada solo se guarda con la capacidad verificada en la flo
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('Sin red'); });
     const r = await ejecutar(rutasCotizaciones, { ...base, codigo: 'COT-1', descripcionCarga: 'helado congelado' });
     assert.equal(r.codigo, 422);
-    assert.equal(consulta.mock.callCount(), 1);
-    assert.deepEqual(consulta.mock.calls[0].arguments[1], ['utilitario', 2, 1, 0, 'cadena_frio']);
+    assert.equal(consulta.mock.callCount(), 2);
+    assert.match(consulta.mock.calls[0].arguments[0], /FROM tarifarios/);
+    assert.deepEqual(consulta.mock.calls[1].arguments[1], ['utilitario', 2, 1, 0, 'cadena_frio']);
 });
