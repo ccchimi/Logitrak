@@ -1,3 +1,4 @@
+import { SolicitarCorreo } from "../components/CorreoAcceso";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -178,6 +179,7 @@ export default function PerfilScreen({ navigation }: any) {
           </View>
           <View style={ancho >= 1000 ? s.column : s.columnaApilada}>
             <TarjetaPreferencias />
+            {!esPersonal(rol) && !dobleFactor?.activado && !!perfil?.email && <SolicitarCorreo />}
             <TarjetaSeguridad
               dobleFactor={dobleFactor}
               puedeEliminarCuenta={!esPersonal(rol)}

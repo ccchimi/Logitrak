@@ -1,3 +1,4 @@
+import { ConfirmarCorreo } from "./src/components/CorreoAcceso";
 import { useTema } from "./src/hooks/useTema";
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 
@@ -37,6 +38,10 @@ const Arrepentimiento = lazy(() => cargarNavegacion().then((m) => ({ default: m.
 
 // Términos, privacidad y botón de arrepentimiento: se abren sin sesión desde
 // el pie de la portada o con un link directo (?pagina=privacidad).
+const enlaceCorreo = Platform.OS === "web" && typeof window !== "undefined"
+  ? /^#(recuperar|verificar)=([0-9a-f]{64})$/.exec(window.location.hash) : null;
+if (enlaceCorreo) window.history.replaceState(null, "", window.location.pathname);
+
 const PAGINA_INICIAL =
   typeof window !== "undefined" && window.location ? paginaDeUrl(window.location.search) : null;
 
@@ -146,6 +151,14 @@ export default function App() {
   // La app con sesión sí las espera, por los íconos.
   const esperaFuentes = !fuentesListas && (mostrarApp || Platform.OS !== "web");
   if (esperaFuentes || !sesionVerificada) return cargando;
+
+  if (enlaceCorreo) return (
+    <SafeAreaProvider>
+      <View style={tema.estilo(styles.root)}>
+        <ConfirmarCorreo tipo={enlaceCorreo[1]} token={enlaceCorreo[2]} />
+      </View>
+    </SafeAreaProvider>
+  );
 
   let paginaPublica: React.ReactNode = null;
   if (pagina && !mostrarApp) {

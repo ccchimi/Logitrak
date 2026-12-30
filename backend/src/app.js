@@ -11,6 +11,7 @@ import { atraparErroresAsincronos } from './middleware/erroresAsincronos.js';
 import { registroPedidos } from './observabilidad/registroPedidos.js';
 import { registrarError } from './observabilidad/logger.js';
 import { limiteGeneral } from './middleware/limites.js';
+import { rutasCorreo } from './rutas/correo.js';
 import { rutasAuth } from './rutas/auth.js';
 import { rutasChoferes } from './rutas/choferes.js';
 import { rutasTraspasoIdentidad } from './rutas/traspasoIdentidad.js';
@@ -64,6 +65,7 @@ app.get('/api/salud', async (_req, res) => {
 app.use('/api', esperarArranque);
 
 app.use('/api/auth', rutasAuth);
+app.use('/api/correo', rutasCorreo);
 app.use('/api/choferes', rutasChoferes);
 app.use('/api/identidad/traspasos', rutasTraspasoIdentidad);
 app.use('/api/cotizaciones', rutasCotizaciones);

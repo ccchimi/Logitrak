@@ -40,7 +40,9 @@ Ejemplo hipotético sin descuentos. De $15.000 salen $11.700 al chofer, $900 de 
 ## 3. Preparar el piloto · dos a cinco días por bloque técnico
 
 - [ ] Infraestructura. Restringir claves de Google, retirar las viejas, revisar administradores y acceso a documentos. Preparar staging aislado, despliegue tras CI, capacidad de Render, monitor externo y alertas de Sentry sin datos sensibles. Probar caída, reversión y restauración de respaldo en entorno aislado.
-- [ ] Cuentas. Verificar correo y cambios de contacto, recuperación con enlace de un uso, segundo factor administrativo, auditoría y sesión web con cookie HttpOnly cuando lo permita el dominio. Probar vencimiento, reutilización y permisos entre roles.
+- [x] Cuentas. Implementar verificación del correo guardado y recuperación con enlace de un uso. Un cambio de dirección exige verificarla otra vez.
+- [ ] Operaciones. [Configurar y probar la entrega de enlaces](correo-acceso.md) en una bandeja controlada.
+- [ ] Cuentas. Confirmar cambios de contacto antes de guardarlos, segundo factor administrativo, auditoría y sesión web con cookie HttpOnly cuando lo permita el dominio.
 - [ ] Operaciones. Revisar documentación de choferes y vencimientos. Probar cámara, GPS en segundo plano, chat, prueba de vida y push en Android real. Confirmar bloqueo de chofer no habilitado. Definir cuándo incorporar comparación facial en servidor y validación externa de identidad con revisión de privacidad previa.
 - [ ] Entregas. Verificar PIN y foto existentes, registrar hora, ubicación y receptor según necesidad. Generar comprobante descargable y por correo. Evaluar firma opcional. Comprobar que solo las partes autorizadas accedan.
 - [ ] QA. Repetir pruebas de usabilidad pendientes, carga y rendimiento móvil. Reducir avisos de lint y dividir cotizarSync con pruebas de equivalencia antes de tocar tarifas.

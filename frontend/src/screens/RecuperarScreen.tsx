@@ -1,3 +1,4 @@
+import { SolicitarCorreo } from "../components/CorreoAcceso";
 import { useEnvioUnico } from "../hooks/useEnvioUnico";
 import Icono from "../components/Icono";
 import { useTema } from "../hooks/useTema";
@@ -111,8 +112,7 @@ export default function RecuperarScreen({ navigation }: any) {
               </Text>
               <Text style={tema.estilo(styles.subtitulo)}>Te ayudamos a recuperar tu cuenta</Text>
               <Text style={tema.estilo([styles.hintText, { marginBottom: 24 }])}>
-                Dejanos tu usuario y un email o teléfono. Una persona de soporte te va a contactar para verificar que la
-                cuenta es tuya y darte una contraseña temporal.
+                Ingresá tu usuario para recibir un enlace. Si no verificaste tu correo, completá también el contacto para pedir ayuda a soporte.
               </Text>
 
               {error ? (
@@ -137,6 +137,7 @@ export default function RecuperarScreen({ navigation }: any) {
                 }}
                 onSubmitEditing={() => campoContactoRef.current?.focus()}
               />
+              <SolicitarCorreo usuario={() => usuarioRef.current} />
               <Campo
                 etiqueta="Email o teléfono de contacto"
                 placeholder="Por dónde te contactamos"
