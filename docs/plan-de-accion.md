@@ -8,7 +8,9 @@ Los tiempos estiman esfuerzo por tarea para una persona, sin esperas de proveedo
 
 - [x] Producto. Identificar la demo al entrar y retirar la promesa de entrega sin demoras del encabezado.
 - [x] Desarrollo. Simular margen por viaje y punto de equilibrio con el mismo redondeo que las ofertas.
-- [ ] Producto. Sustituir cifras, logos, testimonios, cobertura, precios, seguros y servicios ficticios por el flujo real de Boxy. Revisar también FAQ, pie, perfil y comparador de planes. Verificar enlaces y legibilidad en web y móvil con texto ampliado antes de difundir.
+- [x] Producto. Retirar de la portada cifras, logos, testimonios, cobertura, precios, seguros y servicios ficticios. Revisar FAQ y pie. Ocultar planes en cuentas sin suscripción.
+- [ ] QA. Verificar enlaces y legibilidad en web y móvil con texto ampliado antes de difundir.
+- [x] Finanzas. Preparar [escenarios de tarifas y gastos](tarifas-piloto.md) para validar con choferes y comercios.
 - [ ] Comercial. Elegir una zona, franjas, vehículos y cargas admitidas. Entrevistar a cinco comercios sobre sus últimos diez envíos, costo, demoras, reclamos y disposición a repetir. Consultar a diez choferes por horarios y costo mínimo con regreso vacío. Registrar compromisos por franja.
 - [ ] Operaciones. Designar responsable y suplente para soporte, transferencias y devoluciones. Ensayar un pedido sin chofer y uno con destinatario ausente sin mover fondos.
 
