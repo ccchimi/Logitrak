@@ -536,6 +536,7 @@ reglas de acceso del recurso.
 | GET | `/api/cobros/liquidaciones` | Lo que se le liquidó al chofer por cada viaje entregado, con totales por cobrar y cobrado. |
 | GET | `/api/cobros/admin/liquidaciones` | Liquidaciones por pagar (o pagadas) con la cuenta completa del chofer; permiso `pagos.gestionar`. |
 | POST | `/api/cobros/admin/liquidaciones/:codigo/pagada` | Registra una transferencia hecha a mano, con el número de operación; permiso `pagos.gestionar`. |
+| POST | `/api/cobros/admin/liquidaciones/:codigo/anular` | Anula, con un motivo, una liquidación pendiente o fallida que no corresponde pagar (no se transfiere ni vuelve a generarse); permiso `pagos.gestionar`. |
 | GET | `/api/auth/existe/:usuario` | Consulta pública de disponibilidad de nombre de usuario. |
 | POST | `/api/auth/recuperar` | Pedido de recuperación: `usuario`, `contacto` (email o teléfono) y `detalle` opcional. No cambia la contraseña: deja una consulta escalada a soporte con el contacto (si ya hay una de las últimas 24 horas, suma el mensaje ahí). Responde lo mismo exista o no la cuenta; con cuentas del equipo o con verificación en dos pasos no abre nada. |
 | POST | `/api/auth/login/cambiar-contrasena` | Primer ingreso con una contraseña temporal: `desafio` (10 minutos), `nueva` y `confirmacion`. Exige una distinta de la temporal, la borra, revoca las sesiones y devuelve la sesión. 401 con `codigo` `desafio_vencido`. |

@@ -5,7 +5,7 @@ import { auditarAmpliacion, auditarContraste } from "../../__pruebas__/contraste
 import { DISENO } from "../../theme/diseno";
 import { CLARO } from "../../theme/paleta";
 import { obtenerPanel, consultarPedidos } from "../../services/panelAdminService";
-import { liquidacionesPorPagar, marcarLiquidacionPagada } from "../../services/cobrosService";
+import { anularLiquidacion, liquidacionesPorPagar, marcarLiquidacionPagada } from "../../services/cobrosService";
 import { listarDevolucionesPendientes } from "../../services/pagosService";
 import { periodoArgentina } from "../../helpers/panelAdmin";
 import AdminDashboardScreen from "../AdminDashboardScreen";
@@ -22,7 +22,7 @@ jest.mock("../../services/api", () => ({ obtenerUsuarioSesion: () => ({
   permisos: mockFinanzas ? undefined : ["envios.ver_todos", "soporte.atender", "usuarios.listar", "usuarios.restablecer_contrasena"],
 }) }));
 jest.mock("../../services/panelAdminService", () => ({ obtenerPanel: jest.fn(), consultarPedidos: jest.fn() }));
-jest.mock("../../services/cobrosService", () => ({ liquidacionesPorPagar: jest.fn(), marcarLiquidacionPagada: jest.fn() }));
+jest.mock("../../services/cobrosService", () => ({ liquidacionesPorPagar: jest.fn(), marcarLiquidacionPagada: jest.fn(), anularLiquidacion: jest.fn() }));
 jest.mock("../../services/legalService", () => ({ listarArrepentimientos: async () => [] }));
 jest.mock("../../services/pagosService", () => ({ listarDevolucionesPendientes: jest.fn() }));
 
@@ -109,6 +109,22 @@ test("las cuentas solo se revelan a pedido y el registro actualiza el contador",
   await screen.findByText("Pago registrado.");
   expect(marcarLiquidacionPagada).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(/0000000000000000000123/)).toBeNull();
+});
+
+test("el admin anula una liquidación con un motivo, aunque el chofer no tenga cuenta", async () => {
+  mockFinanzas = true;
+  pagos.mockResolvedValue({ proveedor: "manual", liquidaciones: [{
+    codigo: "LIQ-2026-000001", choferNombre: "Prueba", disponible: true, monto: 100, estado: "pendiente", cuentaCobro: null,
+  }] });
+  (anularLiquidacion as jest.Mock).mockResolvedValue({ exito: true });
+  await render(<AdminDashboardScreen navigation={navigation} />);
+  await fireEvent.press(await screen.findByRole("button", { name: /Liquidaciones a choferes. 1 en lista/ }));
+  expect(screen.queryByText("Ya lo transferí")).toBeNull();
+  await fireEvent.press(screen.getByText("Anular"));
+  await fireEvent.changeText(screen.getByLabelText("Motivo de la anulación"), "Dato de prueba de la tesis");
+  await fireEvent.press(screen.getByText("Anular liquidación"));
+  await screen.findByText("Liquidación anulada.");
+  expect(anularLiquidacion).toHaveBeenCalledWith("LIQ-2026-000001", "Dato de prueba de la tesis");
 });
 
 test("el rango usa medianoche argentina al cambiar de año", () => {

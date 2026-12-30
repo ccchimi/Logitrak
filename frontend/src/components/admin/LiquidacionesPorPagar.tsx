@@ -8,6 +8,7 @@ import { TextoAdmin } from "./ElementosAdmin";
 import { formatearARS } from "../../helpers/formato";
 import { formatearCuit } from "../../helpers/datosBancarios";
 import {
+  anularLiquidacion,
   liquidacionesPorPagar,
   marcarLiquidacionPagada,
 } from "../../services/cobrosService";
@@ -24,6 +25,8 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
   const [visible, setVisible] = useState<string | null>(null);
   const bloqueo = useRef(false);
   const [abierta, setAbierta] = useState<string | null>(null);
+  // Con el mismo campo se registra la transferencia o se anula con un motivo.
+  const [modo, setModo] = useState<"pagar" | "anular">("pagar");
   const [referencia, setReferencia] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -35,7 +38,8 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
     bloqueo.current = true;
     setGuardando(true);
     setError("");
-    const r = await marcarLiquidacionPagada(codigo, referencia.trim()).catch(() => ({ exito: false as const, error: "No pudimos confirmar el registro. Actualizá la lista antes de reintentar." }));
+    const accion = modo === "anular" ? anularLiquidacion : marcarLiquidacionPagada;
+    const r = await accion(codigo, referencia.trim()).catch(() => ({ exito: false as const, error: "No pudimos confirmar el registro. Actualizá la lista antes de reintentar." }));
     bloqueo.current = false;
     setGuardando(false);
     if (!r.exito) {
@@ -44,8 +48,15 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
     }
     setAbierta(null);
     setReferencia("");
-    confirmar((r) => ({ ...r, liquidaciones: r.liquidaciones.filter((l) => l.codigo !== codigo) }), "Pago registrado.");
+    confirmar((r) => ({ ...r, liquidaciones: r.liquidaciones.filter((l) => l.codigo !== codigo) }), modo === "anular" ? "Liquidación anulada." : "Pago registrado.");
     setVisible(null);
+  };
+
+  const abrir = (codigo: string, nuevoModo: "pagar" | "anular") => {
+    setModo(nuevoModo);
+    setAbierta(codigo);
+    setReferencia("");
+    setError("");
   };
 
   if ((!panel.abierto || panel.cargando) && (visible !== null || abierta !== null || referencia !== "")) {
@@ -89,8 +100,9 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
           {abierta === l.codigo ? (
             <View style={tema.estilo({ gap: 8 })}>
               <TextInput
-                accessibilityLabel="Número de operación de la transferencia"
-                placeholder="Número de operación"
+                accessibilityLabel={modo === "anular" ? "Motivo de la anulación" : "Número de operación de la transferencia"}
+                placeholder={modo === "anular" ? "Motivo (por ejemplo, dato de prueba)" : "Número de operación"}
+                maxLength={modo === "anular" ? 200 : 120}
                 placeholderTextColor={tema.color("#9DA8A1")}
                 editable={!guardando}
                 value={referencia}
@@ -112,23 +124,23 @@ export default function LiquidacionesPorPagar({ navigation, version = 0 }: { nav
                 </Text>
               ) : null}
               <View style={tema.estilo({ flexDirection: "row", gap: 8, flexWrap: "wrap" })}>
-                <Boton texto="Registrar pago" ocupado={guardando} disabled={referencia.trim().length < 3} onPress={() => void registrar(l.codigo)} />
+                <Boton
+                  texto={modo === "anular" ? "Anular liquidación" : "Registrar pago"}
+                  ocupado={guardando}
+                  disabled={referencia.trim().length < (modo === "anular" ? 5 : 3)}
+                  onPress={() => void registrar(l.codigo)}
+                />
                 <Boton texto="Cancelar" disabled={guardando} secundario onPress={() => setAbierta(null)} />
               </View>
             </View>
           ) : (
-            l.cuentaCobro &&
-            l.disponible &&
             l.estado !== "en_proceso" && (
-              <Boton
-                texto="Ya lo transferí" disabled={guardando}
-                secundario
-                onPress={() => {
-                  setAbierta(l.codigo);
-                  setReferencia("");
-                  setError("");
-                }}
-              />
+              <View style={tema.estilo({ flexDirection: "row", gap: 8, flexWrap: "wrap" })}>
+                {l.cuentaCobro && l.disponible && (
+                  <Boton texto="Ya lo transferí" disabled={guardando} secundario onPress={() => abrir(l.codigo, "pagar")} />
+                )}
+                <Boton texto="Anular" disabled={guardando} secundario onPress={() => abrir(l.codigo, "anular")} />
+              </View>
             )
           )}
         </View>

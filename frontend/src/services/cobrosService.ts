@@ -8,7 +8,7 @@ export interface CuentaCobro {
     actualizadaEn?: string;
 }
 
-export type EstadoLiquidacion = 'pendiente' | 'en_proceso' | 'pagada' | 'fallida';
+export type EstadoLiquidacion = 'pendiente' | 'en_proceso' | 'pagada' | 'fallida' | 'anulada';
 
 export interface Liquidacion {
     codigo: string;
@@ -22,6 +22,8 @@ export interface Liquidacion {
     referencia: string | null;
     cuenta: string | null;
     error: string | null;
+    motivoAnulacion?: string | null;
+    anuladaEn?: string | null;
     creadoEn: string;
 }
 
@@ -75,6 +77,15 @@ export async function marcarLiquidacionPagada(codigo: string, referencia: string
         metodo: 'POST',
         conAuth: true,
         cuerpo: { referencia },
+    });
+    return r.exito ? { exito: true } : { exito: false, error: (r as { error: string }).error };
+}
+
+export async function anularLiquidacion(codigo: string, motivo: string): Promise<Resultado<object>> {
+    const r = await llamarApi(`/api/cobros/admin/liquidaciones/${encodeURIComponent(codigo)}/anular`, {
+        metodo: 'POST',
+        conAuth: true,
+        cuerpo: { motivo },
     });
     return r.exito ? { exito: true } : { exito: false, error: (r as { error: string }).error };
 }

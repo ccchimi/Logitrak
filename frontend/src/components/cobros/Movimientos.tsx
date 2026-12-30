@@ -9,10 +9,10 @@ import Transicion from "../Transicion";
 import { s } from "./estilos";
 
 const estados = {
-  pendiente: "Pendiente", en_proceso: "En proceso", pagada: "Pagada", fallida: "Fallida",
+  pendiente: "Pendiente", en_proceso: "En proceso", pagada: "Pagada", fallida: "Fallida", anulada: "Anulada",
 };
 type Filtro = EstadoLiquidacion | "todas";
-const opciones: Filtro[] = ["todas", "pendiente", "en_proceso", "pagada", "fallida"];
+const opciones: Filtro[] = ["todas", "pendiente", "en_proceso", "pagada", "fallida", "anulada"];
 const pagina = 8;
 
 export function fecha(iso: string) {
@@ -30,7 +30,7 @@ export function importe(valor: number) {
 
 function Movimiento({ item }: { item: Liquidacion }) {
   const { colores: c, estilo } = useTema();
-  const color = { pendiente: c.acento, en_proceso: c.texto, pagada: c.exito, fallida: c.error }[item.estado];
+  const color = { pendiente: c.acento, en_proceso: c.texto, pagada: c.exito, fallida: c.error, anulada: c.secundario }[item.estado];
   return (
     <View style={estilo(s.division)}>
       <View style={[s.fila, s.extremos]}>
@@ -48,6 +48,11 @@ function Movimiento({ item }: { item: Liquidacion }) {
       </View>
       {item.estado === "pendiente" && <Text style={estilo(s.texto)}>Fin de la espera · {fecha(item.disponibleEn)}</Text>}
       {item.estado === "fallida" && <Text style={[s.texto, { color }]}>La transferencia falló. Revisá tu cuenta o contactá a soporte.</Text>}
+      {item.estado === "anulada" && (
+        <Text style={estilo(s.texto)}>
+          Logitrak anuló esta liquidación{item.motivoAnulacion ? `: ${item.motivoAnulacion}` : ""}. No se transfiere.
+        </Text>
+      )}
       {item.pagadoEn && <Text style={estilo(s.texto)}>Pago registrado el {fecha(item.pagadoEn)}</Text>}
       {item.cuenta && <Text style={estilo(s.texto)}>Cuenta de destino · •••• {item.cuenta.slice(-4)}</Text>}
       {item.referencia && <Text selectable style={estilo([s.texto, s.referencia])}>Referencia · {item.referencia}</Text>}

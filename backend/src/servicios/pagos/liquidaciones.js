@@ -164,3 +164,16 @@ export async function marcarPagadaAMano(db, codigo, { adminId, referencia }) {
     );
     return rows.length > 0;
 }
+
+// El admin anula una liquidación que no corresponde pagar. Solo las que no se
+// pagaron ni se están transfiriendo.
+export async function anularLiquidacion(db, codigo, { adminId, motivo }) {
+    const { rows } = await db.query(
+        `UPDATE liquidaciones_chofer
+         SET estado = 'anulada', motivo_anulacion = $3, anulada_en = now(), anulada_por = $2, error = NULL
+         WHERE codigo = $1 AND estado IN ('pendiente', 'fallida')
+         RETURNING codigo`,
+        [codigo, adminId, motivo]
+    );
+    return rows.length > 0;
+}

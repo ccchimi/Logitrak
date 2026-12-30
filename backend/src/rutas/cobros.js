@@ -7,7 +7,7 @@ import { autenticar, exigirRol } from '../middleware/auth.js';
 import { exigirPermiso } from '../middleware/permisos.js';
 import { validarRequest } from '../middleware/validar.js';
 import { cbuValido, cuitValido, esCvu, normalizarDigitos, ultimos } from '../servicios/pagos/datosBancarios.js';
-import { configuracionPagos, marcarPagadaAMano } from '../servicios/pagos/liquidaciones.js';
+import { anularLiquidacion, configuracionPagos, marcarPagadaAMano } from '../servicios/pagos/liquidaciones.js';
 
 export const rutasCobros = Router();
 
@@ -37,9 +37,17 @@ const pagoManual = z.object({
         .max(120, 'La referencia no puede superar los 120 caracteres.'),
 });
 
+const anulacion = z.object({
+    motivo: z
+        .string({ error: 'Contá por qué se anula la liquidación.' })
+        .trim()
+        .min(5, 'Contá por qué se anula la liquidación (al menos 5 caracteres).')
+        .max(200, 'El motivo no puede superar los 200 caracteres.'),
+});
+
 const codigoLiquidacion = z.object({ codigo: z.string().regex(/^LIQ-\d{4}-\d{6}$/, 'Código inválido.') });
 const filtroEstado = z.object({
-    estado: z.enum(['por_pagar', 'pagada', 'todas']).optional(),
+    estado: z.enum(['por_pagar', 'pagada', 'anulada', 'todas']).optional(),
 });
 
 async function choferDe(usuarioId) {
@@ -69,6 +77,8 @@ const publicarLiquidacion = (l) => ({
     referencia: l.referencia,
     cuenta: l.cbu_cvu ? ultimos(l.cbu_cvu) : null,
     error: l.estado === 'fallida' ? l.error : null,
+    motivoAnulacion: l.estado === 'anulada' ? l.motivo_anulacion : null,
+    anuladaEn: l.estado === 'anulada' ? l.anulada_en : null,
     creadoEn: l.creado_en,
 });
 
@@ -129,6 +139,7 @@ rutasCobros.get(
         const condicion = {
             por_pagar: "l.estado IN ('pendiente', 'fallida', 'en_proceso')",
             pagada: "l.estado = 'pagada'",
+            anulada: "l.estado = 'anulada'",
             todas: 'TRUE',
         }[estado];
         const { rows } = await consultar(
@@ -171,6 +182,23 @@ rutasCobros.post(
             referencia: req.body.referencia,
         });
         if (!ok) return res.status(409).json({ exito: false, error: 'La liquidación no existe o ya estaba pagada.' });
+        return res.json({ exito: true });
+    }
+);
+
+rutasCobros.post(
+    '/admin/liquidaciones/:codigo/anular',
+    autenticar,
+    exigirPermiso('pagos.gestionar'),
+    validarRequest({ params: codigoLiquidacion, body: anulacion }),
+    async (req, res) => {
+        const ok = await anularLiquidacion(pool, req.params.codigo, {
+            adminId: req.usuario.id,
+            motivo: req.body.motivo,
+        });
+        if (!ok) {
+            return res.status(409).json({ exito: false, error: 'La liquidación no existe, ya se pagó o se está transfiriendo.' });
+        }
         return res.json({ exito: true });
     }
 );

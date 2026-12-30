@@ -189,6 +189,37 @@ describe('cobros de los choferes (integración)', { skip: SALTEAR }, () => {
         assert.deepEqual({ estado: despues.estado, referencia: despues.referencia }, { estado: 'pagada', referencia: 'Transferencia 998877' });
     });
 
+    test('el admin anula con un motivo una liquidación que no corresponde pagar, y no vuelve a generarse', async () => {
+        const v = await viajeEntregado();
+        await cuentaCobro(v.token, { titular: 'Chofer Cobros', cuit: CUIT_PRUEBA, cbuCvu: CBU_PRUEBA });
+        const { codigo } = (await misLiquidaciones(v.token)).body.liquidaciones[0];
+        const anular = (cuerpo, token = admin.token) =>
+            e.api(`/api/cobros/admin/liquidaciones/${codigo}/anular`, { metodo: 'POST', token, cuerpo });
+
+        assert.equal((await anular({ motivo: 'Dato de prueba' }, v.token)).status, 403, 'solo el admin');
+        assert.equal((await anular({ motivo: 'no' })).status, 400, 'pide un motivo');
+        assert.equal((await anular({ motivo: 'Dato de prueba de la tesis' })).status, 200);
+        assert.equal((await anular({ motivo: 'Dato de prueba de la tesis' })).status, 409, 'no se anula dos veces');
+
+        await liquidaciones.generarLiquidaciones(e.pool);
+        const propias = (await misLiquidaciones(v.token)).body;
+        assert.equal(propias.liquidaciones.length, 1, 'el barrido no la regenera');
+        assert.deepEqual(
+            { estado: propias.liquidaciones[0].estado, motivo: propias.liquidaciones[0].motivoAnulacion },
+            { estado: 'anulada', motivo: 'Dato de prueba de la tesis' }
+        );
+        assert.equal(propias.totales.porCobrar, 0, 'no suma en lo que tiene por cobrar');
+
+        const id = (await e.pool.query('SELECT id FROM liquidaciones_chofer WHERE codigo = $1', [codigo])).rows[0].id;
+        await e.pool.query(`UPDATE liquidaciones_chofer SET disponible_en = now() - interval '1 minute' WHERE id = $1`, [id]);
+        assert.ok(!(await liquidaciones.liquidacionesParaPagar(e.pool)).includes(id), 'anulada no se paga');
+
+        const porPagar = await e.api('/api/cobros/admin/liquidaciones', { token: admin.token });
+        assert.ok(!porPagar.body.liquidaciones.some((l) => l.codigo === codigo), 'sale de las pendientes del panel');
+        const anuladas = await e.api('/api/cobros/admin/liquidaciones?estado=anulada', { token: admin.token });
+        assert.ok(anuladas.body.liquidaciones.some((l) => l.codigo === codigo));
+    });
+
     test('con cobros pendientes el chofer no puede eliminar la cuenta', async () => {
         const v = await viajeEntregado();
         await cuentaCobro(v.token, { titular: 'Chofer Cobros', cuit: CUIT_PRUEBA, cbuCvu: CBU_PRUEBA });
