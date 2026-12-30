@@ -139,6 +139,8 @@ Otros documentos con pendientes de un tema puntual:
     precisión de las distancias; el código ya está, ver "Cómo se calcula el
     precio" en el README del backend). Después aplicarle las restricciones del
     punto 8.
+    **Resuelto el 30/12/2026:** la clave (Routes API) está en Render y la
+    primera cotización ya se calculó con la distancia por calle.
 21. Activar MODO: pedir las credenciales (`MODO_CLIENT_ID`,
     `MODO_CLIENT_SECRET`, `MODO_STORE_ID`) y cargarlas en Render. Sin ellas
     `/api/salud` muestra `modo: no_configurado` y la app no ofrece MODO.

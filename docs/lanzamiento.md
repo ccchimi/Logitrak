@@ -21,7 +21,7 @@ en el repo) o **equipo** (cuentas, consolas, trámites o pagos).
 - [x] Migrar la ruta y la distancia por calle a la Routes API (la Directions API quedó *legacy*). **Código**, 26/12/2026
 - [ ] Restringir las claves de Google y borrar la de Directions vieja (8). **Equipo**
 - [x] Secreto `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` del mapa de la Web App (8). **Equipo**, ya estaba desde el 03/12/2026
-- [ ] Crear una clave con la Routes API y cargarla en Render como `GOOGLE_DIRECTIONS_KEY` (20). **Equipo**
+- [x] Crear una clave con la Routes API y cargarla en Render como `GOOGLE_DIRECTIONS_KEY` (20). **Equipo**, 30/12/2026: la primera cotización ya usó la distancia por calle
 - [ ] Confirmar que ningún admin de producción tiene la contraseña igual al usuario (14). **Equipo**
 - [ ] Activar Sentry en el backend, la app y la Web App (15). **Equipo**
 - [ ] Health check de Render en `/api/salud/vivo` (16). **Equipo**
