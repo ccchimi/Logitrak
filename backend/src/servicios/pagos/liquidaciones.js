@@ -85,6 +85,14 @@ export async function liquidacionesParaPagar(db) {
     return rows.map((r) => r.id);
 }
 
+// Las que el trabajo `pagar-chofer` tiene que transferir. Con el proveedor
+// "manual" no hay nada que encolar: el trabajo no transferiría y el barrido
+// las volvería a encolar cada 10 minutos sin cambiarles el estado.
+export async function liquidacionesParaTransferir(db, { env = process.env } = {}) {
+    if (!PROVEEDORES[configuracionPagos(env).proveedor]) return [];
+    return liquidacionesParaPagar(db);
+}
+
 export async function pagarLiquidacion(pool, id, { env = process.env, proveedores = PROVEEDORES } = {}) {
     const { proveedor: nombre } = configuracionPagos(env);
     const proveedor = proveedores[nombre];

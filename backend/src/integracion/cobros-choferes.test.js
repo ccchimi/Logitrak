@@ -104,6 +104,8 @@ describe('cobros de los choferes (integración)', { skip: SALTEAR }, () => {
         assert.ok(!(await liquidaciones.liquidacionesParaPagar(e.pool)).includes(id), 'antes de las 72 h no se paga');
         await e.pool.query(`UPDATE liquidaciones_chofer SET disponible_en = now() - interval '1 minute' WHERE id = $1`, [id]);
         assert.ok((await liquidaciones.liquidacionesParaPagar(e.pool)).includes(id));
+        assert.deepEqual(await liquidaciones.liquidacionesParaTransferir(e.pool, { env: {} }), [], 'con el proveedor manual el barrido no encola nada');
+        assert.ok((await liquidaciones.liquidacionesParaTransferir(e.pool, { env: { PAGOS_CHOFERES_PROVEEDOR: 'simulado' } })).includes(id));
 
         assert.equal(await liquidaciones.pagarLiquidacion(e.pool, id, { env: {} }), 'manual', 'sin proveedor no transfiere');
 

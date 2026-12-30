@@ -9,7 +9,7 @@ import { avisarDocumentosPorVencer } from '../servicios/vencimientosDocumentos.j
 import { devolverPagoDeMas, pagosParaDevolver } from '../servicios/pagos/devolucionDuplicados.js';
 import { reintentarBorrados } from '../servicios/archivosPorBorrar.js';
 import { aplicarRetencion } from '../servicios/retencion.js';
-import { generarLiquidaciones, liquidacionesParaPagar, pagarLiquidacion } from '../servicios/pagos/liquidaciones.js';
+import { generarLiquidaciones, liquidacionesParaTransferir, pagarLiquidacion } from '../servicios/pagos/liquidaciones.js';
 
 export const COLAS = {
     barrerOfertas: 'barrer-ofertas-vencidas',
@@ -176,7 +176,7 @@ async function iniciarColas(boss) {
     await boss.work(COLAS.barrerLiquidaciones, sondeo, conRegistro(COLAS.barrerLiquidaciones, 2, async () => {
         await generarLiquidaciones(poolDeTrabajos);
         return encolarPendientes(boss, {
-            buscar: () => liquidacionesParaPagar(poolDeTrabajos),
+            buscar: () => liquidacionesParaTransferir(poolDeTrabajos),
             cola: COLAS.pagarChofer,
             prefijo: 'liquidacion',
             campo: 'liquidacionId',
