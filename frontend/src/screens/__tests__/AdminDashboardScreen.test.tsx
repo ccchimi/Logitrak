@@ -64,6 +64,7 @@ test("soporte ve la actividad aun cuando falla la consulta de recientes", async 
   await render(<AdminDashboardScreen navigation={navigation} />);
   await screen.findByText(/Reintentar carga de pedidos recientes/);
   expect(screen.queryByText("Gestión financiera")).toBeNull();
+  expect(screen.queryByText("Simular rentabilidad")).toBeNull();
   expect(screen.getByText("Todos los usuarios")).toBeOnTheScreen();
   expect(pagos).not.toHaveBeenCalled();
   expect(listarDevolucionesPendientes).not.toHaveBeenCalled();
@@ -75,6 +76,18 @@ test("soporte ve la actividad aun cuando falla la consulta de recientes", async 
   });
   await fireEvent.press(screen.getByText("30 días"));
   await screen.findByText("Entregados · 30 días");
+});
+
+test("finanzas prueba un escenario y restaura el ejemplo sin transferir", async () => {
+  mockFinanzas = true;
+  await render(<AdminDashboardScreen navigation={navigation} />);
+  await fireEvent.press(await screen.findByText("Simular rentabilidad"));
+  expect(screen.getByText(/278 viajes/)).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText("Porcentaje del chofer (%)"), "100");
+  expect(screen.getByText(/Sin margen positivo/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText("Restaurar ejemplo"));
+  expect(screen.getByText(/278 viajes/)).toBeOnTheScreen();
+  expect(marcarLiquidacionPagada).not.toHaveBeenCalled();
 });
 
 test("la primera consulta respeta la alerta y permite limpiar los filtros", async () => {

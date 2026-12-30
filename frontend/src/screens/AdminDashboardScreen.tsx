@@ -26,6 +26,7 @@ import { puede } from "../services/permisos";
 import DevolucionesPendientes from "../components/admin/DevolucionesPendientes";
 import ArrepentimientosPendientes from "../components/admin/ArrepentimientosPendientes";
 import LiquidacionesPorPagar from "../components/admin/LiquidacionesPorPagar";
+import SimuladorMargen from "../components/admin/SimuladorMargen";
 import DocumentacionPorRevisar from "../components/admin/DocumentacionPorRevisar";
 
 export default function AdminDashboardScreen(props: any) {
@@ -169,6 +170,7 @@ function Dashboard({ navigation }: any) {
           <TextoAdmin tipo="heading">Gestión financiera</TextoAdmin>
           <LiquidacionesPorPagar navigation={navigation} version={version} />
           <DevolucionesPendientes navigation={navigation} version={version} />
+          <SimuladorMargen />
         </>
       )}
       {(solicitudes || usuarios || documentos) && <TextoAdmin tipo="heading">Solicitudes administrativas</TextoAdmin>}
