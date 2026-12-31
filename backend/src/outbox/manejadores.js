@@ -1,8 +1,31 @@
 import { listaDeCampos } from '../servicios/perfilesAdmin.js';
 import { puedeLlevar, tieneViajeEnCurso } from '../servicios/envios/compatibilidad.js';
 import { NOMBRES_DOCUMENTO } from '../servicios/documentacionChofer.js';
-const pesos = (monto, moneda = 'ARS') =>
-    `${moneda === 'ARS' ? '$' : `${moneda} `}${Number(monto).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
+
+function pesos(monto, moneda = 'ARS') {
+    const prefijo = moneda === 'ARS' ? '$' : `${moneda} `;
+    return prefijo + Number(monto).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+}
+
+function mensajeDevolucion(p) {
+    const monto = pesos(p.monto, p.moneda);
+    if (p.duplicadoDe) return `El envío ${p.envioCodigo} se cobró dos veces. Te devolvimos el segundo pago (${monto}) al medio original.`;
+    if (p.manual) return `Te devolvimos el pago de ${monto} del envío ${p.envioCodigo} al medio original.`;
+    return `El pago de ${monto} llegó cuando el envío ${p.envioCodigo} ya estaba cancelado. Te lo devolvimos al medio original.`;
+}
+
+function mensajeCancelacion(p) {
+    const inicio = `Cancelaste el envío ${p.envioCodigo}.`;
+    if (!p.estabaPago) return inicio;
+    if (p.reembolsado) return inicio + ' Te devolvimos el pago al medio original.';
+    return inicio + ' La devolución del pago quedó en revisión: te avisamos cuando se acredite.';
+}
+
+function mensajeAsignacion(envio, codigo) {
+    const nombre = envio?.chofer_nombre || 'Un chofer';
+    const vehiculo = envio?.chofer_nombre && envio.vehiculo_nombre ? ` (${envio.vehiculo_nombre})` : '';
+    return `${nombre} tomó tu envío ${codigo}${vehiculo} y va camino al retiro.`;
+}
 
 const ZONA = 'America/Argentina/Buenos_Aires';
 const diaLocal = (fecha) => new Date(fecha).toLocaleDateString('en-CA', { timeZone: ZONA });
@@ -112,11 +135,7 @@ export const MANEJADORES = {
             eventoId: evento.id,
             tipo: evento.event_type,
             titulo: 'Te devolvimos un pago',
-            cuerpo: p.duplicadoDe
-                ? `El envío ${p.envioCodigo} se cobró dos veces. Te devolvimos el segundo pago (${pesos(p.monto, p.moneda)}) al medio original.`
-                : p.manual
-                    ? `Te devolvimos el pago de ${pesos(p.monto, p.moneda)} del envío ${p.envioCodigo} al medio original.`
-                    : `El pago de ${pesos(p.monto, p.moneda)} llegó cuando el envío ${p.envioCodigo} ya estaba cancelado. Te lo devolvimos al medio original.`,
+            cuerpo: mensajeDevolucion(p),
             datos: { envioCodigo: p.envioCodigo, pagoCodigo: p.pagoCodigo },
         }, ctx);
     },
@@ -156,11 +175,7 @@ export const MANEJADORES = {
             eventoId: evento.id,
             tipo: evento.event_type,
             titulo: 'Envío cancelado',
-            cuerpo: !p.estabaPago
-                ? `Cancelaste el envío ${p.envioCodigo}.`
-                : p.reembolsado
-                    ? `Cancelaste el envío ${p.envioCodigo}. Te devolvimos el pago al medio original.`
-                    : `Cancelaste el envío ${p.envioCodigo}. La devolución del pago quedó en revisión: te avisamos cuando se acredite.`,
+            cuerpo: mensajeCancelacion(p),
             datos: { envioCodigo: p.envioCodigo },
         }, ctx);
     },
@@ -268,9 +283,7 @@ export const MANEJADORES = {
             eventoId: evento.id,
             tipo: evento.event_type,
             titulo: 'Chofer asignado',
-            cuerpo: e?.chofer_nombre
-                ? `${e.chofer_nombre} tomó tu envío ${p.envioCodigo}${e.vehiculo_nombre ? ` (${e.vehiculo_nombre})` : ''} y va camino al retiro.`
-                : `Un chofer tomó tu envío ${p.envioCodigo} y va camino al retiro.`,
+            cuerpo: mensajeAsignacion(e, p.envioCodigo),
             datos: { envioCodigo: p.envioCodigo },
         }, ctx);
     },
