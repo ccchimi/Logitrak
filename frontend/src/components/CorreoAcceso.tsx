@@ -41,6 +41,7 @@ export function ConfirmarCorreo({ tipo, token }: { tipo: string; token: string }
   const [listo, terminar] = useState(false);
   const { ejecutar, cargando } = useEnvioUnico(avisar);
   const recuperar = tipo === "recuperar";
+  const cambiar = tipo === "cambiar";
   async function confirmar() {
     if (!clave) return avisar("Completá tu contraseña.");
     if (recuperar && (clave.length < 8 || clave !== confirmacion)) {
@@ -63,6 +64,9 @@ export function ConfirmarCorreo({ tipo, token }: { tipo: string; token: string }
         <Text accessibilityRole="header" style={{ fontSize: 24, color: tema.colores.texto }}>
           {recuperar ? "Cambiar contraseña" : "Verificar correo de Logitrak"}
         </Text>
+        {cambiar && !listo && <Text style={{ color: tema.colores.texto }}>
+          Confirmá solo si pediste usar esta nueva dirección en tu cuenta. Reemplazará tu correo anterior.
+        </Text>}
         {!listo && <>
           <CampoFormulario apilado revelarClave label={recuperar ? "Nueva contraseña" : "Contraseña actual"}
             value={clave} onChangeText={escribir} autoCapitalize="none" autoCorrect={false} />

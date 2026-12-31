@@ -37,6 +37,15 @@ function base64ABuffer(valor) {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export const rutasChoferes = Router();
+async function codigoLibre(cliente) {
+    for (let i = 0; i < 5; i++) {
+        const codigo = generarCodigo();
+        const choque = await cliente.query('SELECT 1 FROM choferes WHERE codigo = $1', [codigo]);
+        if (!choque.rowCount) return codigo;
+    }
+    throw new Error('No se pudo generar un código de chofer libre.');
+}
+
 function generarCodigo() {
     const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const bytes = randomBytes(6);
@@ -100,12 +109,12 @@ rutasChoferes.post('/postulacion', autenticar, exigirRol('cliente'), validarRequ
     try {
         await cliente.query('BEGIN');
 
-        let codigo = generarCodigo();
-        for (let i = 0; i < 5; i++) {
-            const choque = await cliente.query('SELECT 1 FROM choferes WHERE codigo = $1', [codigo]);
-            if (choque.rowCount === 0) break;
-            codigo = generarCodigo();
+        const cuenta = await cliente.query('SELECT email FROM usuarios WHERE id = $1 FOR UPDATE', [req.usuario.id]);
+        if (cuenta.rows[0]?.email && cuenta.rows[0].email.toLowerCase() !== email.toLowerCase()) {
+            await cliente.query('ROLLBACK');
+            return res.status(409).json({ exito: false, error: 'Usá el correo de tu perfil o confirmá primero el cambio de dirección.' });
         }
+        const codigo = await codigoLibre(cliente);
 
         const selfiePath = await guardarImagenChofer(codigo, 'selfie', selfieBase64);
         const dniFrentePath = await guardarImagenChofer(codigo, 'dni-frente', dniFrenteBase64);

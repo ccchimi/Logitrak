@@ -94,6 +94,13 @@ test("no envía contraseñas vacías ni una nueva demasiado corta", async () => 
   expect(api).not.toHaveBeenCalled();
 });
 
+test("un correo pendiente conserva la sesión actual", async () => {
+  api.mockResolvedValue({ exito: true, pendiente: true });
+  expect(await actualizarCampoPerfil("email", "nuevo@example.org", "actual"))
+    .toEqual({ exito: true, pendiente: true });
+  expect(guardarSesion).not.toHaveBeenCalled();
+});
+
 test.each<[CampoPerfil, string]>([
   ["nombreCompleto", "Ana Pérez"],
   ["email", "ana@mail.com"],

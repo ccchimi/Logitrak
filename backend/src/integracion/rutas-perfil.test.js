@@ -79,9 +79,10 @@ describe('/api/perfil y /api/vehiculos (integración)', { skip: SALTEAR }, () =>
 
         test('el chofer actualiza contacto, domicilio y vehículo; el nombre se copia a su ficha', async () => {
             const ch = await chofer('per.ch');
+            assert.equal((await editar(ch, { email: 'nuevo@correo.com' })).status, 409);
             const r = await editar(ch, {
                 nombreCompleto: 'Chofer Renombrado',
-                email: '  NUEVO@Correo.com ',
+                email: '  CHOFER@Correo.com ',
                 telefono: '11 4444-3333',
                 domicilio: 'Av. Siempre Viva 742',
                 vehiculoId: 'utilitario',
@@ -91,7 +92,7 @@ describe('/api/perfil y /api/vehiculos (integración)', { skip: SALTEAR }, () =>
             const ficha = (await e.pool.query('SELECT nombre_completo, email, telefono, domicilio, vehiculo_id FROM choferes WHERE codigo = $1', [ch.codigo])).rows[0];
             assert.deepEqual(ficha, {
                 nombre_completo: 'Chofer Renombrado',
-                email: 'nuevo@correo.com',
+                email: 'chofer@correo.com',
                 telefono: '11 4444-3333',
                 domicilio: 'Av. Siempre Viva 742',
                 vehiculo_id: 'utilitario',

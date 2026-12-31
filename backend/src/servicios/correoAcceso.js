@@ -26,13 +26,19 @@ export async function enviarEnlace(config, tipo, identidad) {
     );
     if (!rows.length) return false;
     const asunto = verificar ? 'Verificá tu correo' : 'Recuperá tu contraseña';
+    if (await entregarEnlace(config, tipo, token, rows[0].email, asunto)) return true;
+    await consultar('UPDATE usuarios SET enlace_hash = NULL, enlace_tipo = NULL, enlace_vence_en = NULL WHERE enlace_hash = $1', [huella(token)]);
+    throw new Error('No se pudo entregar el correo de acceso.');
+}
+
+export async function entregarEnlace(config, tipo, token, destino, asunto) {
     const enlace = config.web + '#' + tipo + '=' + token;
     try {
         const r = await fetch('https://api.resend.com/emails', {
             method: 'POST', signal: AbortSignal.timeout(8000),
             headers: { Authorization: 'Bearer ' + config.clave, 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                from: config.remitente, to: [rows[0].email], subject: asunto + ' en Logitrak',
+                from: config.remitente, to: [destino], subject: asunto + ' en Logitrak',
                 text: asunto + ' en Logitrak. Abrí este enlace dentro de los próximos 15 minutos:\n\n'
                     + enlace + '\n\nSolo sirve una vez. Si no hiciste el pedido, ignorá este mensaje. No compartas el enlace.',
             }),
@@ -41,6 +47,5 @@ export async function enviarEnlace(config, tipo, identidad) {
     } catch {
         // No registrar el enlace, el destinatario ni los encabezados del proveedor.
     }
-    await consultar('UPDATE usuarios SET enlace_hash = NULL, enlace_tipo = NULL, enlace_vence_en = NULL WHERE enlace_hash = $1', [huella(token)]);
-    throw new Error('No se pudo entregar el correo de acceso.');
+    return false;
 }

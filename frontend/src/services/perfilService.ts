@@ -181,18 +181,19 @@ export async function exportarDatosCuenta(
 
 /**
  * Nombre, email y teléfono: el servidor vuelve a comprobar la contraseña en
- * cada cambio. Un texto vacío borra el email o el teléfono.
+ * cada cambio. El correo pendiente no modifica la sesión.
  */
 export async function actualizarDatosPerfil(
   cambios: { nombreCompleto?: string; email?: string; telefono?: string },
   contrasenaActual: string,
-): Promise<{ exito: boolean; error?: string }> {
-  const r = await llamarApi<{ exito: true; token: string; usuario: UsuarioSesion }>("/api/perfil/datos", {
+): Promise<{ exito: boolean; error?: string; pendiente?: boolean }> {
+  const r = await llamarApi<{ exito: true; pendiente: true } | { exito: true; token: string; usuario: UsuarioSesion }>("/api/perfil/datos", {
     metodo: "PUT",
     cuerpo: { contrasenaActual, ...cambios },
     conAuth: true,
   });
   if (!r.exito) return { exito: false, error: (r as any).error ?? "No se pudo guardar." };
+  if ("pendiente" in r) return { exito: true, pendiente: true };
   guardarSesion(r.token, r.usuario);
   return { exito: true };
 }
