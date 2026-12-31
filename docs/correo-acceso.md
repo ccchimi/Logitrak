@@ -1,5 +1,11 @@
 # Verificación y recuperación de cuentas
 
+## Cambio de correo desde el perfil
+
+Aplicar la migración 1795140000000. Para reemplazar la dirección, editar el correo por separado, abrir el enlace recibido en la nueva casilla e ingresar la contraseña actual. La dirección anterior sigue vigente hasta confirmar. La actualización de usuario y ficha de chofer es una sola operación. Un cambio de clave o rol invalida el enlace. Se puede pedir otro tras un minuto y vence a los 15 minutos.
+
+Sin proveedor, un reemplazo devuelve un error y conserva la dirección anterior. El primer correo de una cuenta sin dirección todavía se puede registrar sin proveedor, pero no sirve para recuperar el acceso hasta verificarlo. Un cliente puede quitar su correo. La postulación de chofer debe respetar la dirección ya registrada.
+
 La migración 1795130000000 deja todos los correos anteriores sin verificar. El autoservicio es para clientes y choferes sin doble factor ni contraseña temporal. Soporte mantiene su circuito anterior.
 
 ## Configuración de la API

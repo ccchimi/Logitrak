@@ -91,10 +91,11 @@ describe('nombre, email y teléfono desde Mi Perfil (integración)', { skip: SAL
         const sinCambios = (await e.pool.query('SELECT nombre_completo, email FROM usuarios WHERE id = $1', [id])).rows[0];
         assert.deepEqual(sinCambios, { nombre_completo: 'Cuenta de Prueba', email: null });
 
-        const r = await guardar(s, { email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333', nombreCompleto: 'Cuenta de Prueba' });
+        const r = await guardar(s, { telefono: '11 4444 3333', nombreCompleto: 'Cuenta de Prueba' });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const ficha = (await e.pool.query('SELECT nombre_completo, email, telefono FROM choferes WHERE usuario_id = $1', [id])).rows[0];
-        assert.deepEqual(ficha, { nombre_completo: 'Cuenta de Prueba', email: `beto.nuevo@${DOMINIO}`, telefono: '11 4444 3333' });
+        assert.deepEqual(ficha, { nombre_completo: 'Cuenta de Prueba', email: `beto@${DOMINIO}`, telefono: '11 4444 3333' });
+        assert.equal((await guardar(s, { email: `beto.nuevo@${DOMINIO}` })).status, 503);
 
         const vacio = await guardar(s, { email: '' });
         assert.equal(vacio.status, 400);

@@ -1,5 +1,7 @@
 import bcrypt from '../servicios/contrasenas.js';
 import { Router } from 'express';
+import { ocupado, solicitarCambio } from '../servicios/cambioCorreo.js';
+import { configuracionCorreo } from '../servicios/correoAcceso.js';
 import { consultar, pool } from '../db/pool.js';
 import { autenticar } from '../middleware/auth.js';
 import { crearSesion, emitirAccessToken, revocarSesionesDeUsuario } from '../servicios/sesiones.js';
@@ -75,7 +77,7 @@ rutasPerfil.put('/datos', limiteLogin, autenticar, validarRequest({ body: actual
             await cliente.query('ROLLBACK');
             return res.status(401).json({ exito: false, codigo: 'contrasena_incorrecta', error: 'La contraseña actual no es correcta.' });
         }
-        const chofer = (await cliente.query('SELECT id FROM choferes WHERE usuario_id = $1', [usuario.id])).rows[0];
+        const chofer = (await cliente.query('SELECT id, email FROM choferes WHERE usuario_id = $1', [usuario.id])).rows[0];
         // El nombre del chofer es el verificado con su DNI: solo lo corrige el equipo.
         if (chofer && nombreCompleto !== undefined && nombreCompleto !== usuario.nombre_completo) {
             await cliente.query('ROLLBACK');
@@ -89,17 +91,18 @@ rutasPerfil.put('/datos', limiteLogin, autenticar, validarRequest({ body: actual
             await cliente.query('ROLLBACK');
             return res.status(400).json({ exito: false, error: 'Como chofer, necesitás un email y un teléfono para que te contacten.' });
         }
-        if (email) {
-            const usado = await cliente.query(
-                `SELECT 1 FROM usuarios WHERE lower(email) = $1 AND id <> $2 AND eliminado_en IS NULL
-                 UNION ALL
-                 SELECT 1 FROM choferes WHERE lower(email) = $1 AND usuario_id <> $2
-                 LIMIT 1`,
-                [email, usuario.id]
-            );
-            if (usado.rowCount) {
+        const anterior = (usuario.email || chofer?.email || '').toLowerCase();
+        if (email && email !== anterior) {
+            if (await ocupado(cliente, email, usuario.id)) {
                 await cliente.query('ROLLBACK');
                 return res.status(409).json({ exito: false, error: 'Ese email ya lo usa otra cuenta.' });
+            }
+            if (anterior || configuracionCorreo()) {
+                if (nombreCompleto !== undefined || telefono !== undefined) {
+                    await cliente.query('ROLLBACK');
+                    return res.status(400).json({ exito: false, error: 'Cambiá el correo por separado.' });
+                }
+                return await solicitarCambio(cliente, usuario.id, email, res);
             }
         }
 
@@ -205,11 +208,16 @@ rutasPerfil.put('/', autenticar, async (req, res) => {
                 const v = await cliente.query('SELECT 1 FROM vehiculos WHERE id = $1', [vehiculoId]);
                 if (v.rowCount === 0) throw { status: 400, msg: 'El vehículo no pertenece a la flota.' };
             }
+            if (email !== null) {
+                const ficha = await cliente.query('SELECT email FROM choferes WHERE usuario_id = $1', [id]);
+                if (email !== ficha.rows[0]?.email?.toLowerCase()) {
+                    throw { status: 409, msg: 'Para cambiar el correo, confirmalo desde Mi perfil.' };
+                }
+            }
 
             const sets = [];
             const params = [];
             const campos = [
-                ['email', email],
                 ['telefono', telefono],
                 ['domicilio', domicilio],
                 ['vehiculo_id', vehiculoId],

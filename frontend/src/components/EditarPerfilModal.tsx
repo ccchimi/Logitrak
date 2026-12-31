@@ -121,7 +121,11 @@ export default function EditarPerfilModal({ campo, valorActual = "", esChofer = 
         setActual("");
         setNueva("");
         setConfirmacion("");
-        onSaved(esDato ? mensajeGuardado(campo, dato) : "Tu contraseña se actualizó. Cerramos la sesión en tus otros dispositivos.");
+        if ("pendiente" in respuesta && respuesta.pendiente) {
+          onSaved("Revisá el nuevo correo. Confirmá el enlace con tu contraseña dentro de 15 minutos. Hasta entonces, tu perfil sigue igual.");
+        } else {
+          onSaved(esDato ? mensajeGuardado(campo, dato) : "Tu contraseña se actualizó. Cerramos la sesión en tus otros dispositivos.");
+        }
         onClose();
       }
     } catch {

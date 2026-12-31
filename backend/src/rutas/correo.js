@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { confirmarCambio } from '../servicios/cambioCorreo.js';
 import { z } from 'zod';
 import { pool, consultar } from '../db/pool.js';
 import { autenticar } from '../middleware/auth.js';
@@ -14,6 +15,7 @@ export const rutasCorreo = Router();
 const solicitud = z.object({ usuario: z.string().trim().min(1).max(50).toLowerCase() }).strict();
 const token = z.string().regex(/^[0-9a-f]{64}$/);
 const confirmar = z.discriminatedUnion('tipo', [
+    z.object({ tipo: z.literal('cambiar'), token, contrasenaActual: z.string().min(1).max(128) }).strict(),
     z.object({ tipo: z.literal('verificar'), token, contrasenaActual: z.string().min(1).max(128) }).strict(),
     z.object({ tipo: z.literal('recuperar'), token, nueva: contrasenaNueva, confirmacion: z.string().max(128) }).strict(),
 ]);
@@ -66,6 +68,12 @@ rutasCorreo.post('/confirmar', validarRequest({ body: confirmar }), async (req, 
     const db = await pool.connect();
     try {
         await db.query('BEGIN');
+        if (datos.tipo === 'cambiar') {
+            const aplicado = await confirmarCambio(db, datos);
+            await db.query(aplicado ? 'COMMIT' : 'ROLLBACK');
+            if (!aplicado) return res.status(400).json(invalido);
+            return res.json({ exito: true, mensaje: 'Correo actualizado y verificado. Volvé a abrir tu perfil para ver el cambio.' });
+        }
         const { rows } = await db.query(
             `SELECT id, contrasena_hash, correo_verificado_en FROM usuarios
              WHERE enlace_hash = $1 AND enlace_tipo = $2 AND enlace_vence_en > now()

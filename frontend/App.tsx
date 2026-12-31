@@ -39,7 +39,7 @@ const Arrepentimiento = lazy(() => cargarNavegacion().then((m) => ({ default: m.
 // Términos, privacidad y botón de arrepentimiento: se abren sin sesión desde
 // el pie de la portada o con un link directo (?pagina=privacidad).
 const enlaceCorreo = Platform.OS === "web" && typeof window !== "undefined"
-  ? /^#(recuperar|verificar)=([0-9a-f]{64})$/.exec(window.location.hash) : null;
+  ? /^#(recuperar|verificar|cambiar)=([0-9a-f]{64})$/.exec(window.location.hash) : null;
 if (enlaceCorreo) window.history.replaceState(null, "", window.location.pathname);
 
 const PAGINA_INICIAL =
