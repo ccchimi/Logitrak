@@ -7,6 +7,7 @@ import { s } from "../components/cobros/estilos";
 import { useTema } from "../hooks/useTema";
 import {
   type BorradorDocumento,
+  DOCUMENTOS,
   cuerpoDelDocumento,
   errorDelDocumento,
   fechaLegible,
@@ -68,6 +69,9 @@ function vehiculoActualizado(vehiculo: VehiculoDeclarado, documento: DocumentoCh
 function PanelEstado({ ficha }: { ficha: Ficha }) {
   const tema = useTema();
   const { estado, vehiculo } = ficha;
+  const proximos = ficha.documentos
+    .filter(doc => doc.venceEn && estado.porVencer.includes(doc.tipo))
+    .sort((a, b) => String(a.venceEn).localeCompare(String(b.venceEn)));
   const color = estado.puedeTrabajar ? VERDE : ROJO;
   return (
     <View style={tema.estilo([s.panel, { borderColor: color }])}>
@@ -78,6 +82,16 @@ function PanelEstado({ ficha }: { ficha: Ficha }) {
         </Text>
       </View>
       <Text style={tema.estilo(s.texto)}>{textoDelEstado(estado)}</Text>
+      {proximos.length > 0 && (
+        <View>
+          <Text accessibilityRole="header" style={tema.estilo(s.seccion)}>Próximos vencimientos</Text>
+          {proximos.map(doc => (
+            <Text key={doc.tipo} style={tema.estilo(s.texto)}>
+              {fechaLegible(doc.venceEn)} · {DOCUMENTOS[doc.tipo].nombre}
+            </Text>
+          ))}
+        </View>
+      )}
       {vehiculo.patente && (
         <Text style={tema.estilo(s.texto)}>
           Vehículo: {vehiculo.marcaModelo} {vehiculo.anio} · {vehiculo.patente}

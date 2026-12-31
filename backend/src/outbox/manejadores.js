@@ -1,6 +1,6 @@
 import { listaDeCampos } from '../servicios/perfilesAdmin.js';
 import { puedeLlevar, tieneViajeEnCurso } from '../servicios/envios/compatibilidad.js';
-import { NOMBRES_DOCUMENTO } from '../servicios/documentacionChofer.js';
+import { avisoQueCorresponde, NOMBRES_DOCUMENTO } from '../servicios/documentacionChofer.js';
 
 function pesos(monto, moneda = 'ARS') {
     const prefijo = moneda === 'ARS' ? '$' : `${moneda} `;
@@ -67,6 +67,22 @@ async function choferesParaEnvio(cliente, envioCodigo) {
 async function adminsActivos(cliente) {
     const { rows } = await cliente.query(`SELECT id FROM usuarios WHERE rol = 'admin' AND eliminado_en IS NULL`);
     return rows.map((r) => r.id);
+}
+
+// Un aviso en cola puede quedar obsoleto por una renovación o al pasar a otra etapa.
+async function avisoDocumentoVigente(cliente, p) {
+    const etapa = avisoQueCorresponde({ vence_en: p.venceEn });
+    if (!etapa || (p.etapa && etapa !== p.etapa) || p.vencido !== (etapa === 'vencido')) return false;
+    const { rowCount } = await cliente.query(
+        `SELECT 1 FROM documentos_chofer d
+         JOIN choferes c ON c.id = d.chofer_id
+         JOIN usuarios u ON u.id = c.usuario_id
+         WHERE u.id = $1 AND u.eliminado_en IS NULL AND d.tipo = $2 AND d.vence_en = $3::date
+           AND ($4::text IS NULL OR EXTRACT(EPOCH FROM d.actualizado_en)::text = $4)
+         FOR SHARE OF d`,
+        [p.usuarioId, p.tipoDocumento, p.venceEn, p.version ?? null]
+    );
+    return rowCount > 0;
 }
 
 export const MANEJADORES = {
@@ -333,6 +349,7 @@ export const MANEJADORES = {
     },
     async 'chofer.documento_revisado'(cliente, evento, ctx) {
         const p = evento.payload;
+        if (!(await avisoDocumentoVigente(cliente, p))) return;
         const nombre = NOMBRES_DOCUMENTO[p.tipoDocumento] ?? 'Documento';
         await notificar(cliente, {
             usuarioId: p.usuarioId,

@@ -11,11 +11,11 @@ import {
 import { DISENO as D, RADIOS } from "../theme/diseno";
 
 const iconos: Record<string, NombreIcono> = {
-  "envio.mensaje": "mail", "envio.entregado": "check", "envio.asignado": "truck",
+  "chofer.documento_por_vencer": "edit", "envio.mensaje": "mail", "envio.entregado": "check", "envio.asignado": "truck",
   "envio.eliminado_sin_pago": "delete", envio: "box", pago: "wallet", cupon: "ticket", oferta: "truck",
 };
 const acciones: Record<string, string> = {
-  ChatEnvio: "Abrir chat", DetalleEnvio: "Ver envío", Cuponera: "Ver cupón", Chofer: "Ver ofertas",
+  Documentacion: "Ver mi documentación", ChatEnvio: "Abrir chat", DetalleEnvio: "Ver envío", Cuponera: "Ver cupón", Chofer: "Ver ofertas",
 };
 
 function agrupar(lista: Notificacion[]) {

@@ -46,6 +46,20 @@ beforeEach(() => {
 });
 
 describe('DocumentacionScreen', () => {
+    test('destaca primero el vencimiento más cercano según el estado del servidor', async () => {
+        const ficha = await mi();
+        mi.mockResolvedValueOnce({
+            ...ficha,
+            documentos: [doc('licencia', { venceEn: '2027-05-21' }), doc('seguro', { venceEn: '2027-05-02' })],
+            estado: { ...ESTADO, porVencer: ['licencia', 'seguro'] },
+        });
+        await render(<DocumentacionScreen />);
+        expect(await screen.findByText('Próximos vencimientos')).toBeOnTheScreen();
+        const fechas = screen.getAllByText(/^\d{2}\/\d{2}\/\d{4} · /);
+        expect(fechas[0]).toHaveTextContent('02/05/2027 · Seguro del vehículo');
+        expect(fechas[1]).toHaveTextContent('21/05/2027 · Licencia de conducir');
+    });
+
     test('muestra por qué no recibe envíos y el estado de cada documento', async () => {
         await render(<DocumentacionScreen />);
         expect(await screen.findByText('Por ahora no recibís envíos')).toBeOnTheScreen();

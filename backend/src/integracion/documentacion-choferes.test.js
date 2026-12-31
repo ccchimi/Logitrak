@@ -176,17 +176,30 @@ describe('documentación de los choferes (integración)', { skip: SALTEAR }, () 
         );
         assert.ok((await avisarDocumentosPorVencer(e.pool, hoy)) >= 1);
         const porVencer = await e.pool.query(
-            `SELECT payload FROM outbox_events WHERE event_type = 'chofer.documento_por_vencer' AND aggregate_id = $1`,
+            `SELECT id, payload FROM outbox_events WHERE event_type = 'chofer.documento_por_vencer' AND aggregate_id = $1`,
             [c.codigo]
         );
         assert.equal(porVencer.rows.length, 1);
         assert.equal(porVencer.rows[0].payload.vencido, false);
+        assert.equal(porVencer.rows[0].payload.etapa, '7');
         await avisarDocumentosPorVencer(e.pool, hoy);
         const repetido = await e.pool.query(
             `SELECT count(*)::int AS n FROM outbox_events WHERE event_type = 'chofer.documento_por_vencer' AND aggregate_id = $1`,
             [c.codigo]
         );
         assert.equal(repetido.rows[0].n, 1, 'el aviso de 7 días sale una sola vez');
+
+        // Una nueva carga puede conservar el vencimiento y tener otra versión.
+        await e.pool.query(
+            `UPDATE documentos_chofer d SET actualizado_en = d.actualizado_en + interval '1 second', aviso_7_en = NULL
+             FROM choferes c WHERE c.id = d.chofer_id AND c.codigo = $1 AND d.tipo = 'licencia'`,
+            [c.codigo]
+        );
+        const { despachar } = await import('../outbox/index.js');
+        const anterior = porVencer.rows[0].id;
+        assert.equal((await despachar({ ids: [anterior] })).procesado, 1);
+        const descartado = await e.pool.query('SELECT id FROM notificaciones WHERE evento_id = $1', [anterior]);
+        assert.equal(descartado.rowCount, 0);
 
         await e.pool.query(
             `UPDATE documentos_chofer d SET vence_en = $2 FROM choferes c
@@ -198,10 +211,14 @@ describe('documentación de los choferes (integración)', { skip: SALTEAR }, () 
         assert.match(r.body.aviso, /vencida \(Licencia de conducir\)/);
         await avisarDocumentosPorVencer(e.pool, hoy);
         const vencido = await e.pool.query(
-            `SELECT payload FROM outbox_events WHERE event_type = 'chofer.documento_por_vencer' AND aggregate_id = $1 ORDER BY id DESC LIMIT 1`,
+            `SELECT id, payload FROM outbox_events WHERE event_type = 'chofer.documento_por_vencer' AND aggregate_id = $1 ORDER BY id DESC LIMIT 1`,
             [c.codigo]
         );
         assert.equal(vencido.rows[0].payload.vencido, true);
+        const ids = [vencido.rows[0].id];
+        await despachar({ ids });
+        const avisos = await e.pool.query('SELECT titulo FROM notificaciones WHERE evento_id = ANY($1)', [ids]);
+        assert.deepEqual(avisos.rows, [{ titulo: 'Tenés un documento vencido' }]);
     });
 
     test('los choferes anteriores a este requisito siguen trabajando mientras completan la documentación', async () => {

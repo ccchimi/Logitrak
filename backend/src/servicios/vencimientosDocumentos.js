@@ -15,7 +15,7 @@ export async function avisarDocumentosPorVencer(pool, hoy = hoyArgentina()) {
     try {
         await cliente.query('BEGIN');
         const { rows } = await cliente.query(
-            `SELECT d.id, d.tipo, d.vence_en, d.aviso_30_en, d.aviso_7_en, d.aviso_vencido_en,
+            `SELECT d.id, d.tipo, to_char(d.vence_en, 'YYYY-MM-DD') AS vence_en, EXTRACT(EPOCH FROM d.actualizado_en)::text AS version, d.aviso_30_en, d.aviso_7_en, d.aviso_vencido_en,
                     c.usuario_id, c.codigo
              FROM documentos_chofer d
              JOIN choferes c ON c.id = d.chofer_id
@@ -28,12 +28,12 @@ export async function avisarDocumentosPorVencer(pool, hoy = hoyArgentina()) {
             const aviso = avisoQueCorresponde(d, hoy);
             if (!aviso) continue;
             await cliente.query(`UPDATE documentos_chofer SET ${COLUMNA_AVISO[aviso]} = now() WHERE id = $1`, [d.id]);
-            const venceEn = d.vence_en instanceof Date ? d.vence_en.toISOString().slice(0, 10) : d.vence_en;
+            const venceEn = d.vence_en;
             await registrarEvento(cliente, {
                 tipoAgregado: 'chofer',
                 idAgregado: d.codigo,
                 tipo: 'chofer.documento_por_vencer',
-                datos: { usuarioId: d.usuario_id, tipoDocumento: d.tipo, venceEn, vencido: aviso === 'vencido' },
+                datos: { usuarioId: d.usuario_id, tipoDocumento: d.tipo, venceEn, etapa: aviso, version: d.version, vencido: aviso === 'vencido' },
             });
             avisos++;
         }

@@ -86,6 +86,9 @@ export function destinoDeNotificacion(
     datos: { tipo?: string; envioCodigo?: string; cuponCodigo?: string } | null | undefined,
     rol: string | undefined
 ): { ruta: string; params?: Record<string, unknown> } {
+    if (datos?.tipo === 'chofer.documento_por_vencer') {
+        return { ruta: rol === 'chofer' ? 'Documentacion' : 'Notificaciones' };
+    }
     if (datos?.tipo === 'cupon.por_vencer' || datos?.tipo === 'cupon.acreditado') {
         return datos.cuponCodigo ? { ruta: 'Cuponera', params: { cuponCodigo: datos.cuponCodigo } } : { ruta: 'Cuponera' };
     }
