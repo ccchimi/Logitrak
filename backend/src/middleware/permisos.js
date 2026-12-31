@@ -16,6 +16,7 @@ export const PERMISOS = Object.freeze({
     'cupones.emitir': PERSONAL,
     'usuarios.listar': PERSONAL,
     'usuarios.cambiar_rol': SOLO_ADMIN,
+    'usuarios.ver_auditoria': SOLO_ADMIN,
     'usuarios.editar': SOLO_ADMIN,
     // Contraseña temporal para un cliente o chofer que no puede entrar.
     'usuarios.restablecer_contrasena': PERSONAL,

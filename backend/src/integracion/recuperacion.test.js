@@ -44,6 +44,10 @@ describe('recuperación de contraseña a cargo de soporte (integración)', { ski
         const cli = await e.cuenta('rec.tmp');
         const r = await temporal(cli.perfil.id);
         assert.equal(r.status, 200);
+        const auditoria = await e.pool.query(
+            'SELECT actor_id, accion, campos FROM auditoria_cuentas WHERE usuario_id = $1', [cli.perfil.id]
+        );
+        assert.deepEqual(auditoria.rows, [{ actor_id: soporte.perfil.id, accion: 'contrasena_temporal', campos: [] }]);
         assert.match(r.body.contrasenaTemporal, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
 
         assert.equal((await login(cli.usuario, e.clave)).status, 401, 'la contraseña vieja ya no sirve');

@@ -75,6 +75,21 @@ describe('/api/admin (integración)', { skip: SALTEAR }, () => {
             assert.deepEqual(r.body.usuario, { id: s.perfil.id, rol: 'soporte' });
             const igual = await cambiarRol(admin, s.perfil.id, 'soporte');
             assert.equal(igual.body.sinCambios, true);
+            const ruta = '/api/admin/usuarios/' + s.perfil.id + '/auditoria';
+            assert.equal((await e.http('get', ruta, { token: s.token })).status, 403);
+            assert.equal((await e.http('get', ruta, { token: soporte.token })).status, 403);
+            const leer = (sufijo = '') => e.http('get', ruta + sufijo, { token: admin.token });
+            assert.equal((await leer('?antes=-1')).status, 400);
+            const historial = await leer();
+            assert.equal(historial.status, 200);
+            assert.equal(historial.headers['cache-control'], 'no-store');
+            assert.equal(historial.body.operaciones.length, 1);
+            const [op] = historial.body.operaciones;
+            assert.deepEqual(op, {
+                id: op.id, fecha: op.fecha, actorId: admin.perfil.id, accion: 'rol',
+                campos: [], rolAnterior: 'cliente', rolNuevo: 'soporte',
+            });
+            assert.deepEqual((await leer('?antes=' + op.id)).body.operaciones, []);
             assert.equal((await cambiarRol(admin, s.perfil.id, 'cliente')).status, 200);
             assert.equal((await e.pool.query('SELECT rol FROM usuarios WHERE id = $1', [s.perfil.id])).rows[0].rol, 'cliente');
         });

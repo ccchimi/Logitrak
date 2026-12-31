@@ -177,6 +177,8 @@ describe('verificación en dos pasos para el equipo (integración)', { skip: SAL
         assert.equal((await restablecer(admin.token, admin.perfil.id)).status, 409, 'no la propia');
         assert.equal((await restablecer(admin.token, sop.perfil.id)).status, 200);
         assert.equal((await restablecer(admin.token, sop.perfil.id)).status, 409, 'ya no tiene');
+        const historial = await e.http('get', '/api/admin/usuarios/' + sop.perfil.id + '/auditoria', { token: admin.token });
+        assert.deepEqual(historial.body.operaciones.map(op => op.accion), ['restablecer_2fa']);
         assert.ok((await login(sop.usuario)).body.token);
         const perfil = await e.http('get', `/api/admin/usuarios/${sop.perfil.id}`, { token: admin.token });
         assert.equal(perfil.body.perfil?.dobleFactor ?? perfil.body.usuario?.dobleFactor, false);

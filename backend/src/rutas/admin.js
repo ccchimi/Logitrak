@@ -35,6 +35,38 @@ const paramsUsuario = z.object({
     id: z.preprocess((v) => Number(v), z.number({ error: 'Usuario inválido.' }).int().positive('Usuario inválido.')),
 });
 
+async function auditarCuenta(db, actor, usuario, accion, { campos = [], anterior = null, nuevo = null } = {}) {
+    await db.query(
+        `INSERT INTO auditoria_cuentas (actor_id, usuario_id, accion, campos, rol_anterior, rol_nuevo)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [actor, usuario, accion, campos, anterior, nuevo]
+    );
+}
+
+rutasAdmin.get(
+    '/usuarios/:id/auditoria',
+    autenticar,
+    exigirPermiso('usuarios.ver_auditoria'),
+    validarRequest({ params: paramsUsuario }),
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const antes = req.query.antes;
+        if (antes !== undefined && (typeof antes !== 'string' || !/^[1-9]\d{0,18}$/.test(antes) || BigInt(antes) > 9223372036854775807n)) {
+            return res.status(400).json({ exito: false, error: 'Cursor inválido.' });
+        }
+        const actor = await pool.query("SELECT 1 FROM usuarios WHERE id = $1 AND rol = 'admin' AND eliminado_en IS NULL", [req.usuario.id]);
+        if (!actor.rowCount) return res.status(403).json({ exito: false, error: 'Acceso restringido.' });
+        const { rows } = await pool.query(
+            `SELECT id, creado_en AS fecha, actor_id AS "actorId", accion, campos,
+                    rol_anterior AS "rolAnterior", rol_nuevo AS "rolNuevo"
+             FROM auditoria_cuentas WHERE usuario_id = $1 AND ($2::bigint IS NULL OR id < $2)
+             ORDER BY id DESC LIMIT 51`,
+            [req.params.id, antes ?? null]
+        );
+        return res.json({ exito: true, operaciones: rows.slice(0, 50), siguiente: rows.length > 50 ? rows[49].id : null });
+    }
+);
+
 rutasAdmin.put(
     '/usuarios/:id/rol',
     autenticar,
@@ -78,6 +110,7 @@ rutasAdmin.put(
                  WHERE usuario_id = $1 AND revocado_en IS NULL`,
                 [id]
             );
+            await auditarCuenta(cliente, req.usuario.id, id, 'rol', { anterior: actual.rol, nuevo: rol });
             await cliente.query('COMMIT');
             log().info({ usuarioId: id, rolAnterior: actual.rol, rolNuevo: rol, por: req.usuario.id }, 'Cambio de rol');
             return res.json({ exito: true, usuario: { id: actual.id, rol } });
@@ -180,6 +213,7 @@ rutasAdmin.put(
                 datos: { usuarioId: id, campos },
             });
             const actualizado = await perfilParaAdmin(cliente, id);
+            await auditarCuenta(cliente, req.usuario.id, id, 'perfil', { campos });
             await cliente.query('COMMIT');
             log().info({ usuarioId: id, campos, por: req.usuario.id }, 'Datos de usuario editados por un admin');
             return res.json({ exito: true, perfil: actualizado });
@@ -231,6 +265,7 @@ rutasAdmin.post(
                 [id, hash, HORAS_CONTRASENA_TEMPORAL]
             );
             await revocarSesionesDeUsuario(cliente, id, 'contrasena_temporal');
+            await auditarCuenta(cliente, req.usuario.id, id, 'contrasena_temporal');
             await cliente.query('COMMIT');
             log().info({ usuarioId: id, por: req.usuario.id }, 'Contraseña temporal generada por el equipo');
             return res.json({
@@ -283,6 +318,7 @@ rutasAdmin.post(
                 tipo: 'usuario.doble_factor',
                 datos: { usuarioId: id, accion: 'restablecido' },
             });
+            await auditarCuenta(cliente, req.usuario.id, id, 'restablecer_2fa');
             await cliente.query('COMMIT');
             log().info({ usuarioId: id }, 'Verificación en dos pasos restablecida por un admin');
             return res.json({ exito: true, mensaje: 'Listo: la cuenta ya no pide el código. Le avisamos al usuario.' });

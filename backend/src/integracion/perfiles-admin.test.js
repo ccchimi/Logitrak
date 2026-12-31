@@ -37,6 +37,10 @@ describe('edición de perfiles por un admin (integración)', { skip: SALTEAR }, 
         assert.equal(r.status, 200, JSON.stringify(r.body));
         assert.equal(r.headers['cache-control'], 'no-store');
         assert.equal(r.body.perfil.usuario, cli.usuario);
+        const auditoria = await e.pool.query(
+            'SELECT actor_id, accion, campos FROM auditoria_cuentas WHERE usuario_id = $1', [cli.perfil.id]
+        );
+        assert.deepEqual(auditoria.rows, [{ actor_id: admin.perfil.id, accion: 'perfil', campos: ['nombreCompleto'] }]);
         assert.equal(r.body.perfil.chofer, null);
         assert.equal('contrasena_hash' in r.body.perfil, false);
 
