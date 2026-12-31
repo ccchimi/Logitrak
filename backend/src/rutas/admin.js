@@ -20,6 +20,15 @@ rutasAdmin.get('/usuarios', autenticar, exigirPermiso('usuarios.listar'), async 
     try {
         const consulta = consultaUsuariosAdmin(req.query);
         const { rows } = await pool.query(consulta.texto, consulta.params);
+        if (req.usuario.rol === 'admin') {
+            const cobertura = await pool.query(
+                `SELECT COUNT(*)::int AS total, COUNT(totp_activado_en)::int AS activas
+                 FROM usuarios WHERE eliminado_en IS NULL AND rol IN ('admin', 'soporte')
+                 HAVING EXISTS (SELECT 1 FROM usuarios WHERE id = $1 AND rol = 'admin' AND eliminado_en IS NULL)`,
+                [req.usuario.id]
+            );
+            rows[0].resumen.segundoFactor = cobertura.rows[0];
+        }
         return res.json({ exito: true, ...rows[0] });
     } catch (e) {
         if (e.status === 400) return res.status(400).json({ exito: false, error: e.message });

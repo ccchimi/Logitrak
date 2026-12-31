@@ -37,6 +37,7 @@ export interface ListaUsuariosAdmin {
     choferes: number;
     soporte?: number;
     administradores: number;
+    segundoFactor?: { total: number; activas: number };
   };
 }
 
@@ -128,4 +129,24 @@ export async function editarPerfilUsuario(
   return r.exito
     ? { exito: true, perfil: r.perfil, sinCambios: r.sinCambios }
     : { exito: false, error: (r as any).error ?? "No se pudieron guardar los cambios." };
+}
+
+export interface OperacionCuenta {
+  id: string;
+  fecha: string;
+  actorId: number | null;
+  accion: "rol" | "perfil" | "contrasena_temporal" | "restablecer_2fa";
+  campos: string[];
+  rolAnterior: RolUsuario | null;
+  rolNuevo: RolUsuario | null;
+}
+
+export async function historialCuenta(id: number, antes?: string) {
+  const sufijo = antes ? "?antes=" + encodeURIComponent(antes) : "";
+  const r = await llamarApi<{ exito: true; operaciones: OperacionCuenta[]; siguiente: string | null }>(
+    `/api/admin/usuarios/${id}/auditoria${sufijo}`,
+    { conAuth: true },
+  );
+  if (!r.exito) throw new Error(r.error || "No se pudo consultar el historial.");
+  return r;
 }

@@ -72,6 +72,7 @@ function Usuarios() {
   const [error, setError] = useState("");
   const [actualizado, setActualizado] = useState("");
 
+  const cobertura = puede("usuarios.ver_auditoria") ? datos?.resumen.segundoFactor : undefined;
   const yo = obtenerUsuarioSesion()?.id;
   const permisos = {
     cambiarRol: puede("usuarios.cambiar_rol"),
@@ -236,6 +237,17 @@ function Usuarios() {
             />
           ))}
         </View>
+        {cobertura && (
+          <PanelAdmin>
+            <TextoAdmin tipo="heading">Verificación en dos pasos del equipo</TextoAdmin>
+            <TextoAdmin tipo="muted">
+              {cobertura.activas} de {cobertura.total} cuentas de administración y soporte protegidas.
+              {cobertura.activas < cobertura.total
+                ? " Pendientes de activación: " + (cobertura.total - cobertura.activas) + ". Se activa desde Mi Perfil."
+                : " Todas las cuentas del equipo la tienen activa."}
+            </TextoAdmin>
+          </PanelAdmin>
+        )}
         <PanelAdmin>
           <View style={s.row}>
             <CampoFiltro

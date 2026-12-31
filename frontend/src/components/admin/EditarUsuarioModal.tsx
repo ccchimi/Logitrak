@@ -1,3 +1,4 @@
+import HistorialCuenta from "./HistorialCuenta";
 import CampoFormulario from "../CampoFormulario";
 import Dialogo from "../Dialogo";
 import React, { useEffect, useRef, useState } from "react";
@@ -215,6 +216,9 @@ export default function EditarUsuarioModal({ usuario, puedeCambiarRol, onCerrar,
           Verificación en dos pasos: {perfil.dobleFactor ? "activada" : "desactivada"}.
         </Text>
       ) : null}
+      {perfil && perfil.id === usuario?.id && puede("usuarios.ver_auditoria") && (
+        <HistorialCuenta key={perfil.id} usuarioId={perfil.id} />
+      )}
       {puedeRestablecer2fa ? (
         <Pressable
           onPress={() => void restablecer2fa()}

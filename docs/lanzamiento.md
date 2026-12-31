@@ -31,19 +31,23 @@ en el repo) o **equipo** (cuentas, consolas, trámites o pagos).
 - [ ] En Render, desplegar solo cuando la CI pasa (Settings > Auto-Deploy: *After CI checks pass*). **Equipo**
 - [ ] Pasar Render a un plan pago (7) y armar un servicio de staging (16). **Equipo**
 
+- [x] Incorporar el historial administrativo por cuenta y el indicador de segundo factor del equipo. **Código**
+- [ ] Validar la migración de auditoría en producción, acordar la retención y ensayar recuperación del segundo factor. **Equipo**
+
 ## Fase 2. Mails
 
 - [ ] Cuenta de Resend con el dominio verificado y `RESEND_API_KEY` en Render (17). **Equipo**
-- [ ] Confirmar el email con un código (2). **Código**
-- [ ] Recuperar la contraseña con un link de un solo uso (25). **Código**
+- [x] Confirmar el correo y sus cambios con enlaces de un solo uso (2). **Código**
+- [x] Recuperar la contraseña con un link de un solo uso (25). **Código**
 - [ ] Mandar el comprobante del envío por mail (17). **Código**
 
 ## Fase 3. Cobros y pagos reales
 
 - [ ] Credenciales productivas de Mercado Pago y verificar los reembolsos (1). **Equipo + código**
 - [ ] Verificar la firma del webhook con avisos reales (6). **Equipo**
-- [ ] Activar MODO (21). **Equipo**
-- [ ] Proveedor de transferencias a CBU/CVU para pagar a los choferes (22). **Equipo + código**
+- [ ] Después del piloto, evaluar MODO según demanda (21). **Equipo**
+- [ ] Para el piloto, conciliar los pagos manuales con referencia única y doble control. **Equipo**
+- [ ] Después del piloto, evaluar un proveedor de transferencias a CBU/CVU para pagar a los choferes (22). **Equipo + código**
 - [ ] Factura de la comisión a cada envío. **Código**, después de la fase 0
 
 ## Fase 4. App en las tiendas

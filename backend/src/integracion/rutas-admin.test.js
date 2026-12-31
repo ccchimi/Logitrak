@@ -31,6 +31,10 @@ describe('/api/admin (integración)', { skip: SALTEAR }, () => {
             assert.deepEqual(r.body.usuarios.map((u) => u.usuario).sort(), creados.map((c) => c.usuario).sort());
             assert.equal(r.body.usuarios.some((u) => 'contrasena_hash' in u || 'contrasenaHash' in u), false);
             assert.equal(typeof r.body.resumen.clientes, 'number');
+            const { total, activas } = r.body.resumen.segundoFactor;
+            assert.equal(total, r.body.resumen.administradores + r.body.resumen.soporte);
+            assert.ok(activas >= 0 && activas < total);
+            assert.equal((await usuarios(soporte)).body.resumen.segundoFactor, undefined);
 
             const pag = await usuarios(admin, `?busqueda=adm${marca}&cantidad=10&pagina=2`);
             assert.equal(pag.body.pagina, 1);
