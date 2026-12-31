@@ -349,7 +349,6 @@ export const MANEJADORES = {
     },
     async 'chofer.documento_revisado'(cliente, evento, ctx) {
         const p = evento.payload;
-        if (!(await avisoDocumentoVigente(cliente, p))) return;
         const nombre = NOMBRES_DOCUMENTO[p.tipoDocumento] ?? 'Documento';
         await notificar(cliente, {
             usuarioId: p.usuarioId,
@@ -365,6 +364,7 @@ export const MANEJADORES = {
 
     async 'chofer.documento_por_vencer'(cliente, evento, ctx) {
         const p = evento.payload;
+        if (!(await avisoDocumentoVigente(cliente, p))) return;
         const nombre = NOMBRES_DOCUMENTO[p.tipoDocumento] ?? 'Documento';
         const mediodia = p.venceEn + 'T12:00:00-03:00';
         await notificar(cliente, {

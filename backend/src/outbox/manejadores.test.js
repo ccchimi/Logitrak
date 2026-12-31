@@ -46,3 +46,10 @@ test('los avisos de respaldo distinguen el acceso de la renovación sin mostrar 
         assert.doesNotMatch(JSON.stringify(ctx.push), /dato-privado/);
     }
 });
+
+test('la revisión de un documento sin vencimiento sigue avisando tanto aprobación como rechazo', async () => {
+    const tipo = 'chofer.documento_revisado';
+    const datos = { tipoDocumento: 'cedula', usuarioId: 5 };
+    assert.match(await cuerpo(tipo, { ...datos, aprobado: true }), /aprobó/);
+    assert.match(await cuerpo(tipo, { ...datos, aprobado: false, motivo: 'Ilegible' }), /Ilegible/);
+});
