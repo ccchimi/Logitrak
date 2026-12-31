@@ -40,7 +40,7 @@ describe('edición de perfiles por un admin (integración)', { skip: SALTEAR }, 
         const auditoria = await e.pool.query(
             'SELECT actor_id, accion, campos FROM auditoria_cuentas WHERE usuario_id = $1', [cli.perfil.id]
         );
-        assert.deepEqual(auditoria.rows, [{ actor_id: admin.perfil.id, accion: 'perfil', campos: ['nombreCompleto'] }]);
+        assert.deepEqual(auditoria.rows, []);
         assert.equal(r.body.perfil.chofer, null);
         assert.equal('contrasena_hash' in r.body.perfil, false);
 
@@ -66,6 +66,10 @@ describe('edición de perfiles por un admin (integración)', { skip: SALTEAR }, 
         assert.equal(r.status, 200, JSON.stringify(r.body));
         assert.equal(r.body.perfil.nombreCompleto, 'María José Pérez');
         assert.equal(r.body.perfil.usuario, cli.usuario);
+        const auditoria = await e.pool.query(
+            'SELECT actor_id, accion, campos FROM auditoria_cuentas WHERE usuario_id = $1', [cli.perfil.id]
+        );
+        assert.deepEqual(auditoria.rows, [{ actor_id: admin.perfil.id, accion: 'perfil', campos: ['nombreCompleto'] }]);
 
         const { rows: [ev] } = await e.pool.query(
             `SELECT id, payload FROM outbox_events WHERE event_type = 'usuario.datos_editados' AND aggregate_id = $1`,
