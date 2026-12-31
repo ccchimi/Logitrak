@@ -9,6 +9,7 @@ import { registrarEvento } from '../outbox/index.js';
 import { descartarFoto, guardarFoto, leerFoto } from '../servicios/envios/entrega.js';
 import {
     estadoDelChat,
+    validarDestinatario,
     marcarLeidos,
     MAX_TEXTO,
     mensajesDelEnvio,
@@ -38,6 +39,13 @@ export function vistaPrevia(texto, conFoto) {
 }
 
 const primerNombre = (nombre) => (nombre ? String(nombre).trim().split(/\s+/)[0] : null);
+
+function contraparteDelChat(envio, rol) {
+    if (rol === 'cliente') return { rol: 'chofer', nombre: primerNombre(envio.chofer_nombre) || 'Tu chofer' };
+    if (rol !== 'chofer') return null;
+    const nombre = envio.cliente_eliminado ? null : primerNombre(envio.cliente_nombre);
+    return { rol: 'cliente', nombre: nombre || 'Cliente' };
+}
 
 async function envioParaChat(codigo, usuario) {
     const { rows } = await consultar(
@@ -71,12 +79,7 @@ rutasChatEnvios.get('/:codigo/mensajes', autenticar, async (req, res) => {
     await marcarLeidos(pool, envio.id, rol);
     const filas = await mensajesDelEnvio(pool, envio.id);
     const estado = estadoDelChat(envio);
-    const contraparte =
-        rol === 'cliente'
-            ? { rol: 'chofer', nombre: primerNombre(envio.chofer_nombre) ?? 'Tu chofer' }
-            : rol === 'chofer'
-                ? { rol: 'cliente', nombre: envio.cliente_eliminado ? 'Cliente' : primerNombre(envio.cliente_nombre) ?? 'Cliente' }
-                : null;
+    const contraparte = contraparteDelChat(envio, rol);
 
     return res.json({
         exito: true,
@@ -105,8 +108,9 @@ rutasChatEnvios.post('/:codigo/mensajes', limiteMensajes, autenticar, validarReq
     if (fotoBase64) {
         foto = leerFoto(fotoBase64, 'la foto');
         if (foto.error) return res.status(400).json({ exito: false, error: foto.error });
-        if (!estadoDelChat(envio).abierto) {
-            return res.status(409).json({ exito: false, codigo: 'chat_cerrado', error: estadoDelChat(envio).motivo });
+        const estado = estadoDelChat(envio);
+        if (!estado.abierto) {
+            return res.status(409).json({ exito: false, codigo: 'chat_cerrado', error: estado.motivo });
         }
         try {
             foto.ruta = await guardarFoto('chat', envio.codigo, foto);
@@ -125,11 +129,11 @@ rutasChatEnvios.post('/:codigo/mensajes', limiteMensajes, autenticar, validarReq
         // Se vuelve a mirar el envío bloqueado: entre la consulta y el
         // mensaje puede haberse entregado o cancelado.
         const actual = (await cliente.query('SELECT estado, chofer_id, archivado_en FROM envios WHERE id = $1 FOR UPDATE', [envio.id])).rows[0];
-        const estado = estadoDelChat({ ...envio, ...actual });
-        if (!estado.abierto || (rol === 'chofer' && actual.chofer_id !== envio.chofer_id)) {
+        const motivo = validarDestinatario(envio, actual);
+        if (motivo) {
             await cliente.query('ROLLBACK');
             await descartarFoto(foto?.ruta);
-            return res.status(409).json({ exito: false, codigo: 'chat_cerrado', error: estado.motivo ?? 'El chat de este envío está cerrado.' });
+            return res.status(409).json({ exito: false, codigo: 'chat_cerrado', error: motivo });
         }
 
         const { rows } = await cliente.query(
@@ -151,8 +155,9 @@ rutasChatEnvios.post('/:codigo/mensajes', limiteMensajes, autenticar, validarReq
                 },
             });
         }
+        const mensaje = await publicarMensaje(rows[0], rol);
         await cliente.query('COMMIT');
-        return res.status(201).json({ exito: true, mensaje: await publicarMensaje(rows[0], rol) });
+        return res.status(201).json({ exito: true, mensaje });
     } catch (e) {
         await cliente.query('ROLLBACK').catch(() => {});
         await descartarFoto(foto?.ruta);

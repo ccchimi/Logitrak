@@ -21,6 +21,15 @@ export function estadoDelChat(envio) {
     return { abierto: false, motivo: 'El envío terminó: el chat queda solo para leer.' };
 }
 
+// Tanto el cliente como el chofer deben seguir en la misma conversación al guardar.
+export function validarDestinatario(envio, actual) {
+    if (!actual) return 'El envío ya no está disponible.';
+    const estado = estadoDelChat(actual);
+    if (!estado.abierto) return estado.motivo;
+    if (actual.chofer_id !== envio.chofer_id) return 'Cambió el chofer. Volvé a abrir el chat antes de enviar el mensaje.';
+    return null;
+}
+
 export async function publicarMensaje(fila, rolLector) {
     return {
         id: Number(fila.id),
