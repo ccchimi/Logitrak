@@ -52,19 +52,36 @@ async function auditarCuenta(db, actor, usuario, accion, { campos = [], anterior
     );
 }
 
+async function validarConsultaAuditoria(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    const antes = req.query.antes;
+    if (antes !== undefined && (typeof antes !== 'string' || !/^[1-9]\d{0,18}$/.test(antes) || BigInt(antes) > 9223372036854775807n)) {
+        return res.status(400).json({ exito: false, error: 'Cursor inválido.' });
+    }
+    const actor = await pool.query("SELECT 1 FROM usuarios WHERE id = $1 AND rol = 'admin' AND eliminado_en IS NULL", [req.usuario.id]);
+    if (!actor.rowCount) return res.status(403).json({ exito: false, error: 'Acceso restringido.' });
+    next();
+}
+
+rutasAdmin.get('/auditoria-financiera', autenticar, exigirPermiso('pagos.gestionar'), validarConsultaAuditoria, async (req, res) => {
+    const { rows } = await pool.query(
+        `SELECT id, fecha, actor_id AS "actorId", accion, codigo, resultado, monto, moneda, modo,
+                porcentaje_chofer AS "porcentajeChofer"
+         FROM auditoria_financiera WHERE ($1::bigint IS NULL OR id < $1)
+         ORDER BY id DESC LIMIT 51`,
+        [req.query.antes ?? null]
+    );
+    return res.json({ exito: true, operaciones: rows.slice(0, 50), siguiente: rows.length > 50 ? rows[49].id : null });
+});
+
 rutasAdmin.get(
     '/usuarios/:id/auditoria',
     autenticar,
     exigirPermiso('usuarios.ver_auditoria'),
     validarRequest({ params: paramsUsuario }),
+    validarConsultaAuditoria,
     async (req, res) => {
-        res.set('Cache-Control', 'no-store');
         const antes = req.query.antes;
-        if (antes !== undefined && (typeof antes !== 'string' || !/^[1-9]\d{0,18}$/.test(antes) || BigInt(antes) > 9223372036854775807n)) {
-            return res.status(400).json({ exito: false, error: 'Cursor inválido.' });
-        }
-        const actor = await pool.query("SELECT 1 FROM usuarios WHERE id = $1 AND rol = 'admin' AND eliminado_en IS NULL", [req.usuario.id]);
-        if (!actor.rowCount) return res.status(403).json({ exito: false, error: 'Acceso restringido.' });
         const { rows } = await pool.query(
             `SELECT id, creado_en AS fecha, actor_id AS "actorId", accion, campos,
                     rol_anterior AS "rolAnterior", rol_nuevo AS "rolNuevo"

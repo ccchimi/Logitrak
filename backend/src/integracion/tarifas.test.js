@@ -33,6 +33,8 @@ test('tarifas: permisos, publicación concurrente e historial de cotizaciones', 
         assert.equal((await e.http('post', ruta, admin).send(nuevo)).status, 201);
         const historial = (await e.http('get', ruta, admin)).body.historial;
         assert.deepEqual(historial.map(r => r.version), [2, 1]);
+        const auditoria = await db.query("SELECT codigo FROM auditoria_financiera WHERE actor_id = $1 AND accion = 'tarifario' ORDER BY id", [admin.perfil.id]);
+        assert.deepEqual(auditoria.rows.map(r => r.codigo), ['1', '2']);
         const envio = await e.http('post', '/api/envios', cliente).send({ cotizacionCodigo: codigo });
         assert.equal(envio.status, 201);
         const { rows } = await db.query('SELECT precio, tarifario FROM cotizaciones WHERE codigo = $1', [codigo]);

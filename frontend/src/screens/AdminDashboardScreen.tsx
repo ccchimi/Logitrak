@@ -26,6 +26,7 @@ import { puede } from "../services/permisos";
 import DevolucionesPendientes from "../components/admin/DevolucionesPendientes";
 import ArrepentimientosPendientes from "../components/admin/ArrepentimientosPendientes";
 import LiquidacionesPorPagar from "../components/admin/LiquidacionesPorPagar";
+import AuditoriaFinanciera from '../components/admin/AuditoriaFinanciera';
 import SimuladorMargen from "../components/admin/SimuladorMargen";
 import TarifasAdmin from "../components/admin/TarifasAdmin";
 import DocumentacionPorRevisar from "../components/admin/DocumentacionPorRevisar";
@@ -173,6 +174,7 @@ function Dashboard({ navigation }: any) {
           <DevolucionesPendientes navigation={navigation} version={version} />
           <SimuladorMargen />
           <TarifasAdmin />
+          <AuditoriaFinanciera key={version} />
         </>
       )}
       {(solicitudes || usuarios || documentos) && <TextoAdmin tipo="heading">Solicitudes administrativas</TextoAdmin>}

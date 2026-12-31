@@ -105,6 +105,17 @@ describe('/api/envios (integración)', { skip: SALTEAR }, () => {
             assert.equal(r.body.estado, 'reembolsado');
             const fila = (await e.pool.query('SELECT estado_pago FROM envios WHERE codigo = $1', [pago.codigo])).rows[0];
             assert.equal(fila.estado_pago, 'reembolsado');
+            const ruta = '/api/admin/auditoria-financiera';
+            assert.equal((await e.http('get', ruta, s)).status, 403);
+            assert.equal((await e.http('get', ruta + '?antes=0', admin)).status, 400);
+            const historial = await e.http('get', ruta, admin);
+            assert.equal(historial.headers['cache-control'], 'no-store');
+            const [op] = historial.body.operaciones.filter(x => x.actorId === admin.perfil.id && x.accion === 'reembolso');
+            assert.equal(op.resultado, 'reembolsado');
+            assert.equal(op.moneda, 'ARS');
+            assert.ok(Number(op.monto) > 0);
+            const previas = await e.http('get', ruta + '?antes=' + op.id, admin);
+            assert.ok(previas.body.operaciones.every(x => BigInt(x.id) < BigInt(op.id)));
 
             const sinPago = await e.crearEnvio(s, { pagar: false });
             assert.equal((await e.http('post', `/api/envios/${sinPago.codigo}/reembolsar`, { token: admin.token }).send({})).status, 409);

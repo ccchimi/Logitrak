@@ -54,6 +54,7 @@ Ejemplo hipotético sin descuentos. De $15.000 salen $11.700 al chofer, $900 de 
 ## 4. Dinero y contingencias · una a dos semanas de integración
 
 - [ ] Pagos. Probar primero en pruebas y luego con operación real autorizada de bajo importe. Verificar firma, avisos repetidos y fuera de orden, pago rechazado, cancelación, vencimiento sin chofer, reintegro fallido y reintento. Cerrar al conciliar cada movimiento con la pasarela sin duplicados.
+- [x] Finanzas. Consultar en Gestión financiera la auditoría de devoluciones administrativas, pagos manuales y anulaciones de liquidaciones, y publicaciones de tarifas. Desde la migración 1795160000000 se registran operaciones confirmadas en la base, incluidas devoluciones pendientes, sin reconstruir el pasado. Excluye transferencias automáticas, intentos revertidos y datos bancarios.
 - [ ] Finanzas. Conciliar diariamente cobro, comisión, factura, devolución y liquidación. Para el piloto manual, verificar beneficiario, referencia y comprobante antes de marcar pagado. Probar el plazo configurado y evitar el doble pago.
 - [ ] Soporte. Documentar evidencia, responsable, plazo, comunicación y cierre para daño, extravío, ausencia, peso incorrecto, cancelación, cobro erróneo y reintegro parcial. Ensayar cada caso y registrar saldos pendientes.
 

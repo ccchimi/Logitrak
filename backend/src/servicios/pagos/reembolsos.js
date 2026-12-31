@@ -1,3 +1,4 @@
+import { auditarDevolucion } from './auditoria.js';
 import { reembolsarPagoMp } from './mercadoPago.js';
 import { devolverCupon } from './cupones.js';
 
@@ -11,7 +12,7 @@ function devolverEnLaPasarela(pago) {
     return { ok: false, reintentable: false, motivo: `la devolución de ${pago.metodo} se hace desde su panel` };
 }
 
-export async function reembolsarPagoDelEnvio(cliente, envioId) {
+export async function reembolsarPagoDelEnvio(cliente, envioId, auditoria) {
     const { rows } = await cliente.query(
         `SELECT * FROM pagos
          WHERE envio_id = $1 AND estado = 'aprobado'
@@ -22,7 +23,11 @@ export async function reembolsarPagoDelEnvio(cliente, envioId) {
     );
     const pago = rows[0];
     if (!pago) return { estado: 'sin_pago' };
-    return reembolsarPago(cliente, pago);
+    const resultado = await reembolsarPago(cliente, pago);
+    if (auditoria && resultado.estado !== 'reintentar') {
+        await auditarDevolucion(cliente, auditoria.actorId, auditoria.accion, pago, resultado.estado);
+    }
+    return resultado;
 }
 
 // Devuelve un pago aprobado al medio original. El pago tiene que venir

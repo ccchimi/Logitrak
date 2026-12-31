@@ -185,6 +185,8 @@ describe('cobros de los choferes (integración)', { skip: SALTEAR }, () => {
         assert.equal((await pagar({})).status, 400, 'pide el número de operación');
         assert.equal((await pagar({ referencia: 'Transferencia 998877' })).status, 200);
         assert.equal((await pagar({ referencia: 'Otra vez' })).status, 409, 'no se marca dos veces');
+        const registro = await e.pool.query('SELECT actor_id, accion FROM auditoria_financiera WHERE codigo = $1 AND actor_id = $2', [codigo, admin.perfil.id]);
+        assert.deepEqual(registro.rows, [{ actor_id: admin.perfil.id, accion: 'pago_chofer' }]);
         const despues = (await misLiquidaciones(v.token)).body.liquidaciones[0];
         assert.deepEqual({ estado: despues.estado, referencia: despues.referencia }, { estado: 'pagada', referencia: 'Transferencia 998877' });
     });
@@ -200,6 +202,8 @@ describe('cobros de los choferes (integración)', { skip: SALTEAR }, () => {
         assert.equal((await anular({ motivo: 'no' })).status, 400, 'pide un motivo');
         assert.equal((await anular({ motivo: 'Dato de prueba de la tesis' })).status, 200);
         assert.equal((await anular({ motivo: 'Dato de prueba de la tesis' })).status, 409, 'no se anula dos veces');
+        const registro = await e.pool.query('SELECT actor_id, accion FROM auditoria_financiera WHERE codigo = $1 AND actor_id = $2', [codigo, admin.perfil.id]);
+        assert.deepEqual(registro.rows, [{ actor_id: admin.perfil.id, accion: 'anulacion_chofer' }]);
 
         await liquidaciones.generarLiquidaciones(e.pool);
         const propias = (await misLiquidaciones(v.token)).body;

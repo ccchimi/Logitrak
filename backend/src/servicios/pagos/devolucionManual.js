@@ -1,3 +1,4 @@
+import { auditarDevolucion } from './auditoria.js';
 import { registrarEvento } from '../../outbox/index.js';
 import { devolverCupon } from './cupones.js';
 
@@ -83,6 +84,7 @@ export async function registrarDevolucionManual(pool, { pagoCodigo, usuario, ref
                 manual: true,
             },
         });
+        await auditarDevolucion(cliente, usuario.id, 'devolucion_manual', pago, 'reembolsado');
         await cliente.query('COMMIT');
         return actualizados[0];
     } catch (e) {

@@ -36,10 +36,15 @@ rutasTarifas.post('/', validarRequest({ body: cambioTarifario }), async (req, re
     const { version, minimos, porcentajeChofer, motivo } = req.body;
     // La clave primaria también resuelve dos publicaciones simultáneas de la misma versión.
     const { rows } = await consultar(
-        `INSERT INTO tarifarios (version, minimos, porcentaje_chofer, motivo, autor)
+        `WITH nuevo AS (INSERT INTO tarifarios (version, minimos, porcentaje_chofer, motivo, autor)
          SELECT $1::integer + 1, $2::jsonb, $3, $4, $5
          WHERE $1 = COALESCE((SELECT MAX(version) FROM tarifarios), 0)
-         ON CONFLICT (version) DO NOTHING RETURNING ${columnas}`,
+         ON CONFLICT (version) DO NOTHING RETURNING *),
+         registro AS (
+             INSERT INTO auditoria_financiera (actor_id, accion, codigo, resultado, porcentaje_chofer)
+             SELECT autor, 'tarifario', version::text, 'publicado', porcentaje_chofer FROM nuevo
+         )
+         SELECT ${columnas} FROM nuevo`,
         [version, JSON.stringify(minimos), porcentajeChofer, motivo, req.usuario.id]
     );
     if (!rows.length) return res.status(409).json({ exito: false, error: 'El tarifario cambió. Recargá antes de volver a publicar.' });

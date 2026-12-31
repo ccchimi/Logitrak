@@ -154,12 +154,14 @@ export async function pagarLiquidacion(pool, id, { env = process.env, proveedore
 // El admin transfirió a mano desde el banco y lo registra.
 export async function marcarPagadaAMano(db, codigo, { adminId, referencia }) {
     const { rows } = await db.query(
-        `UPDATE liquidaciones_chofer l
+        `WITH cambio AS (UPDATE liquidaciones_chofer l
          SET estado = 'pagada', proveedor = 'manual', referencia = $3, pagado_en = now(), pagado_por = $2,
              cbu_cvu = COALESCE(l.cbu_cvu, (SELECT c.cbu_cvu FROM cuentas_cobro_chofer c WHERE c.chofer_id = l.chofer_id)),
              error = NULL
          WHERE l.codigo = $1 AND l.estado IN ('pendiente', 'fallida')
-         RETURNING l.codigo`,
+         RETURNING l.codigo, l.monto, l.pagado_por)
+         INSERT INTO auditoria_financiera (actor_id, accion, codigo, resultado, monto, moneda)
+         SELECT pagado_por, 'pago_chofer', codigo, 'pagada', monto, 'ARS' FROM cambio RETURNING codigo`,
         [codigo, adminId, referencia]
     );
     return rows.length > 0;
@@ -169,10 +171,12 @@ export async function marcarPagadaAMano(db, codigo, { adminId, referencia }) {
 // pagaron ni se están transfiriendo.
 export async function anularLiquidacion(db, codigo, { adminId, motivo }) {
     const { rows } = await db.query(
-        `UPDATE liquidaciones_chofer
+        `WITH cambio AS (UPDATE liquidaciones_chofer
          SET estado = 'anulada', motivo_anulacion = $3, anulada_en = now(), anulada_por = $2, error = NULL
          WHERE codigo = $1 AND estado IN ('pendiente', 'fallida')
-         RETURNING codigo`,
+         RETURNING codigo, monto, anulada_por)
+         INSERT INTO auditoria_financiera (actor_id, accion, codigo, resultado, monto, moneda)
+         SELECT anulada_por, 'anulacion_chofer', codigo, 'anulada', monto, 'ARS' FROM cambio RETURNING codigo`,
         [codigo, adminId, motivo]
     );
     return rows.length > 0;

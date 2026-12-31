@@ -67,6 +67,8 @@ describe('devoluciones registradas a mano (integración)', { skip: SALTEAR }, ()
         assert.equal(pago.detalle.reembolsoEnRevision, undefined);
         assert.equal(pago.detalle.reembolsoManual.usuario, admin.usuario);
         assert.equal(pago.detalle.reembolsoManual.referencia, 'MODO-OP-123');
+        const registro = await e.pool.query("SELECT actor_id, resultado FROM auditoria_financiera WHERE accion = 'devolucion_manual' AND codigo = $1", [p.pago.codigo]);
+        assert.deepEqual(registro.rows, [{ actor_id: admin.perfil.id, resultado: 'reembolsado' }]);
         assert.match(pago.detalle.reembolsoManual.motivoOriginal, /panel/);
 
         const envio = (await e.pool.query('SELECT estado_pago FROM envios WHERE id = $1', [p.id])).rows[0];

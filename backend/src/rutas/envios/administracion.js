@@ -34,7 +34,7 @@ rutasAdministracion.post('/:codigo/reembolsar', autenticar, exigirPermiso('envio
     const cliente = await pool.connect();
     try {
         await cliente.query('BEGIN');
-        const r = await reembolsarPagoDelEnvio(cliente, envio.id);
+        const r = await reembolsarPagoDelEnvio(cliente, envio.id, { actorId: req.usuario.id, accion: 'reembolso' });
 
         if (r.estado === 'reintentar') {
             await cliente.query('ROLLBACK');
@@ -118,7 +118,7 @@ rutasAdministracion.post('/:codigo/cancelar-por-equipo', autenticar, exigirPermi
         const estabaPago = envio.estado_pago === 'pagado';
         let reembolso = { estado: 'sin_pago' };
         if (estabaPago) {
-            reembolso = await reembolsarPagoDelEnvio(cliente, envio.id);
+            reembolso = await reembolsarPagoDelEnvio(cliente, envio.id, { actorId: req.usuario.id, accion: 'cancelacion' });
             if (reembolso.estado === 'reintentar') {
                 await cliente.query('ROLLBACK');
                 return res.status(502).json({
@@ -184,7 +184,7 @@ rutasAdministracion.post('/:codigo/archivar', autenticar, exigirPermiso('envios.
 
         let reembolso = { estado: 'sin_pago' };
         if (quiereReembolsar) {
-            reembolso = await reembolsarPagoDelEnvio(cliente, envio.id);
+            reembolso = await reembolsarPagoDelEnvio(cliente, envio.id, { actorId: req.usuario.id, accion: 'archivo' });
             if (reembolso.estado === 'reintentar') {
                 await cliente.query('ROLLBACK');
                 return res.status(502).json({
