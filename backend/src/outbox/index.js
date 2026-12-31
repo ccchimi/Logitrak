@@ -12,6 +12,15 @@ export function alRegistrarEvento(fn) {
     avisarDespachador = fn;
 }
 
+export function registrarCambioDobleFactor(cliente, usuarioId, accion) {
+    return registrarEvento(cliente, {
+        tipoAgregado: 'usuario',
+        idAgregado: usuarioId,
+        tipo: 'usuario.doble_factor',
+        datos: { usuarioId, accion },
+    });
+}
+
 export async function registrarEvento(cliente, { tipoAgregado, idAgregado, tipo, datos = {} }) {
     const { rows } = await cliente.query(
         `INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload)

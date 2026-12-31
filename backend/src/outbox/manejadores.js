@@ -231,6 +231,8 @@ export const MANEJADORES = {
         const textos = {
             activado: ['Activaste la verificación en dos pasos', 'Desde ahora, para ingresar te vamos a pedir el código de tu app autenticadora. Guardá los códigos de respaldo en un lugar seguro.'],
             desactivado: ['Desactivaste la verificación en dos pasos', 'Para ingresar ya no te vamos a pedir el código. Si no fuiste vos, cambiá tu contraseña y avisá al administrador.'],
+            acceso_respaldo: ['Se usó un código de respaldo para ingresar', 'Ese código ya no sirve. Si no fuiste vos, cambiá tu contraseña y avisá al administrador.'],
+            codigos_renovados: ['Se renovaron tus códigos de respaldo', 'Los códigos anteriores ya no sirven. Si no fuiste vos, cambiá tu contraseña y avisá al administrador.'],
             restablecido: ['Un administrador restableció tu verificación en dos pasos', 'Ya no te vamos a pedir el código al ingresar. Volvé a activarla desde Mi Perfil. Si no lo pediste, avisá al administrador.'],
         };
         const [titulo, cuerpo] = textos[p.accion] ?? textos.desactivado;

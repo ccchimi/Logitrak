@@ -7,7 +7,7 @@ import { limiteLogin } from '../middleware/limites.js';
 import { esPersonal } from '../middleware/permisos.js';
 import { validarRequest } from '../middleware/validar.js';
 import { log, registrarError } from '../observabilidad/logger.js';
-import { registrarEvento } from '../outbox/index.js';
+import { registrarCambioDobleFactor } from '../outbox/index.js';
 import { generarQrDataUrl } from '../servicios/pagos/qr.js';
 import {
     cifrarSecreto,
@@ -99,12 +99,7 @@ rutasDobleFactor.post('/activar', limiteLogin, autenticar, soloEquipo, validarRe
             [req.usuario.id, paso]
         );
         const codigos = await reemplazarCodigosRespaldo(cliente, req.usuario.id);
-        await registrarEvento(cliente, {
-            tipoAgregado: 'usuario',
-            idAgregado: String(req.usuario.id),
-            tipo: 'usuario.doble_factor',
-            datos: { usuarioId: req.usuario.id, accion: 'activado' },
-        });
+        await registrarCambioDobleFactor(cliente, req.usuario.id, 'activado');
         await cliente.query('COMMIT');
         log().info('Verificación en dos pasos activada');
         return res.json({ exito: true, codigosRespaldo: codigos, dobleFactor: await estadoPara(req) });
@@ -151,18 +146,17 @@ const contrasenaYCodigo = z.object({ contrasena, codigo });
 rutasDobleFactor.post('/desactivar', limiteLogin, autenticar, validarRequest({ body: contrasenaYCodigo }), (req, res) =>
     conContrasenaYCodigo(req, res, async (cliente) => {
         await desactivarDobleFactor(cliente, req.usuario.id);
-        await registrarEvento(cliente, {
-            tipoAgregado: 'usuario',
-            idAgregado: String(req.usuario.id),
-            tipo: 'usuario.doble_factor',
-            datos: { usuarioId: req.usuario.id, accion: 'desactivado' },
-        });
+        await registrarCambioDobleFactor(cliente, req.usuario.id, 'desactivado');
         log().info('Verificación en dos pasos desactivada por su titular');
         return {};
     })
 );
 
 rutasDobleFactor.post('/codigos', limiteLogin, autenticar, validarRequest({ body: contrasenaYCodigo }), (req, res) =>
-    conContrasenaYCodigo(req, res, async (cliente) => ({ codigosRespaldo: await reemplazarCodigosRespaldo(cliente, req.usuario.id) }))
+    conContrasenaYCodigo(req, res, async (cliente) => {
+        const codigosRespaldo = await reemplazarCodigosRespaldo(cliente, req.usuario.id);
+        await registrarCambioDobleFactor(cliente, req.usuario.id, 'codigos_renovados');
+        return { codigosRespaldo };
+    })
 );
 

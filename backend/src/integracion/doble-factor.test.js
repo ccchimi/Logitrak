@@ -139,6 +139,11 @@ describe('verificación en dos pasos para el equipo (integración)', { skip: SAL
         assert.equal((await segundo(d2, respaldo[0])).status, 401, 'ya se usó');
         const estado = await e.http('get', '/api/perfil/doble-factor', { token: s.token });
         assert.equal(estado.body.dobleFactor.codigosRestantes, 9);
+        const { rows } = await e.pool.query(
+            "SELECT payload FROM outbox_events WHERE event_type = 'usuario.doble_factor' AND aggregate_id = $1 AND payload->>'accion' = 'acceso_respaldo'",
+            [String(s.perfil.id)]
+        );
+        assert.deepEqual(rows, [{ payload: { usuarioId: s.perfil.id, accion: 'acceso_respaldo' } }]);
     });
 
     test('desactivar y regenerar códigos piden la contraseña y un código; se avisa al usuario', async () => {
@@ -156,10 +161,11 @@ describe('verificación en dos pasos para el equipo (integración)', { skip: SAL
         assert.equal(ok.body.dobleFactor.activado, false);
         assert.ok((await login(s.usuario)).body.token, 'vuelve a entrar solo con la contraseña');
 
-        const eventos = (await e.pool.query(`SELECT id FROM outbox_events WHERE event_type = 'usuario.doble_factor' AND aggregate_id = $1`, [String(s.perfil.id)])).rows;
+        const eventos = (await e.pool.query(`SELECT id, payload FROM outbox_events WHERE event_type = 'usuario.doble_factor' AND aggregate_id = $1 ORDER BY id`, [String(s.perfil.id)])).rows;
+        assert.deepEqual(eventos[1].payload, { usuarioId: s.perfil.id, accion: 'codigos_renovados' });
         await despachar({ ids: eventos.map((x) => x.id) });
         const titulos = (await e.pool.query(`SELECT titulo FROM notificaciones WHERE usuario_id = $1 AND tipo = 'usuario.doble_factor' ORDER BY id`, [s.perfil.id])).rows.map((r) => r.titulo);
-        assert.deepEqual(titulos, ['Activaste la verificación en dos pasos', 'Desactivaste la verificación en dos pasos']);
+        assert.deepEqual(titulos, ['Activaste la verificación en dos pasos', 'Se renovaron tus códigos de respaldo', 'Desactivaste la verificación en dos pasos']);
     });
 
     test('un admin restablece el 2FA de otro miembro del equipo, pero no el propio', async () => {

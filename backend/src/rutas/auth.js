@@ -1,3 +1,4 @@
+import { registrarCambioDobleFactor } from '../outbox/index.js';
 import { Router } from 'express';
 import bcrypt from '../servicios/contrasenas.js';
 import { consultar, pool } from '../db/pool.js';
@@ -131,6 +132,7 @@ rutasAuth.post('/login/segundo-factor', limiteLogin, validarRequest({ body: esqu
         await cliente.query('BEGIN');
         fila = (await cliente.query('SELECT * FROM usuarios WHERE id = $1 AND eliminado_en IS NULL', [usuarioId])).rows[0] ?? null;
         tipo = fila?.totp_activado_en ? await consumirCodigo(cliente, usuarioId, req.body.codigo) : null;
+        if (tipo === 'respaldo') await registrarCambioDobleFactor(cliente, usuarioId, 'acceso_respaldo');
         await cliente.query('COMMIT');
     } catch (e) {
         await cliente.query('ROLLBACK').catch(() => {});

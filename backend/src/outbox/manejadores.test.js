@@ -31,3 +31,18 @@ test('la asignación admite datos incompletos del chofer', async () => {
     assert.equal(await mensaje({ chofer_nombre: 'Ana' }), 'Ana tomó tu envío E1 y va camino al retiro.');
     assert.match(await mensaje({ chofer_nombre: 'Ana', vehiculo_nombre: 'Moto' }), /Ana tomó tu envío E1 \(Moto\)/);
 });
+
+test('los avisos de respaldo distinguen el acceso de la renovación sin mostrar códigos', async () => {
+    for (const [accion, titulo] of [
+        ['acceso_respaldo', 'Se usó un código de respaldo para ingresar'],
+        ['codigos_renovados', 'Se renovaron tus códigos de respaldo'],
+    ]) {
+        const ctx = { push: [] };
+        const evento = { event_type: 'usuario.doble_factor', id: 8, payload: { usuarioId: 5, accion, codigo: 'dato-privado' } };
+        await MANEJADORES[evento.event_type]({ query: async () => ({ rowCount: 1 }) }, evento, ctx);
+        assert.equal(ctx.push.length, 1);
+        assert.equal(ctx.push[0].usuarioId, 5);
+        assert.equal(ctx.push[0].titulo, titulo);
+        assert.doesNotMatch(JSON.stringify(ctx.push), /dato-privado/);
+    }
+});
